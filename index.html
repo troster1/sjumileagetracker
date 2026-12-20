@@ -162,7 +162,7 @@
              ================================================================= -->
         <div id="sectionMileage" class="space-y-6">
             <!-- Summary Cards -->
-            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Business Miles</span>
@@ -195,17 +195,6 @@
                         <p class="text-xs text-emerald-600 font-medium mt-1">Unlimited free entries</p>
                     </div>
                 </div>
-
-                <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Fuel Add-On</span>
-                        <div class="p-1.5 bg-slate-800 text-emerald-400 rounded-lg"><i data-lucide="fuel" class="w-4 h-4"></i></div>
-                    </div>
-                    <div>
-                        <div id="statActiveRate" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">$0.00<span class="text-sm font-medium text-slate-400">/mi</span></div>
-                        <p class="text-[11px] text-slate-400 mt-1">You pay for your own fuel</p>
-                    </div>
-                </div>
             </section>
 
             <!-- % of Business Use Monitor -->
@@ -217,49 +206,56 @@
                         </div>
                         <div>
                             <h2 class="text-sm sm:text-base font-bold text-slate-900">% of Business Use Monitor</h2>
-                            <p class="text-[11px] text-slate-500">Acquired Nov 27, 2026 • All non-business miles counted as Personal</p>
+                            <p id="bizMonitorSubtitle" class="text-[11px] text-slate-500">Tax Year 2026 • Acquired Nov 27, 2026 • All non-business miles counted as Personal</p>
                         </div>
                     </div>
-                    <span id="bizUseStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 w-fit">
-                        Enter current odometer
-                    </span>
+                    <div class="flex items-center gap-2 w-fit">
+                        <select id="taxYearSelect" class="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                            <option value="2026">2026 Tax Year</option>
+                            <option value="2027">2027 Tax Year</option>
+                            <option value="2028">2028 Tax Year</option>
+                            <option value="2029">2029 Tax Year</option>
+                            <option value="2030">2030 Tax Year</option>
+                        </select>
+                        <span id="bizUseStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 w-fit">
+                            Enter current odometer
+                        </span>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                    <!-- Odometer Inputs -->
-                    <div class="md:col-span-5 grid grid-cols-2 gap-3">
-                        <div>
-                            <label for="bizStartOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Start Odo (Nov 27)</label>
-                            <input type="number" step="0.1" min="0" id="bizStartOdo" value="9" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        </div>
-                        <div>
-                            <label for="bizCurrentOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Current Odometer</label>
-                            <input type="number" step="0.1" min="0" id="bizCurrentOdo" placeholder="e.g., 1450" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        </div>
+                <!-- Odometer Inputs & Readouts -->
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                    <div>
+                        <label for="bizStartOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Start Odo</label>
+                        <input type="number" step="0.1" min="0" id="bizStartOdo" value="9" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
+                    <div>
+                        <label for="bizCurrentOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Current Odo</label>
+                        <input type="number" step="0.1" min="0" id="bizCurrentOdo" placeholder="Enter odometer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Total Driven</div>
+                        <div id="bizTotalDriven" class="text-sm font-extrabold text-slate-900">0.0 mi</div>
+                    </div>
+                    <div class="bg-emerald-50/70 rounded-xl px-3 py-2 border border-emerald-200/80">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Business / Personal</div>
+                        <div class="text-xs font-bold text-slate-800"><span id="bizMilesReadout" class="text-emerald-700">0.0 mi</span> / <span id="bizPersonalReadout" class="text-slate-600">0.0 mi</span></div>
+                    </div>
+                    <div class="col-span-2 lg:col-span-1 bg-slate-900 text-white rounded-xl px-3 py-2">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Business Use %</div>
+                        <div id="bizUsePct" class="text-lg font-extrabold text-emerald-400 leading-tight">—</div>
+                    </div>
+                </div>
 
-                    <!-- Breakdown Metrics & Progress Bar -->
-                    <div class="md:col-span-7 space-y-2.5">
-                        <div class="flex flex-wrap items-end justify-between gap-2 text-xs">
-                            <div class="flex items-baseline gap-2">
-                                <span id="bizUsePct" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight">—</span>
-                                <span class="font-semibold text-slate-600">Business Use</span>
-                            </div>
-                            <div class="flex items-center gap-3 text-[11px] sm:text-xs font-medium text-slate-600">
-                                <span>Total: <strong id="bizTotalDriven" class="text-slate-900">0.0 mi</strong></span>
-                                <span>Biz: <strong id="bizMilesReadout" class="text-emerald-700">0.0 mi</strong></span>
-                                <span>Personal: <strong id="bizPersonalReadout" class="text-slate-700">0.0 mi</strong></span>
-                            </div>
-                        </div>
-                        <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden flex">
-                            <div id="bizUseBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
-                            <div id="personalUseBar" class="h-full bg-slate-400 transition-all duration-300" style="width: 0%"></div>
-                        </div>
-                        <div class="flex items-center justify-between text-[10px] text-slate-500">
-                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Business (<span id="bizPctLabel">0%</span>)</span>
-                            <span class="text-slate-400">Fringe benefit split</span>
-                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-400 inline-block"></span> Personal (<span id="personalPctLabel">0%</span>)</span>
-                        </div>
+                <!-- Business vs Personal Split Bar -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-semibold">
+                        <span class="text-emerald-700">Business: <span id="bizPctLabel">0%</span></span>
+                        <span class="text-slate-500">Personal: <span id="personalPctLabel">0%</span></span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
+                        <div id="bizUseBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                        <div id="personalUseBar" class="h-full bg-slate-400 transition-all duration-300" style="width: 0%"></div>
                     </div>
                 </div>
 
@@ -268,7 +264,8 @@
                     <div class="md:col-span-6 grid grid-cols-2 gap-3">
                         <div>
                             <label for="fringeAlv" class="block text-[11px] font-semibold text-slate-600 mb-1">Annual Lease Value ($)</label>
-                            <input type="number" step="50" min="0" id="fringeAlv" value="18250" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <input type="number" step="0.01" min="0" id="fringeAlv" value="17042.25" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <p class="text-[10px] text-slate-500 mt-1 leading-tight">ALV IRS Formula for vehicles &gt;$59,999 FMV: (FMV × 0.25) + $500<br>Final Acquisition FMV Price ($66,169 × 0.25) + $500 = $17,042.25</p>
                         </div>
                         <div>
                             <label for="fringePeriod" class="block text-[11px] font-semibold text-slate-600 mb-1">Period</label>
@@ -729,7 +726,30 @@
             bizMonitor: 'milevault_2026_biz_monitor_v1'
         };
         const DEFAULT_VEHICLE = '2026 GMC Sierra 1500 Denali (3.0L Duramax)';
-        let bizMonitor = { startOdo: 9, currentOdo: '', alv: 18250, period: 'prorated' };
+        let activeTaxYear = '2026';
+        let bizMonitor = {
+            alv: 17042.25,
+            years: {
+                '2026': { startOdo: 9, currentOdo: '', period: 'prorated' }
+            }
+        };
+        function getYearMonitor(year) {
+            if (!bizMonitor.years) bizMonitor.years = {};
+            if (!bizMonitor.years[year]) {
+                // Carry over the last known odometer from the previous year if available
+                const prevYear = String(Number(year) - 1);
+                const prev = bizMonitor.years[prevYear];
+                const lastKnownOdo = (prev && prev.currentOdo !== '' && prev.currentOdo !== undefined)
+                    ? prev.currentOdo
+                    : (year === '2026' ? 9 : '');
+                bizMonitor.years[year] = {
+                    startOdo: lastKnownOdo,
+                    currentOdo: '',
+                    period: year === '2026' ? 'prorated' : 'annual'
+                };
+            }
+            return bizMonitor.years[year];
+        }
         // Total: 968.82 business miles • $736.28 at $0.76/mi
         const PRELOADED_DRIVERSNOTE_TRIPS = [
             { id: 'dn-1-2026-11-28', date: '2026-11-28', start: 'Salt Lake Valley Buick GMC, 725 W 3300 S, South Salt Lake 84119', destination: 'Work, 3840 Rimrock Road, Billings 59102, Montana', category: 'Business', purpose: '', miles: 551.4, rate: 0.76, deduction: 419.06, vehicle: DEFAULT_VEHICLE, createdAt: 1732752000001 },
@@ -820,30 +840,54 @@
                 if (!vehicles.length) vehicles = [DEFAULT_VEHICLE];
                 const savedMonitor = JSON.parse(localStorage.getItem(KEYS.bizMonitor));
                 if (savedMonitor && typeof savedMonitor === 'object') {
-                    bizMonitor = {
-                        startOdo: savedMonitor.startOdo !== undefined ? savedMonitor.startOdo : 9,
-                        currentOdo: savedMonitor.currentOdo !== undefined ? savedMonitor.currentOdo : '',
-                        alv: savedMonitor.alv !== undefined ? savedMonitor.alv : 18250,
-                        period: savedMonitor.period || 'prorated'
-                    };
+                    if (savedMonitor.years) {
+                        bizMonitor = savedMonitor;
+                    } else {
+                        // Migrate legacy single-year format into 2026
+                        bizMonitor = {
+                            alv: savedMonitor.alv !== undefined ? savedMonitor.alv : 17042.25,
+                            years: {
+                                '2026': {
+                                    startOdo: savedMonitor.startOdo !== undefined ? savedMonitor.startOdo : 9,
+                                    currentOdo: savedMonitor.currentOdo !== undefined ? savedMonitor.currentOdo : '',
+                                    period: savedMonitor.period || 'prorated'
+                                }
+                            }
+                        };
+                    }
+                    if (savedMonitor.activeTaxYear) activeTaxYear = String(savedMonitor.activeTaxYear);
                 }
             } catch {
                 trips = PRELOADED_DRIVERSNOTE_TRIPS.map(t => ({ ...t }));
                 fuelLogs = [];
                 vehicles = [DEFAULT_VEHICLE];
-                bizMonitor = { startOdo: 9, currentOdo: '', alv: 18250, period: 'prorated' };
+                activeTaxYear = '2026';
+                bizMonitor = { alv: 17042.25, years: { '2026': { startOdo: 9, currentOdo: '', period: 'prorated' } } };
             }
-            if ($('bizStartOdo')) $('bizStartOdo').value = bizMonitor.startOdo;
-            if ($('bizCurrentOdo')) $('bizCurrentOdo').value = bizMonitor.currentOdo;
-            if ($('fringeAlv')) $('fringeAlv').value = bizMonitor.alv;
-            if ($('fringePeriod')) $('fringePeriod').value = bizMonitor.period;
+            syncYearMonitorInputs();
             populateMonthSelects();
             renderVehicles();
+        }
+        function syncYearMonitorInputs() {
+            const ym = getYearMonitor(activeTaxYear);
+            if ($('taxYearSelect')) $('taxYearSelect').value = activeTaxYear;
+            if ($('bizStartOdo')) $('bizStartOdo').value = ym.startOdo !== undefined ? ym.startOdo : '';
+            if ($('bizCurrentOdo')) $('bizCurrentOdo').value = ym.currentOdo !== undefined ? ym.currentOdo : '';
+            if ($('fringeAlv')) $('fringeAlv').value = bizMonitor.alv !== undefined ? bizMonitor.alv : 17042.25;
+            if ($('fringePeriod')) $('fringePeriod').value = ym.period || (activeTaxYear === '2026' ? 'prorated' : 'annual');
+            if ($('bizMonitorSubtitle')) {
+                $('bizMonitorSubtitle').textContent = activeTaxYear === '2026'
+                    ? 'Tax Year 2026 • Acquired Nov 27, 2026 • All non-business miles counted as Personal'
+                    : `Tax Year ${activeTaxYear} • Full Year • All non-business miles counted as Personal`;
+            }
         }
         function saveTrips() { localStorage.setItem(KEYS.trips, JSON.stringify(trips)); }
         function saveFuel() { localStorage.setItem(KEYS.fuel, JSON.stringify(fuelLogs)); }
         function saveVehicles() { localStorage.setItem(KEYS.vehicles, JSON.stringify(vehicles)); }
-        function saveBizMonitor() { localStorage.setItem(KEYS.bizMonitor, JSON.stringify(bizMonitor)); }
+        function saveBizMonitor() {
+            bizMonitor.activeTaxYear = activeTaxYear;
+            localStorage.setItem(KEYS.bizMonitor, JSON.stringify(bizMonitor));
+        }
 
         /**
          * Updates the % of Business Use Monitor using Nov 27, 2026 starting odometer (9 mi)
@@ -1088,20 +1132,19 @@
         }
 
         function renderMileageSection() {
-            let ytdBiz = 0, ytdDed = 0;
+            let ytdBiz = 0;
             trips.forEach(t => {
-                const r = getIrsRate(t.date, t.category);
+                if ((t.date || '').slice(0, 4) !== activeTaxYear) return;
                 if (t.category === 'Business') ytdBiz += Number(t.miles) || 0;
-                ytdDed += (Number(t.miles) || 0) * r;
             });
             $('statBusinessMiles').textContent = ytdBiz.toFixed(1);
-            $('statTotalTrips').textContent = trips.length;
-            $('statActiveRate').innerHTML = `$0.00<span class="text-sm font-medium text-slate-400">/mi</span>`;
+            $('statTotalTrips').textContent = trips.filter(t => (t.date || '').slice(0, 4) === activeTaxYear).length;
             renderBusinessUseMonitor(ytdBiz);
             // Display Personal Miles in the second summary card
             const startOdo = parseFloat($('bizStartOdo')?.value);
-            const safeStart = !isNaN(startOdo) && startOdo >= 0 ? startOdo : 9;
-            const curOdo = $('bizCurrentOdo')?.value !== '' ? parseFloat($('bizCurrentOdo').value) : NaN;
+            const safeStart = !isNaN(startOdo) && startOdo >= 0 ? startOdo : (activeTaxYear === '2026' ? 9 : 0);
+            const curOdoRaw = $('bizCurrentOdo')?.value;
+            const curOdo = curOdoRaw !== undefined && curOdoRaw !== '' ? parseFloat(curOdoRaw) : NaN;
             if (!isNaN(curOdo) && curOdo > safeStart) {
                 $('statTotalDeduction').textContent = Math.max(0, (curOdo - safeStart) - ytdBiz).toFixed(1);
             } else {
@@ -1112,6 +1155,7 @@
             const catF = $('tripFilterCategory')?.value || 'ALL';
             const monF = $('tripFilterMonth')?.value || 'ALL';
             const filtered = trips.filter(t => {
+                if ((t.date || '').slice(0, 4) !== activeTaxYear) return false;
                 if (catF !== 'ALL' && t.category !== catF) return false;
                 if (monF !== 'ALL' && (t.date || '').slice(5,7) !== monF) return false;
                 if (q && !`${t.start} ${t.destination} ${t.purpose} ${t.vehicle} ${t.category} ${t.date}`.toLowerCase().includes(q)) return false;
@@ -1587,6 +1631,20 @@
             };
             if (id) { trips = trips.map(t => t.id === id ? obj : t); showToast('Trip updated'); }
             else { trips.push(obj); showToast('Trip logged!'); }
+            // Automatically retain the latest odometer reading when entered in Odometer mode
+            if (mileageInputMode === 'odometer' && obj.odoEnd) {
+                const newOdo = parseFloat(obj.odoEnd);
+                const tripYear = (obj.date || '').slice(0, 4) || activeTaxYear;
+                const ym = getYearMonitor(tripYear);
+                const curSaved = parseFloat(ym.currentOdo);
+                if (!isNaN(newOdo) && (isNaN(curSaved) || newOdo > curSaved)) {
+                    ym.currentOdo = String(newOdo);
+                    if (tripYear === activeTaxYear && $('bizCurrentOdo')) {
+                        $('bizCurrentOdo').value = String(newOdo);
+                    }
+                    saveBizMonitor();
+                }
+            }
             saveTrips(); resetTripForm(); renderMileageSection();
         });
 
@@ -1616,68 +1674,24 @@
         ['bizStartOdo','bizCurrentOdo','fringeAlv','fringePeriod'].forEach(id => {
             const el = $(id);
             if (el) el.addEventListener('input', () => {
-                bizMonitor.startOdo = $('bizStartOdo').value === '' ? 9 : parseFloat($('bizStartOdo').value);
-                bizMonitor.currentOdo = $('bizCurrentOdo').value;
-                bizMonitor.alv = $('fringeAlv').value === '' ? 18250 : parseFloat($('fringeAlv').value);
-                bizMonitor.period = $('fringePeriod').value;
+                const ym = getYearMonitor(activeTaxYear);
+                ym.startOdo = $('bizStartOdo').value === '' ? '' : parseFloat($('bizStartOdo').value);
+                ym.currentOdo = $('bizCurrentOdo').value;
+                ym.period = $('fringePeriod').value;
+                bizMonitor.alv = $('fringeAlv').value === '' ? 17042.25 : parseFloat($('fringeAlv').value);
                 saveBizMonitor();
                 renderMileageSection();
             });
         });
-
-        // Fuel Form dynamic Price/Gallon <-> Total Cost sync
-        $('fuelGallons').addEventListener('input', () => {
-            const g = parseFloat($('fuelGallons').value), p = parseFloat($('fuelPricePerGal').value), c = parseFloat($('fuelTotalCost').value);
-            if (!isNaN(g) && g > 0 && !isNaN(p)) $('fuelTotalCost').value = (g * p).toFixed(2);
-            else if (!isNaN(g) && g > 0 && !isNaN(c)) $('fuelPricePerGal').value = (c / g).toFixed(3);
-        });
-        $('fuelPricePerGal').addEventListener('input', () => {
-            const g = parseFloat($('fuelGallons').value), p = parseFloat($('fuelPricePerGal').value);
-            if (!isNaN(g) && !isNaN(p)) $('fuelTotalCost').value = (g * p).toFixed(2);
-        });
-        $('fuelTotalCost').addEventListener('input', () => {
-            const g = parseFloat($('fuelGallons').value), c = parseFloat($('fuelTotalCost').value);
-            if (!isNaN(g) && g > 0 && !isNaN(c)) $('fuelPricePerGal').value = (c / g).toFixed(3);
-        });
-
-        $('cancelFuelEditBtn').addEventListener('click', resetFuelForm);
-        $('fuelForm').addEventListener('submit', e => {
-            e.preventDefault();
-            const g = parseFloat($('fuelGallons').value) || 0;
-            const c = parseFloat($('fuelTotalCost').value) || 0;
-            const p = parseFloat($('fuelPricePerGal').value) || (g > 0 ? c / g : 0);
-            if (g <= 0) return showToast('Enter valid gallons added.');
-            const id = $('editingFuelId').value;
-            const obj = {
-                id: id || `f_${Date.now()}`,
-                date: $('fuelDate').value, vehicle: $('fuelVehicle').value,
-                odo: parseFloat($('fuelOdo').value) || 0, fuelType: $('fuelType').value,
-                gallons: g, pricePerGal: p, totalCost: c || g * p,
-                fullTank: $('fuelFullTank').checked, station: $('fuelStation').value.trim()
-            };
-            if (id) { fuelLogs = fuelLogs.map(x => x.id === id ? obj : x); showToast('Fill-up updated'); }
-            else { fuelLogs.push(obj); showToast('Fill-up logged!'); }
-            saveFuel(); resetFuelForm(); renderFuelSection();
-        });
-
-        $('fuelTableBody').addEventListener('click', e => {
-            const btn = e.target.closest('button[data-fuel-action]');
-            if (!btn) return;
-            const id = btn.dataset.id;
-            if (btn.dataset.fuelAction === 'delete') {
-                showConfirmModal('Delete Fill-Up?', 'This fuel entry will be permanently removed.', () => {
-                    fuelLogs = fuelLogs.filter(x => x.id !== id); saveFuel(); renderFuelSection(); showToast('Fill-up deleted');
-                });
-            } else {
-                const f = fuelLogs.find(x => x.id === id); if (!f) return;
-                $('editingFuelId').value = f.id; $('fuelDate').value = f.date; $('fuelType').value = f.fuelType;
-                $('fuelVehicle').value = f.vehicle; $('fuelOdo').value = f.odo; $('fuelGallons').value = f.gallons;
-                $('fuelPricePerGal').value = Number(f.pricePerGal).toFixed(3); $('fuelTotalCost').value = Number(f.totalCost).toFixed(2);
-                $('fuelFullTank').checked = !!f.fullTank; $('fuelStation').value = f.station || '';
-                $('fuelEditBanner').classList.remove('hidden'); $('saveFuelBtnText').textContent = 'Update Fill-Up';
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-        });
+        if ($('taxYearSelect')) {
+            $('taxYearSelect').addEventListener('change', () => {
+                activeTaxYear = $('taxYearSelect').value;
+                syncYearMonitorInputs();
+                saveBizMonitor();
+                renderMileageSection();
+                showToast(`Switched to ${activeTaxYear} Tax Year`);
+            });
+        }
         ['fuelSearchInput','fuelFilterMonth'].forEach(id => $(id).addEventListener('input', renderFuelSection));
 
         // Vehicle modal
