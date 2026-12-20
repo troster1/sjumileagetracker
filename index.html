@@ -565,7 +565,7 @@
                             </div>
                             <div>
                                 <label for="fuelGallons" class="block text-xs font-semibold text-slate-700 mb-1">Gallons</label>
-                                <input type="number" step="0.01" min="0.01" id="fuelGallons" required placeholder="e.g., 21.40" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="number" step="0.001" min="0.001" id="fuelGallons" required placeholder="e.g., 21.405" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1674,7 +1674,7 @@
 
             $('statAvgMpg').textContent = metrics.avgMpg ? metrics.avgMpg.toFixed(1) : '—';
             $('statFuelSpend').textContent = formatCurrency(totalSpend);
-            $('statFuelGallons').textContent = totalGal.toFixed(1);
+            $('statFuelGallons').textContent = totalGal.toFixed(3);
             $('statAvgPrice').textContent = avgPrice > 0 ? `$${avgPrice.toFixed(2)}` : '$0.00';
             $('statCostPerMile').textContent = metrics.avgCpm ? `$${metrics.avgCpm.toFixed(2)}` : '—';
 
@@ -1693,7 +1693,7 @@
             tbody.innerHTML = '';
             if (!filtered.length) {
                 $('fuelEmptyState').classList.remove('hidden');
-                $('fuelFooterGallons').textContent = '0.0';
+                $('fuelFooterGallons').textContent = '0.000';
                 $('fuelFooterSpend').textContent = '$0.00';
                 return;
             }
@@ -1725,7 +1725,7 @@
                         </div>
                         <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(e.vehicle)}</div>
                     </td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-semibold text-slate-800">${gal.toFixed(2)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-semibold text-slate-800">${gal.toFixed(3)}</td>
                     <td class="py-3 px-4 whitespace-nowrap text-right">
                         <div class="text-xs font-bold text-slate-900">${formatCurrency(cost)}</div>
                         <div class="text-[10px] text-slate-400">$${(Number(e.pricePerGal)||0).toFixed(3)}/gal</div>
@@ -1740,7 +1740,7 @@
                     </td>`;
                 tbody.appendChild(tr);
             });
-            $('fuelFooterGallons').textContent = fGal.toFixed(1);
+            $('fuelFooterGallons').textContent = fGal.toFixed(3);
             $('fuelFooterSpend').textContent = formatCurrency(fSpend);
             lucide.createIcons();
         }
