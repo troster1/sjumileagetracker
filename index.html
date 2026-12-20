@@ -197,97 +197,7 @@
                 </div>
             </section>
 
-            <!-- % of Business Use Monitor -->
-            <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5">
-                        <div class="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
-                            <i data-lucide="pie-chart" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-sm sm:text-base font-bold text-slate-900">% of Business Use Monitor</h2>
-                            <p id="bizMonitorSubtitle" class="text-[11px] text-slate-500">Tax Year 2026 • Acquired Nov 27, 2026 • All non-business miles counted as Personal</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2 w-fit">
-                        <select id="taxYearSelect" class="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
-                            <option value="2026">2026 Tax Year</option>
-                            <option value="2027">2027 Tax Year</option>
-                            <option value="2028">2028 Tax Year</option>
-                            <option value="2029">2029 Tax Year</option>
-                            <option value="2030">2030 Tax Year</option>
-                        </select>
-                        <span id="bizUseStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 w-fit">
-                            Enter current odometer
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Odometer Inputs & Readouts -->
-                <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-                    <div>
-                        <label for="bizStartOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Start Odo</label>
-                        <input type="number" step="0.1" min="0" id="bizStartOdo" value="9" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                    </div>
-                    <div>
-                        <label for="bizCurrentOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Current Odo</label>
-                        <input type="number" step="0.1" min="0" id="bizCurrentOdo" placeholder="Enter odometer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                    </div>
-                    <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80">
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Total Driven</div>
-                        <div id="bizTotalDriven" class="text-sm font-extrabold text-slate-900">0.0 mi</div>
-                    </div>
-                    <div class="bg-emerald-50/70 rounded-xl px-3 py-2 border border-emerald-200/80">
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Business / Personal</div>
-                        <div class="text-xs font-bold text-slate-800"><span id="bizMilesReadout" class="text-emerald-700">0.0 mi</span> / <span id="bizPersonalReadout" class="text-slate-600">0.0 mi</span></div>
-                    </div>
-                    <div class="col-span-2 lg:col-span-1 bg-slate-900 text-white rounded-xl px-3 py-2">
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Business Use %</div>
-                        <div id="bizUsePct" class="text-lg font-extrabold text-emerald-400 leading-tight">—</div>
-                    </div>
-                </div>
-
-                <!-- Business vs Personal Split Bar -->
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-[11px] font-semibold">
-                        <span class="text-emerald-700">Business: <span id="bizPctLabel">0%</span></span>
-                        <span class="text-slate-500">Personal: <span id="personalPctLabel">0%</span></span>
-                    </div>
-                    <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
-                        <div id="bizUseBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
-                        <div id="personalUseBar" class="h-full bg-slate-400 transition-all duration-300" style="width: 0%"></div>
-                    </div>
-                </div>
-
-                <!-- Taxable Fringe Benefit Estimator (ALV Rule) -->
-                <div class="pt-4 border-t border-slate-200/80 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                    <div class="md:col-span-6 grid grid-cols-2 gap-3">
-                        <div>
-                            <label for="fringeAlv" class="block text-[11px] font-semibold text-slate-600 mb-1">Annual Lease Value ($)</label>
-                            <input type="number" step="0.01" min="0" id="fringeAlv" value="17042.25" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                            <p class="text-[10px] text-slate-500 mt-1 leading-tight">ALV IRS Formula for vehicles &gt;$59,999 FMV: (FMV × 0.25) + $500<br>Final Acquisition FMV Price ($66,169 × 0.25) + $500 = $17,042.25</p>
-                        </div>
-                        <div>
-                            <label for="fringePeriod" class="block text-[11px] font-semibold text-slate-600 mb-1">Period</label>
-                            <select id="fringePeriod" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                <option value="prorated">2026 Prorated (34d)</option>
-                                <option value="annual">Full Year (365d)</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="md:col-span-6 bg-slate-900 text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Est. Taxable Fringe Benefit</div>
-                            <div id="fringeTotalEstimate" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tracking-tight">—</div>
-                        </div>
-                        <div class="text-right text-[11px] text-slate-300 space-y-0.5">
-                            <div>Lease Share: <strong id="fringeLeaseShare" class="text-white">$0.00</strong></div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Form + Table Grid -->
+                        <!-- Form + Table Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <!-- Mileage Entry Card -->
                 <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
@@ -412,6 +322,96 @@
                         </form>
                     </div>
                 </section>
+
+            <!-- % of Business Use Monitor -->
+            <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                            <i data-lucide="pie-chart" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">% of Business Use Monitor</h2>
+                            <p id="bizMonitorSubtitle" class="text-[11px] text-slate-500">Tax Year 2026 • Acquired Nov 27, 2026 • All non-business miles counted as Personal</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 w-fit">
+                        <select id="taxYearSelect" class="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                            <option value="2026">2026 Tax Year</option>
+                            <option value="2027">2027 Tax Year</option>
+                            <option value="2028">2028 Tax Year</option>
+                            <option value="2029">2029 Tax Year</option>
+                            <option value="2030">2030 Tax Year</option>
+                        </select>
+                        <span id="bizUseStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 w-fit">
+                            Enter current odometer
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Odometer Inputs & Readouts -->
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                    <div>
+                        <label for="bizStartOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Start Odo</label>
+                        <input type="number" step="0.1" min="0" id="bizStartOdo" value="9" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label for="bizCurrentOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Current Odo</label>
+                        <input type="number" step="0.1" min="0" id="bizCurrentOdo" placeholder="Enter odometer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Total Driven</div>
+                        <div id="bizTotalDriven" class="text-sm font-extrabold text-slate-900">0.0 mi</div>
+                    </div>
+                    <div class="bg-emerald-50/70 rounded-xl px-3 py-2 border border-emerald-200/80">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Business / Personal</div>
+                        <div class="text-xs font-bold text-slate-800"><span id="bizMilesReadout" class="text-emerald-700">0.0 mi</span> / <span id="bizPersonalReadout" class="text-slate-600">0.0 mi</span></div>
+                    </div>
+                    <div class="col-span-2 lg:col-span-1 bg-slate-900 text-white rounded-xl px-3 py-2">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Business Use %</div>
+                        <div id="bizUsePct" class="text-lg font-extrabold text-emerald-400 leading-tight">—</div>
+                    </div>
+                </div>
+
+                <!-- Business vs Personal Split Bar -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-semibold">
+                        <span class="text-emerald-700">Business: <span id="bizPctLabel">0%</span></span>
+                        <span class="text-slate-500">Personal: <span id="personalPctLabel">0%</span></span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
+                        <div id="bizUseBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                        <div id="personalUseBar" class="h-full bg-slate-400 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Taxable Fringe Benefit Estimator (ALV Rule) -->
+                <div class="pt-4 border-t border-slate-200/80 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div class="md:col-span-6 grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="fringeAlv" class="block text-[11px] font-semibold text-slate-600 mb-1">Annual Lease Value ($)</label>
+                            <input type="number" step="0.01" min="0" id="fringeAlv" value="17042.25" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <p class="text-[10px] text-slate-500 mt-1 leading-tight">ALV IRS Formula for vehicles &gt;$59,999 FMV: (FMV × 0.25) + $500<br>Final Acquisition FMV Price ($66,169 × 0.25) + $500 = $17,042.25</p>
+                        </div>
+                        <div>
+                            <label for="fringePeriod" class="block text-[11px] font-semibold text-slate-600 mb-1">Period</label>
+                            <select id="fringePeriod" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="prorated">2026 Prorated (34d)</option>
+                                <option value="annual">Full Year (365d)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="md:col-span-6 bg-slate-900 text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Est. Taxable Fringe Benefit</div>
+                            <div id="fringeTotalEstimate" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tracking-tight">—</div>
+                        </div>
+                        <div class="text-right text-[11px] text-slate-300 space-y-0.5">
+                            <div>Lease Share: <strong id="fringeLeaseShare" class="text-white">$0.00</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
                 <!-- Mileage Log Table -->
                 <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
