@@ -154,50 +154,7 @@
         </div>
     </div>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
-
-        <!-- =================================================================
-             TAB 1: MILEAGE LOG (IRS TRIPS)
-             ================================================================= -->
-        <div id="sectionMileage" class="space-y-6">
-            <!-- Summary Cards -->
-            <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Business Miles</span>
-                        <div class="p-1.5 bg-slate-100 text-slate-600 rounded-lg"><i data-lucide="gauge" class="w-4 h-4"></i></div>
-                    </div>
-                    <div>
-                        <div id="statBusinessMiles" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">0.0</div>
-                        <p class="text-xs text-slate-500 mt-1">Year-to-date (2026)</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200/80 shadow-sm flex flex-col justify-between ring-1 ring-emerald-500/10">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Personal Miles</span>
-                        <div class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="car" class="w-4 h-4"></i></div>
-                    </div>
-                    <div>
-                        <div id="statTotalDeduction" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight">0.0</div>
-                        <p class="text-xs text-slate-500 mt-1">All non-business miles</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Logged Trips</span>
-                        <div class="p-1.5 bg-slate-100 text-slate-600 rounded-lg"><i data-lucide="list-checks" class="w-4 h-4"></i></div>
-                    </div>
-                    <div>
-                        <div id="statTotalTrips" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">0</div>
-                        <p class="text-xs text-emerald-600 font-medium mt-1">Unlimited free entries</p>
-                    </div>
-                </div>
-            </section>
-
-                        <!-- Form + Table Grid -->
+                            <!-- Form + Table Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <!-- Mileage Entry Card -->
                 <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
@@ -321,6 +278,50 @@
                             </button>
                         </form>
                     </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
+
+        <!-- =================================================================
+             TAB 1: MILEAGE LOG (IRS TRIPS)
+             ================================================================= -->
+        <div id="sectionMileage" class="space-y-6">
+            <!-- Summary Cards -->
+            <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Business Miles</span>
+                        <div class="p-1.5 bg-slate-100 text-slate-600 rounded-lg"><i data-lucide="gauge" class="w-4 h-4"></i></div>
+                    </div>
+                    <div>
+                        <div id="statBusinessMiles" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">0.0</div>
+                        <p class="text-xs text-slate-500 mt-1">Year-to-date (2026)</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200/80 shadow-sm flex flex-col justify-between ring-1 ring-emerald-500/10">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Personal Miles</span>
+                        <div class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="car" class="w-4 h-4"></i></div>
+                    </div>
+                    <div>
+                        <div id="statTotalDeduction" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight">0.0</div>
+                        <p class="text-xs text-slate-500 mt-1">All non-business miles</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Logged Trips</span>
+                        <div class="p-1.5 bg-slate-100 text-slate-600 rounded-lg"><i data-lucide="list-checks" class="w-4 h-4"></i></div>
+                    </div>
+                    <div>
+                        <div id="statTotalTrips" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">0</div>
+                        <p class="text-xs text-emerald-600 font-medium mt-1">Unlimited free entries</p>
+                    </div>
+                </div>
+            </section>
+
                 </section>
 
             <!-- % of Business Use Monitor -->
