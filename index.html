@@ -201,7 +201,8 @@
                                         <i data-lucide="square" class="w-4 h-4 fill-current"></i> Stop &amp; Fill
                                     </button>
                                 </div>
-                                <p id="gpsAccuracy" class="text-[11px] text-slate-500 mt-3">Uses device GPS. Keep screen open while driving.</p>
+                                <p id="gpsAccuracy" class="text-[11px] text-slate-400 mt-3">Uses device GPS. Keep screen open while driving.</p>   
+                                <p id="gpsWakeIndicator" class="hidden text-[11px] text-emerald-400 font-semibold mt-1">Screen kept awake while tracking</p>
                             </div>
                         </div>
 
@@ -796,470 +797,57 @@
 
         // GPS state
         let gpsWatchId = null;
+        let gpsWakeLock = null;
         let gpsLastCoords = null;
         let gpsTotalMiles = 0;
         let gpsElapsedMs = 0;
         let gpsRunStart = null;
         let gpsTimerInterval = null;
         let gpsPaused = false;
+        let gpsGotStartAddress = false;
 
-        // Helpers
-        const $ = id => document.getElementById(id);
-        const escapeHtml = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-        const formatCurrency = v => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(v || 0);
-        const getTodayIso = () => {
-            const d = new Date();
-            return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
-        };
-
-        function getYearMonitor(year) {
-            if (!bizMonitor.years) bizMonitor.years = {};
-            if (!bizMonitor.years[year]) {
-                const prevYear = String(Number(year) - 1);
-                const prev = bizMonitor.years[prevYear];
-                const lastKnownOdo = (prev && prev.currentOdo !== '' && prev.currentOdo !== undefined)
-                    ? prev.currentOdo
-                    : (year === '2026' ? 9 : '');
-                bizMonitor.years[year] = {
-                    startOdo: lastKnownOdo,
-                    currentOdo: '',
-                    period: year === '2026' ? 'prorated' : 'annual'
-                };
-            }
-            return bizMonitor.years[year];
-        }
-
-        function getIrsRate(dateStr, category) {
-            if (category === 'Personal') return 0;
-            if (category === 'Charity') return 0.14;
-            const h2 = dateStr && dateStr >= '2026-07-01';
-            if (category === 'Medical') return h2 ? 0.235 : 0.205;
-            return h2 ? 0.76 : 0.725;
-        }
-
-        function showToast(msg) {
-            $('toastMessage').textContent = msg;
-            $('toast').classList.remove('hidden');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => $('toast').classList.add('hidden'), 2600);
-        }
-
-        function showConfirmModal(title, message, onConfirm) {
-            $('modalTitle').textContent = title;
-            $('modalMessage').textContent = message;
-            $('modalOverlay').classList.remove('hidden');
-            const close = () => $('modalOverlay').classList.add('hidden');
-            $('modalCancelBtn').onclick = close;
-            $('modalConfirmBtn').onclick = () => { close(); onConfirm(); };
-        }
-
-        function downloadBlob(content, filename, mime) {
-            const blob = new Blob([content], { type: mime });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = filename;
-            document.body.appendChild(a); a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }
-
-        /* ================= Persistence ================= */
-        function loadAll() {
+        async function requestGpsWakeLock() {
             try {
-                const rawTrips = localStorage.getItem(KEYS.trips);
-                trips = rawTrips !== null ? JSON.parse(rawTrips) : [];
-                if (!rawTrips || !Array.isArray(trips) || trips.length === 0) {
-                    if (rawTrips === null) {
-                        trips = PRELOADED_DRIVERSNOTE_TRIPS.map(t => ({ ...t }));
-                        saveTrips();
-                    }
-                }
-                fuelLogs = JSON.parse(localStorage.getItem(KEYS.fuel)) || [];
-                vehicles = JSON.parse(localStorage.getItem(KEYS.vehicles)) || [DEFAULT_VEHICLE];
-                if (!vehicles.length) vehicles = [DEFAULT_VEHICLE];
-                const savedMonitor = JSON.parse(localStorage.getItem(KEYS.bizMonitor));
-                if (savedMonitor && typeof savedMonitor === 'object') {
-                    if (savedMonitor.years) {
-                        bizMonitor = savedMonitor;
-                    } else {
-                        bizMonitor = {
-                            alv: savedMonitor.alv !== undefined ? savedMonitor.alv : 17042.25,
-                            years: {
-                                '2026': {
-                                    startOdo: savedMonitor.startOdo !== undefined ? savedMonitor.startOdo : 9,
-                                    currentOdo: savedMonitor.currentOdo !== undefined ? savedMonitor.currentOdo : '',
-                                    period: savedMonitor.period || 'prorated'
-                                }
-                            }
-                        };
-                    }
-                    if (savedMonitor.activeTaxYear) activeTaxYear = String(savedMonitor.activeTaxYear);
-                }
-            } catch {
-                trips = PRELOADED_DRIVERSNOTE_TRIPS.map(t => ({ ...t }));
-                fuelLogs = [];
-                vehicles = [DEFAULT_VEHICLE];
-                activeTaxYear = '2026';
-                bizMonitor = { alv: 17042.25, years: { '2026': { startOdo: 9, currentOdo: '', period: 'prorated' } } };
-            }
-            syncYearMonitorInputs();
-            populateMonthSelects();
-            renderVehicles();
-        }
-
-        function syncYearMonitorInputs() {
-            const ym = getYearMonitor(activeTaxYear);
-            if ($('taxYearSelect')) $('taxYearSelect').value = activeTaxYear;
-            if ($('bizStartOdo')) $('bizStartOdo').value = ym.startOdo !== undefined ? ym.startOdo : '';
-            if ($('bizCurrentOdo')) $('bizCurrentOdo').value = ym.currentOdo !== undefined ? ym.currentOdo : '';
-            if ($('fringeAlv')) $('fringeAlv').value = bizMonitor.alv !== undefined ? bizMonitor.alv : 17042.25;
-            if ($('fringePeriod')) $('fringePeriod').value = ym.period || (activeTaxYear === '2026' ? 'prorated' : 'annual');
-            if ($('bizMonitorSubtitle')) {
-                $('bizMonitorSubtitle').textContent = activeTaxYear === '2026'
-                    ? 'Tax Year 2026 • Acquired Nov 27, 2026 • All non-business miles counted as Personal'
-                    : `Tax Year ${activeTaxYear} • Full Year • All non-business miles counted as Personal`;
-            }
-        }
-
-        function saveTrips() {
-            localStorage.setItem(KEYS.trips, JSON.stringify(trips));
-            if (typeof window.pushCloudSync === 'function') window.pushCloudSync();
-        }
-        function saveFuel() {
-            localStorage.setItem(KEYS.fuel, JSON.stringify(fuelLogs));
-            if (typeof window.pushCloudSync === 'function') window.pushCloudSync();
-        }
-        function saveVehicles() {
-            localStorage.setItem(KEYS.vehicles, JSON.stringify(vehicles));
-            if (typeof window.pushCloudSync === 'function') window.pushCloudSync();
-        }
-        function saveBizMonitor() {
-            bizMonitor.activeTaxYear = activeTaxYear;
-            localStorage.setItem(KEYS.bizMonitor, JSON.stringify(bizMonitor));
-            if (typeof window.pushCloudSync === 'function') window.pushCloudSync();
-        }
-
-        /* ================= Address Autofill & Auto-Route ================= */
-        function getCombinedSuggestions(query) {
-            const q = (query || '').trim().toLowerCase();
-            const map = new Map();
-            SAVED_LOCATIONS.forEach(loc => map.set(loc.value.toLowerCase(), { label: loc.label, value: loc.value, source: 'Saved' }));
-            trips.forEach(t => {
-                [t.start, t.destination].forEach(addr => {
-                    if (addr && !map.has(addr.toLowerCase())) {
-                        map.set(addr.toLowerCase(), { label: addr, value: addr, source: 'Recent' });
-                    }
-                });
-            });
-            const all = Array.from(map.values());
-            if (!q) return all.slice(0, 6);
-            return all.filter(item => item.label.toLowerCase().includes(q) || item.value.toLowerCase().includes(q)).slice(0, 6);
-        }
-
-        async function fetchNominatimSuggestions(query) {
-            try {
-                const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=us&q=${encodeURIComponent(query)}`;
-                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                if (!res.ok) return [];
-                const data = await res.json();
-                return data.map(p => ({
-                    label: p.display_name,
-                    value: p.display_name,
-                    lat: parseFloat(p.lat),
-                    lon: parseFloat(p.lon),
-                    source: 'Map'
-                }));
-            } catch {
-                return [];
-            }
-        }
-
-        async function geocodeAddress(address) {
-            try {
-                const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(address)}`;
-                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                if (!res.ok) return null;
-                const data = await res.json();
-                if (!data.length) return null;
-                return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
-            } catch {
-                return null;
-            }
-        }
-
-        async function calculateRouteDistance() {
-            const startText = $('tripStart').value.trim();
-            const destText = $('tripDest').value.trim();
-            if (!startText || !destText) {
-                $('routeCalcStatus').textContent = 'Pick addresses to auto-calculate miles';
-                return;
-            }
-            $('routeCalcStatus').textContent = 'Calculating driving distance...';
-            const startC = selectedCoords.start || await geocodeAddress(startText);
-            const destC = selectedCoords.dest || await geocodeAddress(destText);
-            if (!startC || !destC) {
-                $('routeCalcStatus').textContent = 'Could not locate one or both addresses';
-                return;
-            }
-            selectedCoords.start = startC;
-            selectedCoords.dest = destC;
-
-            let oneWayMiles = null;
-            let method = 'Road route';
-            try {
-                const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${startC.lon},${startC.lat};${destC.lon},${destC.lat}?overview=false`;
-                const res = await fetch(osrmUrl);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.routes && data.routes.length) {
-                        oneWayMiles = data.routes[0].distance / 1609.344;
-                    }
-                }
-            } catch { /* fallback below */ }
-
-            if (oneWayMiles === null) {
-                oneWayMiles = haversineMiles(startC.lat, startC.lon, destC.lat, destC.lon) * 1.22;
-                method = 'Estimated distance';
-            }
-
-            lastRouteOneWayMiles = Math.max(0.1, Math.round(oneWayMiles * 10) / 10);
-            applyRouteMiles(method);
-        }
-
-        function applyRouteMiles(method = 'Road route') {
-            if (lastRouteOneWayMiles === null) return;
-            const isRound = $('roundTripToggle').checked;
-            const finalMiles = Math.round((isRound ? lastRouteOneWayMiles * 2 : lastRouteOneWayMiles) * 10) / 10;
-            setMileageMode('direct');
-            $('tripMiles').value = finalMiles.toFixed(1);
-            $('routeCalcStatus').textContent = `${method}: ${finalMiles.toFixed(1)} mi${isRound ? ' (round trip)' : ''}`;
-            updateTripPreview();
-        }
-
-        function attachAutocomplete(inputId, dropdownId, slotKey) {
-            const input = $(inputId);
-            const box = $(dropdownId);
-            let timer = null;
-
-            const renderItems = items => {
-                if (!items.length) { box.classList.add('hidden'); return; }
-                box.innerHTML = items.map((item, idx) => `
-                    <button type="button" data-idx="${idx}" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 flex items-center justify-between gap-2 cursor-pointer">
-                        <span class="truncate text-slate-800 font-medium">${escapeHtml(item.label)}</span>
-                        <span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${item.source}</span>
-                    </button>`).join('');
-                box.classList.remove('hidden');
-                box.querySelectorAll('button').forEach((btn, idx) => {
-                    btn.addEventListener('mousedown', e => {
-                        e.preventDefault();
-                        const chosen = items[idx];
-                        input.value = chosen.value;
-                        selectedCoords[slotKey] = (chosen.lat && chosen.lon) ? { lat: chosen.lat, lon: chosen.lon } : null;
-                        box.classList.add('hidden');
-                        calculateRouteDistance();
+                if ('wakeLock' in navigator) {
+                    gpsWakeLock = await navigator.wakeLock.request('screen');
+                    if ($('gpsWakeIndicator')) $('gpsWakeIndicator').classList.remove('hidden');
+                    gpsWakeLock.addEventListener('release', () => {
+                        if ($('gpsWakeIndicator')) $('gpsWakeIndicator').classList.add('hidden');
                     });
-                });
-            };
-
-            input.addEventListener('input', () => {
-                selectedCoords[slotKey] = null;
-                const val = input.value.trim();
-                const local = getCombinedSuggestions(val);
-                renderItems(local);
-                clearTimeout(timer);
-                if (val.length >= 4) {
-                    timer = setTimeout(async () => {
-                        const remote = await fetchNominatimSuggestions(val);
-                        if (remote.length) renderItems([...local.slice(0, 3), ...remote]);
-                    }, 350);
                 }
-            });
-            input.addEventListener('focus', () => renderItems(getCombinedSuggestions(input.value)));
-            input.addEventListener('blur', () => setTimeout(() => box.classList.add('hidden'), 180));
-        }
-
-        function useCurrentGpsForStart() {
-            if (!navigator.geolocation) return showToast('Geolocation not supported.');
-            $('routeCalcStatus').textContent = 'Getting current GPS address...';
-            navigator.geolocation.getCurrentPosition(async pos => {
-                const { latitude, longitude } = pos.coords;
-                selectedCoords.start = { lat: latitude, lon: longitude };
-                try {
-                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        $('tripStart').value = data.display_name || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-                    } else {
-                        $('tripStart').value = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-                    }
-                } catch {
-                    $('tripStart').value = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-                }
-                calculateRouteDistance();
-                showToast('Current GPS location filled');
-            }, () => {
-                $('routeCalcStatus').textContent = 'Could not read GPS location';
-                showToast('Unable to get GPS location.');
-            });
-        }
-
-        /* ================= % of Business Use Monitor ================= */
-        function renderBusinessUseMonitor(ytdBizMiles) {
-            if (!$('bizStartOdo') || !$('bizCurrentOdo')) return;
-            const startOdo = parseFloat($('bizStartOdo').value);
-            const safeStart = !isNaN(startOdo) && startOdo >= 0 ? startOdo : 9;
-
-            const maxFuelOdo = fuelLogs.reduce((m, e) => Math.max(m, Number(e.odo) || 0), 0);
-            const maxTripOdo = trips.reduce((m, t) => Math.max(m, Number(t.odoEnd) || 0), 0);
-            const highestLoggedOdo = Math.max(maxFuelOdo, maxTripOdo);
-
-            let currentOdoVal = $('bizCurrentOdo').value !== '' ? parseFloat($('bizCurrentOdo').value) : NaN;
-            if (isNaN(currentOdoVal) && highestLoggedOdo > safeStart) {
-                currentOdoVal = highestLoggedOdo;
-                $('bizCurrentOdo').placeholder = `Auto: ${highestLoggedOdo.toLocaleString()}`;
-            }
-
-            const bizMiles = Math.max(0, Number(ytdBizMiles) || 0);
-            $('bizMilesReadout').textContent = `${bizMiles.toFixed(1)} mi`;
-
-            if (isNaN(currentOdoVal) || currentOdoVal <= safeStart) {
-                $('bizUsePct').textContent = '—';
-                $('bizTotalDriven').textContent = '0.0 mi';
-                $('bizPersonalReadout').textContent = '0.0 mi';
-                $('bizUseBar').style.width = '0%';
-                $('personalUseBar').style.width = '0%';
-                $('bizPctLabel').textContent = '0%';
-                $('personalPctLabel').textContent = '0%';
-                $('bizUseStatusBadge').textContent = 'Enter current odometer';
-                $('bizUseStatusBadge').className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 w-fit';
-                if ($('fringeTotalEstimate')) {
-                    $('fringeTotalEstimate').textContent = '—';
-                    $('fringeLeaseShare').textContent = '$0.00';
-                }
-                return;
-            }
-
-            const totalDriven = Math.max(0, currentOdoVal - safeStart);
-            const personalMiles = Math.max(0, totalDriven - bizMiles);
-            const bizPct = totalDriven > 0 ? Math.min(100, (bizMiles / totalDriven) * 100) : 0;
-            const personalPct = Math.max(0, 100 - bizPct);
-
-            $('bizUsePct').textContent = `${bizPct.toFixed(1)}%`;
-            $('bizTotalDriven').textContent = `${totalDriven.toFixed(1)} mi`;
-            $('bizPersonalReadout').textContent = `${personalMiles.toFixed(1)} mi`;
-            $('bizUseBar').style.width = `${bizPct.toFixed(1)}%`;
-            $('personalUseBar').style.width = `${personalPct.toFixed(1)}%`;
-            $('bizPctLabel').textContent = `${bizPct.toFixed(1)}%`;
-            $('personalPctLabel').textContent = `${personalPct.toFixed(1)}%`;
-
-            const badge = $('bizUseStatusBadge');
-            badge.textContent = 'Fringe Benefit Mode';
-            badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 w-fit';
-
-            if ($('fringeTotalEstimate')) {
-                const alv = parseFloat($('fringeAlv').value) || 0;
-                const isProrated = $('fringePeriod').value === 'prorated';
-                const periodFactor = isProrated ? (34 / 365) : 1;
-                const leaseShare = alv * periodFactor * (personalPct / 100);
-                $('fringeTotalEstimate').textContent = formatCurrency(leaseShare);
-                $('fringeLeaseShare').textContent = formatCurrency(leaseShare);
+            } catch (err) {
+                console.warn('Wake Lock unavailable:', err);
             }
         }
 
-        function populateMonthSelects() {
-            const opts = `
-                <option value="ALL">All Months</option>
-                <option value="01">January</option><option value="02">February</option>
-                <option value="03">March</option><option value="04">April</option>
-                <option value="05">May</option><option value="06">June</option>
-                <option value="07">July</option><option value="08">August</option>
-                <option value="09">September</option><option value="10">October</option>
-                <option value="11">November</option><option value="12">December</option>`;
-            document.querySelectorAll('.month-select').forEach(sel => sel.innerHTML = opts);
-        }
-
-        /* ================= Vehicle Management ================= */
-        function renderVehicles() {
-            $('activeVehicleBanner').textContent = vehicles[0];
-            document.querySelectorAll('.vehicle-select').forEach(sel => {
-                const prev = sel.value;
-                sel.innerHTML = vehicles.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-                if (vehicles.includes(prev)) sel.value = prev;
-            });
-
-            const list = $('vehicleList');
-            list.innerHTML = vehicles.map((v, idx) => `
-                <li class="flex items-center justify-between px-3.5 py-2.5 text-sm">
-                    <div class="truncate pr-2">
-                        <span class="font-medium text-slate-800">${escapeHtml(v)}</span>
-                        ${idx === 0 ? '<span class="ml-1.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">Default</span>' : ''}
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        ${idx > 0 ? `<button type="button" data-veh-action="default" data-idx="${idx}" class="text-[11px] font-semibold text-emerald-600 hover:underline px-2 py-1 cursor-pointer">Set Default</button>` : ''}
-                        ${vehicles.length > 1 ? `<button type="button" data-veh-action="delete" data-idx="${idx}" class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
-                    </div>
-                </li>
-            `).join('');
-            lucide.createIcons();
-        }
-
-        /* ================= Main Tab Navigation ================= */
-        function switchMainTab(tab) {
-            document.querySelectorAll('.main-tab-btn').forEach(btn => {
-                const active = btn.dataset.mainTab === tab;
-                const isMobile = btn.classList.contains('flex-1');
-                if (active) {
-                    btn.className = `main-tab-btn ${isMobile ? 'flex-1 py-2 text-xs font-bold' : 'px-4 py-1.5 text-sm font-semibold'} rounded-lg flex items-center justify-center gap-1.5 transition bg-emerald-500 text-slate-950 shadow-sm cursor-pointer`;
-                } else {
-                    btn.className = `main-tab-btn ${isMobile ? 'flex-1 py-2 text-xs font-bold' : 'px-4 py-1.5 text-sm font-semibold'} rounded-lg flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white cursor-pointer`;
-                }
-            });
-            $('sectionMileage').classList.toggle('hidden', tab !== 'mileage');
-            $('sectionFuel').classList.toggle('hidden', tab !== 'fuel');
-            if (tab === 'fuel') renderFuelSection();
-            else renderMileageSection();
-        }
-
-        /* =====================================================================
-           TAB 1: MILEAGE LOG LOGIC
-           ===================================================================== */
-        function setMileageMode(mode) {
-            mileageInputMode = mode;
-            $('directMilesWrap').classList.toggle('hidden', mode !== 'direct');
-            $('odometerWrap').classList.toggle('hidden', mode !== 'odometer');
-            $('modeDirectBtn').className = mode === 'direct' ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer' : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
-            $('modeOdoBtn').className = mode === 'odometer' ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer' : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
-            updateTripPreview();
-        }
-
-        function getTripCalculatedMiles() {
-            if (mileageInputMode === 'odometer') {
-                const s = parseFloat($('odoStart').value), e = parseFloat($('odoEnd').value);
-                return (!isNaN(s) && !isNaN(e) && e >= s) ? Math.round((e - s) * 10) / 10 : 0;
+        async function releaseGpsWakeLock() {
+            if (gpsWakeLock) {
+                try { await gpsWakeLock.release(); } catch (_) {}
+                gpsWakeLock = null;
             }
-            const d = parseFloat($('tripMiles').value);
-            return (!isNaN(d) && d > 0) ? Math.round(d * 10) / 10 : 0;
+            if ($('gpsWakeIndicator')) $('gpsWakeIndicator').classList.add('hidden');
         }
 
-        function updateTripPreview() {
-            const miles = getTripCalculatedMiles();
-            if (mileageInputMode === 'odometer') $('odoCalcPreview').textContent = `${miles.toFixed(1)} mi`;
-        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && gpsWatchId !== null && !gpsPaused) {
+                requestGpsWakeLock();
+            }
+        });
 
-        function resetTripForm() {
-            $('editingTripId').value = '';
-            $('tripForm').reset();
-            $('tripDate').value = getTodayIso();
-            $('tripCategory').value = 'Business';
-            $('tripVehicle').value = vehicles[0];
-            $('tripEditBanner').classList.add('hidden');
-            $('saveTripBtnText').textContent = 'Log Trip';
-            $('roundTripToggle').checked = false;
-            lastRouteOneWayMiles = null;
-            selectedCoords = { start: null, dest: null };
-            $('routeCalcStatus').textContent = 'Pick addresses to auto-calculate miles';
-            setMileageMode('direct');
-            updateTripPreview();
+        async function reverseGeocodeAddress(lat, lon) {
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+                if (!res.ok) throw new Error('Geocode failed');
+                const data = await res.json();
+                if (data.display_name) {
+                    const a = data.address || {};
+                    const street = [a.house_number, a.road].filter(Boolean).join(' ');
+                    const city = a.city || a.town || a.village || '';
+                    const state = a.state || '';
+                    return [street, city, state].filter(Boolean).join(', ') || data.display_name;
+                }
+            } catch (_) {}
+            return `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
         }
 
         // GPS Tracking
@@ -1275,27 +863,69 @@
             return [Math.floor(s/3600), Math.floor((s%3600)/60), s%60].map(n => String(n).padStart(2,'0')).join(':');
         }
 
-        function startGps() {
-            if (!navigator.geolocation) return showToast('Geolocation not supported.');
-            if (!gpsPaused) { gpsTotalMiles = 0; gpsElapsedMs = 0; gpsLastCoords = null; }
+        async function startGps() {
+            if (!navigator.geolocation) {
+                $('gpsStatusText').textContent = 'GPS Not Supported';
+                $('gpsAccuracy').textContent = 'Geolocation is not supported by this browser.';
+                return showToast('Geolocation not supported.');
+            }
+
+            // Explicit permission check before starting
+            if (navigator.permissions && navigator.permissions.query) {
+                try {
+                    const perm = await navigator.permissions.query({ name: 'geolocation' });
+                    if (perm.state === 'denied') {
+                        $('gpsStatusText').textContent = 'Location Blocked';
+                        $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-rose-500';
+                        $('gpsAccuracy').textContent = 'Tap the lock/tune icon in your browser bar → Site Settings → Location → Allow, and enable Precise Location.';
+                        return showToast('Location permission is blocked in browser settings.');
+                    }
+                } catch (_) {}
+            }
+
+            if (!gpsPaused) {
+                gpsTotalMiles = 0;
+                gpsElapsedMs = 0;
+                gpsLastCoords = null;
+                gpsGotStartAddress = false;
+                $('gpsLiveMiles').textContent = '0.00';
+            }
             gpsPaused = false;
             gpsRunStart = Date.now();
-            $('gpsStatusText').textContent = 'Tracking Active';
+            $('gpsStatusText').textContent = 'Acquiring GPS…';
+            $('gpsAccuracy').textContent = 'Waiting for precise satellite fix...';
             $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 gps-pulse';
             $('gpsStartBtn').classList.add('hidden');
             $('gpsPauseBtn').classList.remove('hidden');
             $('gpsStopBtn').classList.remove('hidden');
 
+            await requestGpsWakeLock();
+
             gpsTimerInterval = setInterval(() => {
                 $('gpsTimer').textContent = formatElapsed(gpsElapsedMs + (Date.now() - gpsRunStart));
             }, 1000);
 
-            gpsWatchId = navigator.geolocation.watchPosition(pos => {
+            gpsWatchId = navigator.geolocation.watchPosition(async pos => {
                 const { latitude, longitude, accuracy } = pos.coords;
-                $('gpsAccuracy').textContent = `GPS Accuracy: ±${Math.round(accuracy)}m`;
+                const accFt = Math.round(accuracy * 3.281);
+                $('gpsStatusText').textContent = 'Tracking Active';
+                $('gpsAccuracy').textContent = `GPS Accuracy: ±${accFt} ft`;
+
+                // Auto-fill Start Location on first fix
+                if (!gpsGotStartAddress) {
+                    gpsGotStartAddress = true;
+                    selectedCoords.start = { lat: latitude, lon: longitude };
+                    const startAddr = await reverseGeocodeAddress(latitude, longitude);
+                    if (!$('tripStart').value.trim()) {
+                        $('tripStart').value = startAddr;
+                    }
+                    showToast('Start location captured!');
+                }
+
                 if (gpsLastCoords && accuracy > 100) return;
                 if (gpsLastCoords) {
                     const delta = haversineMiles(gpsLastCoords.latitude, gpsLastCoords.longitude, latitude, longitude);
+                    // Ignore minor GPS drift under ~15 ft
                     if (delta > 0.003) {
                         gpsTotalMiles += delta;
                         $('gpsLiveMiles').textContent = gpsTotalMiles.toFixed(2);
@@ -1305,8 +935,21 @@
                     gpsLastCoords = { latitude, longitude };
                 }
             }, err => {
-                $('gpsStatusText').textContent = 'GPS Error';
-                $('gpsAccuracy').textContent = err.message || 'Location unavailable.';
+                $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-rose-500';
+                if (err.code === err.PERMISSION_DENIED) {
+                    $('gpsStatusText').textContent = 'Permission Denied';
+                    $('gpsAccuracy').textContent = 'Enable Location & Precise Location in your browser/phone settings.';
+                } else if (err.code === err.POSITION_UNAVAILABLE) {
+                    $('gpsStatusText').textContent = 'GPS Unavailable';
+                    $('gpsAccuracy').textContent = 'Make sure Location Services are turned on.';
+                } else if (err.code === err.TIMEOUT) {
+                    $('gpsStatusText').textContent = 'GPS Timed Out';
+                    $('gpsAccuracy').textContent = 'Move near a window or open sky and try again.';
+                } else {
+                    $('gpsStatusText').textContent = 'GPS Error';
+                    $('gpsAccuracy').textContent = err.message || 'Location unavailable.';
+                }
+                releaseGpsWakeLock();
             }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
         }
 
@@ -1314,7 +957,9 @@
             if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
             if (gpsTimerInterval) { clearInterval(gpsTimerInterval); gpsTimerInterval = null; }
             if (gpsRunStart) gpsElapsedMs += Date.now() - gpsRunStart;
-            gpsPaused = true; gpsLastCoords = null;
+            gpsPaused = true;
+            gpsLastCoords = null;
+            releaseGpsWakeLock();
             $('gpsStatusText').textContent = 'Paused';
             $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-amber-400';
             $('gpsStartBtn').innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current"></i> Resume';
@@ -1323,24 +968,48 @@
             lucide.createIcons();
         }
 
-        function stopGps() {
+        async function stopGps() {
             if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
             if (gpsTimerInterval) { clearInterval(gpsTimerInterval); gpsTimerInterval = null; }
+            await releaseGpsWakeLock();
+
+            const lastKnown = gpsLastCoords;
             gpsPaused = false; gpsElapsedMs = 0; gpsRunStart = null; gpsLastCoords = null;
-            $('gpsStatusText').textContent = 'Stopped — Review & Save';
+
+            $('gpsStatusText').textContent = 'Finalizing end address…';
             $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-slate-500';
             $('gpsStartBtn').innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current"></i> Start';
             $('gpsStartBtn').classList.remove('hidden');
             $('gpsPauseBtn').classList.add('hidden');
             $('gpsStopBtn').classList.add('hidden');
+
             const rounded = Math.max(0.1, Math.round(gpsTotalMiles * 10) / 10);
             setMileageMode('direct');
             $('tripMiles').value = rounded.toFixed(1);
             updateTripPreview();
-            showToast(`Captured ${rounded.toFixed(1)} mi from GPS`);
+
+            const finalizeDest = async (lat, lon) => {
+                selectedCoords.dest = { lat, lon };
+                const endAddr = await reverseGeocodeAddress(lat, lon);
+                $('tripDest').value = endAddr;
+                $('gpsStatusText').textContent = 'Stopped — Review & Save';
+                showToast(`Captured ${rounded.toFixed(1)} mi & ending address!`);
+            };
+
+            navigator.geolocation.getCurrentPosition(
+                pos => finalizeDest(pos.coords.latitude, pos.coords.longitude),
+                () => {
+                    if (lastKnown) finalizeDest(lastKnown.latitude, lastKnown.longitude);
+                    else {
+                        $('gpsStatusText').textContent = 'Stopped — Review & Save';
+                        showToast(`Captured ${rounded.toFixed(1)} mi from GPS`);
+                    }
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
             lucide.createIcons();
         }
-
+        
         function renderMileageSection() {
             let ytdBiz = 0;
             trips.forEach(t => {
