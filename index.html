@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#1f2a60">
     <title>St. John's United Personal Use Mileage Tracker</title>
+    <!-- Favicon & Mobile Icon (St. John's United Mark) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 80'%3E%3Cpath d='M36 68 L10 42 Q7 39 10 36 L36 10 Q39 7 42 10 L51 19' fill='none' stroke='%23009c82' stroke-width='8.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M42 54 L58 70 Q61 73 64 70 L72 62 M48 22 L58 12 Q61 9 64 12 L90 38 Q93 41 90 44 L78 56' fill='none' stroke='%23ed2939' stroke-width='8.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M76 22 L86 12 Q89 9 92 12 L114 34 Q117 37 114 40 L88 66 Q85 69 82 66 L74 58' fill='none' stroke='%23f7941d' stroke-width='8.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M57 26 L65 26 L65 36 L75 36 L75 44 L65 44 L65 62 L57 62 L57 44 L47 44 L47 36 L57 36 Z' fill='%231f2a60'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Inter Font -->
@@ -31,7 +33,7 @@
             position: absolute;
             inset: 0;
             border-radius: 9999px;
-            background-color: #10b981;
+            background-color: #009c82;
             animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
         }
         input[type=number]::-webkit-inner-spin-button,
@@ -44,26 +46,31 @@
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
     <!-- Top Navigation Header -->
-    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <header class="bg-[#1f2a60] text-white sticky top-0 z-30 shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
             <!-- Brand -->
             <div class="flex items-center space-x-2.5 shrink-0">
-                <div class="bg-emerald-500 text-slate-950 p-2 rounded-xl shadow-sm">
-                    <i data-lucide="route" class="w-5 h-5 stroke-[2.5]"></i>
+                <div class="bg-white p-1.5 rounded-xl shadow-sm flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" class="w-8 h-6" aria-hidden="true">
+                        <path d="M36 68 L10 42 Q7 39 10 36 L36 10 Q39 7 42 10 L51 19" fill="none" stroke="#009c82" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M42 54 L58 70 Q61 73 64 70 L72 62 M48 22 L58 12 Q61 9 64 12 L90 38 Q93 41 90 44 L78 56" fill="none" stroke="#ed2939" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M76 22 L86 12 Q89 9 92 12 L114 34 Q117 37 114 40 L88 66 Q85 69 82 66 L74 58" fill="none" stroke="#f7941d" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M57 26 L65 26 L65 36 L75 36 L75 44 L65 44 L65 62 L57 62 L57 44 L47 44 L47 36 L57 36 Z" fill="#1f2a60"/>
+                    </svg>
                 </div>
                 <div>
                     <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">St. John's United</h1>
-                    <p class="text-[10px] sm:text-[11px] text-emerald-400 font-semibold leading-none mt-0.5">Personal Use Mileage Tracker</p>
+                    <p class="text-[10px] sm:text-[11px] text-emerald-300 font-semibold leading-none mt-0.5">Personal Use Mileage Tracker</p>
                 </div>
             </div>
 
             <!-- Main Section Tabs (Desktop Centered) -->
-            <nav class="hidden md:flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80">
-                <button type="button" data-main-tab="mileage" class="main-tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition bg-emerald-500 text-slate-950 shadow-sm cursor-pointer">
+            <nav class="hidden md:flex items-center bg-slate-900/50 p-1 rounded-xl border border-white/15">
+                <button type="button" data-main-tab="mileage" class="main-tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition bg-[#009c82] text-white shadow-sm cursor-pointer">
                     <i data-lucide="map-pin" class="w-4 h-4"></i>
                     Mileage Log
                 </button>
-                <button type="button" data-main-tab="fuel" class="main-tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition text-slate-300 hover:text-white cursor-pointer">
+                <button type="button" data-main-tab="fuel" class="main-tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition text-slate-200 hover:text-white cursor-pointer">
                     <i data-lucide="fuel" class="w-4 h-4"></i>
                     Fuel &amp; MPG
                 </button>
@@ -71,14 +78,14 @@
 
             <!-- Global Actions -->
             <div class="flex items-center space-x-1.5 sm:space-x-2">
-                <button id="vehicleMgrBtn" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-lg transition cursor-pointer" title="Manage Vehicles">
-                    <i data-lucide="truck" class="w-4 h-4 text-emerald-400"></i>
+                <button id="vehicleMgrBtn" class="inline-flex items-center gap-1.5 bg-slate-900/60 hover:bg-slate-900 text-slate-100 text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-lg border border-white/15 transition cursor-pointer" title="Manage Vehicles">
+                    <i data-lucide="truck" class="w-4 h-4 text-emerald-300"></i>
                     <span class="hidden lg:inline">Vehicles</span>
                 </button>
 
                 <!-- Data & Export Menu -->
                 <div class="relative">
-                    <button id="dataMenuBtn" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3 py-2 rounded-lg transition shadow-sm cursor-pointer">
+                    <button id="dataMenuBtn" class="inline-flex items-center gap-1.5 bg-[#009c82] hover:bg-[#00856f] active:bg-[#006e5c] text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3 py-2 rounded-lg transition shadow-sm cursor-pointer">
                         <i data-lucide="download" class="w-4 h-4"></i>
                         <span class="hidden sm:inline">Export &amp; Data</span>
                         <span class="sm:hidden">Data</span>
@@ -86,7 +93,7 @@
                     </button>
                     <div id="dataMenu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-slate-700">
                         <button id="exportMileageCsvBtn" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
-                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#009c82]"></i>
                             Export Mileage CSV
                         </button>
                         <button id="exportFuelCsvBtn" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
@@ -104,7 +111,7 @@
                             <input type="file" id="restoreJsonInput" accept=".json" class="hidden">
                         </label>
                         <label class="w-full text-left px-4 py-2.5 text-sm hover:bg-emerald-50 text-emerald-700 font-medium flex items-center gap-2.5 cursor-pointer">
-                            <i data-lucide="file-up" class="w-4 h-4 text-emerald-600"></i>
+                            <i data-lucide="file-up" class="w-4 h-4 text-[#009c82]"></i>
                             Import Driversnote CSV
                             <input type="file" id="importDriversnoteInput" accept=".csv,text/csv" class="hidden">
                         </label>
@@ -123,12 +130,12 @@
         </div>
 
         <!-- Mobile Main Tabs Bar -->
-        <div class="md:hidden bg-slate-800 border-t border-slate-700/80 px-3 py-1.5 flex gap-1.5">
-            <button type="button" data-main-tab="mileage" class="main-tab-btn flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition bg-emerald-500 text-slate-950 shadow-sm cursor-pointer">
+        <div class="md:hidden bg-slate-900/60 border-t border-white/15 px-3 py-1.5 flex gap-1.5">
+            <button type="button" data-main-tab="mileage" class="main-tab-btn flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition bg-[#009c82] text-white shadow-sm cursor-pointer">
                 <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                 Mileage Log
             </button>
-            <button type="button" data-main-tab="fuel" class="main-tab-btn flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white cursor-pointer">
+            <button type="button" data-main-tab="fuel" class="main-tab-btn flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition text-slate-200 hover:text-white cursor-pointer">
                 <i data-lucide="fuel" class="w-3.5 h-3.5"></i>
                 Fuel &amp; MPG
             </button>
@@ -139,7 +146,7 @@
     <div class="bg-white border-b border-slate-200/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2 text-slate-600">
-                <span class="inline-flex items-center justify-center w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span class="inline-flex items-center justify-center w-2 h-2 rounded-full bg-[#009c82]"></span>
                 <span class="font-medium">Default Vehicle:</span>
                 <span id="activeVehicleBanner" class="font-bold text-slate-900">2026 GMC Sierra 1500 Denali (3.0L Duramax)</span>
             </div>
@@ -155,16 +162,14 @@
     <!-- Main Content -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
 
-        <!-- =================================================================
-             TAB 1: MILEAGE LOG (FORM + % MONITOR ABOVE TRIP LOG + SUMMARY)
-             ================================================================= -->
+        <!-- TAB 1: MILEAGE LOG -->
         <div id="sectionMileage" class="space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- Left Column: Mileage Entry Card (At Top on Mobile) -->
+                <!-- Left Column: Mileage Entry Card -->
                 <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                     <div class="flex border-b border-slate-200 bg-slate-50/70 p-1.5 gap-1.5">
                         <button type="button" id="tabManual" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-slate-900 shadow-sm border border-slate-200/60 cursor-pointer">
-                            <i data-lucide="edit-3" class="w-4 h-4 text-emerald-600"></i>
+                            <i data-lucide="edit-3" class="w-4 h-4 text-[#009c82]"></i>
                             Manual / Odometer
                         </button>
                         <button type="button" id="tabGps" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900 cursor-pointer">
@@ -181,28 +186,28 @@
 
                         <!-- Live GPS Panel -->
                         <div id="gpsPanel" class="hidden mb-5">
-                            <div class="bg-slate-900 text-white rounded-2xl p-5 text-center">
+                            <div class="bg-[#1f2a60] text-white rounded-2xl p-5 text-center">
                                 <div class="flex items-center justify-center gap-2 mb-3">
-                                    <span id="gpsIndicator" class="relative inline-block w-2.5 h-2.5 rounded-full bg-slate-500"></span>
-                                    <span id="gpsStatusText" class="text-xs font-semibold uppercase tracking-wider text-slate-300">Ready to track</span>
+                                    <span id="gpsIndicator" class="relative inline-block w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                                    <span id="gpsStatusText" class="text-xs font-semibold uppercase tracking-wider text-slate-200">Ready to track</span>
                                 </div>
-                                <div class="text-4xl font-extrabold tracking-tight tabular-nums text-emerald-400">
-                                    <span id="gpsLiveMiles">0.00</span> <span class="text-base font-medium text-slate-400">mi</span>
+                                <div class="text-4xl font-extrabold tracking-tight tabular-nums text-emerald-300">
+                                    <span id="gpsLiveMiles">0.00</span> <span class="text-base font-medium text-slate-300">mi</span>
                                 </div>
-                                <div id="gpsTimer" class="text-xs text-slate-400 font-mono mt-1">00:00:00</div>
+                                <div id="gpsTimer" class="text-xs text-slate-300 font-mono mt-1">00:00:00</div>
                                 <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-                                    <button type="button" id="gpsStartBtn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
+                                    <button type="button" id="gpsStartBtn" class="bg-[#009c82] hover:bg-[#00856f] text-white font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
                                         <i data-lucide="play" class="w-4 h-4 fill-current"></i> Start
                                     </button>
-                                    <button type="button" id="gpsPauseBtn" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
+                                    <button type="button" id="gpsPauseBtn" class="hidden bg-[#f7941d] hover:bg-[#e08212] text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
                                         <i data-lucide="pause" class="w-4 h-4 fill-current"></i> Pause
                                     </button>
-                                    <button type="button" id="gpsStopBtn" class="hidden bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
+                                    <button type="button" id="gpsStopBtn" class="hidden bg-[#ed2939] hover:bg-[#d11f2e] text-white font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
                                         <i data-lucide="square" class="w-4 h-4 fill-current"></i> Stop &amp; Fill
                                     </button>
                                 </div>
-                                <p id="gpsAccuracy" class="text-[11px] text-slate-400 mt-3">Uses device GPS. Keep screen open while driving.</p>   
-                                <p id="gpsWakeIndicator" class="hidden text-[11px] text-emerald-400 font-semibold mt-1">Screen kept awake while tracking</p>
+                                <p id="gpsAccuracy" class="text-[11px] text-slate-200 mt-3">Uses device GPS. Keep screen open while driving.</p>
+                                <p id="gpsWakeIndicator" class="hidden text-[11px] text-emerald-300 font-semibold mt-1">Screen kept awake while tracking</p>
                             </div>
                         </div>
 
@@ -212,11 +217,11 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                 <div>
                                     <label for="tripDate" class="block text-xs font-semibold text-slate-700 mb-1">Trip Date</label>
-                                    <input type="date" id="tripDate" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <input type="date" id="tripDate" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                 </div>
                                 <div>
                                     <label for="tripCategory" class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
-                                    <select id="tripCategory" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <select id="tripCategory" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         <option value="Business">Business</option>
                                         <option value="Personal">Personal</option>
                                         <option value="Medical">Medical</option>
@@ -230,12 +235,12 @@
                                 <div class="relative">
                                     <div class="flex items-center justify-between mb-1">
                                         <label for="tripStart" class="block text-xs font-semibold text-slate-700">Start Location</label>
-                                        <button type="button" id="useCurrentGpsStartBtn" class="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1 cursor-pointer">
+                                        <button type="button" id="useCurrentGpsStartBtn" class="text-[11px] font-semibold text-[#009c82] hover:text-[#007a66] inline-flex items-center gap-1 cursor-pointer">
                                             <i data-lucide="locate-fixed" class="w-3 h-3"></i>
                                             Current GPS
                                         </button>
                                     </div>
-                                    <input type="text" id="tripStart" autocomplete="off" placeholder="Start typing address or pick saved..." required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <input type="text" id="tripStart" autocomplete="off" placeholder="Start typing address or pick saved..." required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                     <div id="tripStartSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-slate-200 max-h-56 overflow-y-auto z-40 divide-y divide-slate-100"></div>
                                 </div>
 
@@ -247,34 +252,34 @@
                                             Swap
                                         </button>
                                     </div>
-                                    <input type="text" id="tripDest" autocomplete="off" placeholder="Start typing address or pick saved..." required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <input type="text" id="tripDest" autocomplete="off" placeholder="Start typing address or pick saved..." required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                     <div id="tripDestSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-slate-200 max-h-56 overflow-y-auto z-40 divide-y divide-slate-100"></div>
                                 </div>
                             </div>
 
                             <!-- Route Status & Round-Trip Toggle -->
                             <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/60 border border-emerald-200/70 rounded-xl px-3 py-2 text-[11px]">
-                                <div class="flex items-center gap-1.5 text-emerald-800 font-medium">
-                                    <i data-lucide="route" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                <div class="flex items-center gap-1.5 text-emerald-900 font-medium">
+                                    <i data-lucide="route" class="w-3.5 h-3.5 text-[#009c82] shrink-0"></i>
                                     <span id="routeCalcStatus">Pick addresses to auto-calculate miles</span>
                                 </div>
                                 <div class="flex items-center gap-2.5">
                                     <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
-                                        <input type="checkbox" id="roundTripToggle" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                        <input type="checkbox" id="roundTripToggle" class="rounded border-slate-300 text-[#009c82] focus:ring-[#009c82]">
                                         Round Trip (×2)
                                     </label>
-                                    <button type="button" id="recalcRouteBtn" class="font-bold text-emerald-700 hover:underline cursor-pointer">Recalc</button>
+                                    <button type="button" id="recalcRouteBtn" class="font-bold text-[#009c82] hover:underline cursor-pointer">Recalc</button>
                                 </div>
                             </div>
 
                             <div>
                                 <label for="tripPurpose" class="block text-xs font-semibold text-slate-700 mb-1">Business Purpose <span class="text-slate-400 font-normal">(IRS required)</span></label>
-                                <input type="text" id="tripPurpose" placeholder="e.g., Client walkthrough, supply run" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="text" id="tripPurpose" placeholder="e.g., Client walkthrough, supply run" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
 
                             <div>
                                 <label for="tripVehicle" class="block text-xs font-semibold text-slate-700 mb-1">Vehicle</label>
-                                <select id="tripVehicle" class="vehicle-select w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                                <select id="tripVehicle" class="vehicle-select w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
                             </div>
 
                             <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-3">
@@ -286,18 +291,18 @@
                                     </div>
                                 </div>
                                 <div id="directMilesWrap" class="relative">
-                                    <input type="number" step="0.1" min="0.1" id="tripMiles" placeholder="0.0" class="w-full rounded-xl border border-slate-300 pl-3.5 pr-12 py-2.5 text-base font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <input type="number" step="0.1" min="0.1" id="tripMiles" placeholder="0.0" class="w-full rounded-xl border border-slate-300 pl-3.5 pr-12 py-2.5 text-base font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                     <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">miles</span>
                                 </div>
                                 <div id="odometerWrap" class="hidden space-y-2.5">
                                     <div class="grid grid-cols-2 gap-3">
                                         <div>
                                             <label for="odoStart" class="block text-[11px] font-medium text-slate-500 mb-1">Start Odo</label>
-                                            <input type="number" step="0.1" min="0" id="odoStart" placeholder="4120.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <input type="number" step="0.1" min="0" id="odoStart" placeholder="4120.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         </div>
                                         <div>
                                             <label for="odoEnd" class="block text-[11px] font-medium text-slate-500 mb-1">End Odo</label>
-                                            <input type="number" step="0.1" min="0" id="odoEnd" placeholder="4148.2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <input type="number" step="0.1" min="0" id="odoEnd" placeholder="4148.2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         </div>
                                     </div>
                                     <div class="flex items-center justify-between text-xs px-1">
@@ -308,7 +313,7 @@
                             </div>
 
                             <div class="flex gap-2.5">
-                                <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                                <button type="submit" class="flex-1 bg-[#009c82] hover:bg-[#00856f] active:bg-[#006e5c] text-white font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
                                     <i data-lucide="plus-circle" class="w-4 h-4"></i>
                                     <span id="saveTripBtnText">Log Trip</span>
                                 </button>
@@ -327,7 +332,7 @@
                     <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
-                                <div class="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                                <div class="p-2 bg-emerald-50 text-[#009c82] rounded-xl">
                                     <i data-lucide="pie-chart" class="w-5 h-5"></i>
                                 </div>
                                 <div>
@@ -336,7 +341,7 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-2 w-fit">
-                                <select id="taxYearSelect" class="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                                <select id="taxYearSelect" class="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009c82] cursor-pointer">
                                     <option value="2026">2026 Tax Year</option>
                                     <option value="2027">2027 Tax Year</option>
                                     <option value="2028">2028 Tax Year</option>
@@ -349,15 +354,14 @@
                             </div>
                         </div>
 
-                        <!-- Odometer Inputs & Readouts -->
                         <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                             <div>
                                 <label for="bizStartOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Start Odo</label>
-                                <input type="number" step="0.1" min="0" id="bizStartOdo" value="9" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="number" step="0.1" min="0" id="bizStartOdo" value="9" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div>
                                 <label for="bizCurrentOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Current Odo</label>
-                                <input type="number" step="0.1" min="0" id="bizCurrentOdo" placeholder="Enter odometer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="number" step="0.1" min="0" id="bizCurrentOdo" placeholder="Enter odometer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80">
                                 <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Total Driven</div>
@@ -367,46 +371,44 @@
                                 <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Business / Personal</div>
                                 <div class="text-xs font-bold text-slate-800"><span id="bizMilesReadout" class="text-emerald-700">0.0 mi</span> / <span id="bizPersonalReadout" class="text-slate-600">0.0 mi</span></div>
                             </div>
-                            <div class="col-span-2 lg:col-span-1 bg-slate-900 text-white rounded-xl px-3 py-2">
-                                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Business Use %</div>
-                                <div id="bizUsePct" class="text-lg font-extrabold text-emerald-400 leading-tight">—</div>
+                            <div class="col-span-2 lg:col-span-1 bg-[#1f2a60] text-white rounded-xl px-3 py-2">
+                                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Business Use %</div>
+                                <div id="bizUsePct" class="text-lg font-extrabold text-emerald-300 leading-tight">—</div>
                             </div>
                         </div>
 
-                        <!-- Business vs Personal Split Bar -->
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between text-[11px] font-semibold">
                                 <span class="text-emerald-700">Business: <span id="bizPctLabel">0%</span></span>
                                 <span class="text-slate-500">Personal: <span id="personalPctLabel">0%</span></span>
                             </div>
                             <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
-                                <div id="bizUseBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                                <div id="bizUseBar" class="h-full bg-[#009c82] transition-all duration-300" style="width: 0%"></div>
                                 <div id="personalUseBar" class="h-full bg-slate-400 transition-all duration-300" style="width: 0%"></div>
                             </div>
                         </div>
 
-                        <!-- Taxable Fringe Benefit Estimator (ALV Rule) -->
                         <div class="pt-4 border-t border-slate-200/80 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                             <div class="md:col-span-6 grid grid-cols-2 gap-3">
                                 <div>
                                     <label for="fringeAlv" class="block text-[11px] font-semibold text-slate-600 mb-1">Annual Lease Value ($)</label>
-                                    <input type="number" step="0.01" min="0" id="fringeAlv" value="17042.25" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <input type="number" step="0.01" min="0" id="fringeAlv" value="17042.25" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                     <p class="text-[10px] text-slate-500 mt-1 leading-tight">ALV IRS Formula for vehicles &gt;$59,999 FMV: (FMV × 0.25) + $500<br>Final Acquisition FMV Price ($66,169 × 0.25) + $500 = $17,042.25</p>
                                 </div>
                                 <div>
                                     <label for="fringePeriod" class="block text-[11px] font-semibold text-slate-600 mb-1">Period</label>
-                                    <select id="fringePeriod" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <select id="fringePeriod" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         <option value="prorated">2026 Prorated (34d)</option>
                                         <option value="annual">Full Year (365d)</option>
                                     </select>
                                 </div>
                             </div>
-                            <div class="md:col-span-6 bg-slate-900 text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                            <div class="md:col-span-6 bg-[#1f2a60] text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                                 <div>
-                                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Est. Taxable Fringe Benefit</div>
-                                    <div id="fringeTotalEstimate" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tracking-tight">—</div>
+                                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Est. Taxable Fringe Benefit</div>
+                                    <div id="fringeTotalEstimate" class="text-xl sm:text-2xl font-extrabold text-emerald-300 tracking-tight">—</div>
                                 </div>
-                                <div class="text-right text-[11px] text-slate-300 space-y-0.5">
+                                <div class="text-right text-[11px] text-slate-200 space-y-0.5">
                                     <div>Lease Share: <strong id="fringeLeaseShare" class="text-white">$0.00</strong></div>
                                 </div>
                             </div>
@@ -418,12 +420,12 @@
                         <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3">
                             <div class="flex items-center justify-between gap-2">
                                 <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                                    <i data-lucide="clipboard-list" class="w-4 h-4 text-emerald-600"></i>
+                                    <i data-lucide="clipboard-list" class="w-4 h-4 text-[#009c82]"></i>
                                     Trip Log
                                     <span id="tripCountBadge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
                                 </h2>
                                 <div class="flex items-center gap-2">
-                                    <label class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                                    <label class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
                                         <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
                                         Import Driversnote CSV
                                         <input type="file" id="importDriversnoteInlineInput" accept=".csv,text/csv" class="hidden">
@@ -434,10 +436,10 @@
                             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                                 <div class="sm:col-span-6 relative">
                                     <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                                    <input type="text" id="tripSearchInput" placeholder="Search route, purpose, vehicle..." class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <input type="text" id="tripSearchInput" placeholder="Search route, purpose, vehicle..." class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                 </div>
                                 <div class="sm:col-span-3">
-                                    <select id="tripFilterCategory" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <select id="tripFilterCategory" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         <option value="ALL">All Categories</option>
                                         <option value="Business">Business</option>
                                         <option value="Medical">Medical</option>
@@ -446,7 +448,7 @@
                                     </select>
                                 </div>
                                 <div class="sm:col-span-3">
-                                    <select id="tripFilterMonth" class="month-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                                    <select id="tripFilterMonth" class="month-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
                                 </div>
                             </div>
                         </div>
@@ -499,10 +501,10 @@
                 <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200/80 shadow-sm flex flex-col justify-between ring-1 ring-emerald-500/10">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Personal Miles</span>
-                        <div class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="car" class="w-4 h-4"></i></div>
+                        <div class="p-1.5 bg-emerald-50 text-[#009c82] rounded-lg"><i data-lucide="car" class="w-4 h-4"></i></div>
                     </div>
                     <div>
-                        <div id="statTotalDeduction" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight">0.0</div>
+                        <div id="statTotalDeduction" class="text-2xl sm:text-3xl font-extrabold text-[#009c82] tracking-tight">0.0</div>
                         <p class="text-xs text-slate-500 mt-1">All non-business miles</p>
                     </div>
                 </div>
@@ -514,21 +516,18 @@
                     </div>
                     <div>
                         <div id="statTotalTrips" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">0</div>
-                        <p class="text-xs text-emerald-600 font-medium mt-1">Unlimited free entries</p>
+                        <p class="text-xs text-[#009c82] font-medium mt-1">Unlimited free entries</p>
                     </div>
                 </div>
             </section>
         </div>
 
-        <!-- =================================================================
-             TAB 2: FUEL & MPG TRACKER (LOG FILL-UP AT TOP FOR MOBILE)
-             ================================================================= -->
+        <!-- TAB 2: FUEL & MPG TRACKER -->
         <div id="sectionFuel" class="hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- Fuel Entry Form (At Top on Mobile) -->
                 <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
                     <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                        <i data-lucide="fuel" class="w-4 h-4 text-emerald-600"></i>
+                        <i data-lucide="fuel" class="w-4 h-4 text-[#009c82]"></i>
                         Log Fill-Up
                     </h2>
                     <div id="fuelEditBanner" class="hidden mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-medium">
@@ -540,11 +539,11 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label for="fuelDate" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
-                                <input type="date" id="fuelDate" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="date" id="fuelDate" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div>
                                 <label for="fuelType" class="block text-xs font-semibold text-slate-700 mb-1">Fuel Type</label>
-                                <select id="fuelType" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <select id="fuelType" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                     <option value="Diesel">Diesel</option>
                                     <option value="Gasoline">Gasoline</option>
                                     <option value="DEF">DEF (Excluded from MPG)</option>
@@ -553,44 +552,43 @@
                         </div>
                         <div>
                             <label for="fuelVehicle" class="block text-xs font-semibold text-slate-700 mb-1">Vehicle</label>
-                            <select id="fuelVehicle" class="vehicle-select w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                            <select id="fuelVehicle" class="vehicle-select w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label for="fuelOdo" class="block text-xs font-semibold text-slate-700 mb-1">Odometer</label>
-                                <input type="number" step="0.1" min="0" id="fuelOdo" required placeholder="e.g., 12450" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="number" step="0.1" min="0" id="fuelOdo" required placeholder="e.g., 12450" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div>
                                 <label for="fuelGallons" class="block text-xs font-semibold text-slate-700 mb-1">Gallons</label>
-                                <input type="number" step="0.001" min="0.001" id="fuelGallons" required placeholder="e.g., 21.405" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="number" step="0.001" min="0.001" id="fuelGallons" required placeholder="e.g., 21.405" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label for="fuelPricePerGal" class="block text-xs font-semibold text-slate-700 mb-1">Price / Gal ($)</label>
-                                <input type="number" step="0.001" min="0" id="fuelPricePerGal" placeholder="3.799" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="number" step="0.001" min="0" id="fuelPricePerGal" placeholder="3.799" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div>
                                 <label for="fuelTotalCost" class="block text-xs font-semibold text-slate-700 mb-1">Total Cost ($)</label>
-                                <input type="number" step="0.01" min="0" id="fuelTotalCost" placeholder="81.30" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="number" step="0.01" min="0" id="fuelTotalCost" placeholder="81.30" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                         </div>
                         <div>
                             <label for="fuelStation" class="block text-xs font-semibold text-slate-700 mb-1">Station <span class="text-slate-400 font-normal">(optional)</span></label>
-                            <input type="text" id="fuelStation" placeholder="e.g., Town Pump #8" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <input type="text" id="fuelStation" placeholder="e.g., Town Pump #8" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                         </div>
                         <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                            <input type="checkbox" id="fuelFullTank" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                            <input type="checkbox" id="fuelFullTank" checked class="rounded border-slate-300 text-[#009c82] focus:ring-[#009c82]">
                             Filled tank completely (used for MPG calculation)
                         </label>
-                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <button type="submit" class="w-full bg-[#009c82] hover:bg-[#00856f] active:bg-[#006e5c] text-white font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
                             <i data-lucide="plus-circle" class="w-4 h-4"></i>
                             <span id="saveFuelBtnText">Log Fill-Up</span>
                         </button>
                     </form>
                 </section>
 
-                <!-- Fuel Log Table -->
                 <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
                     <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3">
                         <div class="flex items-center justify-between gap-2">
@@ -603,10 +601,10 @@
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                             <div class="sm:col-span-8 relative">
                                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                                <input type="text" id="fuelSearchInput" placeholder="Search station, fuel type, vehicle..." class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="text" id="fuelSearchInput" placeholder="Search station, fuel type, vehicle..." class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div class="sm:col-span-4">
-                                <select id="fuelFilterMonth" class="month-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                                <select id="fuelFilterMonth" class="month-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
                             </div>
                         </div>
                     </div>
@@ -639,17 +637,16 @@
                         <span class="font-semibold text-slate-600">Filtered Totals:</span>
                         <div class="flex items-center gap-4">
                             <span class="text-slate-700">Gallons: <strong id="fuelFooterGallons" class="text-slate-900">0.000</strong></span>
-                            <span class="text-slate-700">Spend: <strong id="fuelFooterSpend" class="text-emerald-600">$0.00</strong></span>
+                            <span class="text-slate-700">Spend: <strong id="fuelFooterSpend" class="text-[#009c82]">$0.00</strong></span>
                         </div>
                     </div>
                 </section>
             </div>
 
-            <!-- Fuel Summary Cards -->
             <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
                 <div class="bg-white rounded-2xl p-4 border border-emerald-200/80 shadow-sm flex flex-col justify-between ring-1 ring-emerald-500/10">
                     <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Avg MPG</span>
-                    <div id="statAvgMpg" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight mt-1">—</div>
+                    <div id="statAvgMpg" class="text-2xl sm:text-3xl font-extrabold text-[#009c82] tracking-tight mt-1">—</div>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
                     <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Spend</span>
@@ -663,17 +660,16 @@
                     <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Avg $/Gal</span>
                     <div id="statAvgPrice" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">$0.00</div>
                 </div>
-                <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-sm flex flex-col justify-between col-span-2 lg:col-span-1">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Cost / Mile</span>
+                <div class="bg-[#1f2a60] text-white rounded-2xl p-4 shadow-sm flex flex-col justify-between col-span-2 lg:col-span-1">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Cost / Mile</span>
                     <div id="statCostPerMile" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">—</div>
                 </div>
             </section>
 
-            <!-- Offline MPG Trend Chart -->
             <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i>
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#009c82]"></i>
                         Tank-to-Tank MPG Trend
                     </h2>
                     <span id="mpgChartLegend" class="text-xs text-slate-500"></span>
@@ -684,7 +680,6 @@
             </section>
         </div>
 
-        <!-- Footer Rate Info -->
         <footer class="bg-slate-100 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex items-start sm:items-center gap-2">
                 <i data-lucide="info" class="w-4 h-4 text-slate-500 shrink-0 mt-0.5 sm:mt-0"></i>
@@ -702,7 +697,7 @@
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <i data-lucide="truck" class="w-5 h-5 text-emerald-600"></i>
+                    <i data-lucide="truck" class="w-5 h-5 text-[#009c82]"></i>
                     Manage Vehicles
                 </h3>
                 <button type="button" id="closeVehicleModal" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
@@ -710,8 +705,8 @@
                 </button>
             </div>
             <div class="flex gap-2">
-                <input type="text" id="newVehicleInput" placeholder="e.g., 2024 Honda CR-V" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                <button type="button" id="addVehicleBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded-xl cursor-pointer">Add</button>
+                <input type="text" id="newVehicleInput" placeholder="e.g., 2024 Honda CR-V" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                <button type="button" id="addVehicleBtn" class="bg-[#009c82] hover:bg-[#00856f] text-white text-sm font-semibold px-4 py-2 rounded-xl cursor-pointer">Add</button>
             </div>
             <ul id="vehicleList" class="divide-y divide-slate-100 max-h-56 overflow-y-auto border border-slate-200 rounded-xl"></ul>
         </div>
@@ -721,7 +716,7 @@
     <div id="modalOverlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4">
             <div class="flex items-start gap-3">
-                <div class="p-2 rounded-xl bg-amber-50 text-amber-600 shrink-0">
+                <div class="p-2 rounded-xl bg-amber-50 text-[#f7941d] shrink-0">
                     <i data-lucide="alert-triangle" class="w-5 h-5"></i>
                 </div>
                 <div>
@@ -731,23 +726,20 @@
             </div>
             <div class="flex justify-end gap-2 pt-1">
                 <button id="modalCancelBtn" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">Cancel</button>
-                <button id="modalConfirmBtn" class="px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white rounded-xl transition shadow-sm cursor-pointer">Confirm</button>
+                <button id="modalConfirmBtn" class="px-4 py-2 text-xs font-semibold bg-[#ed2939] hover:bg-[#d11f2e] text-white rounded-xl transition shadow-sm cursor-pointer">Confirm</button>
             </div>
         </div>
     </div>
 
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 hidden">
-        <div class="bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <div class="bg-[#1f2a60] text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300"></i>
             <span id="toastMessage">Saved</span>
         </div>
     </div>
 
     <script>
-        /* =====================================================================
-           MileVault 2026 — State, Storage & Core Logic
-           ===================================================================== */
         const KEYS = {
             trips: 'milevault_2026_trips_v2',
             fuel: 'milevault_2026_fuel_v2',
@@ -758,12 +750,9 @@
         let activeTaxYear = '2026';
         let bizMonitor = {
             alv: 17042.25,
-            years: {
-                '2026': { startOdo: 9, currentOdo: '', period: 'prorated' }
-            }
+            years: { '2026': { startOdo: 9, currentOdo: '', period: 'prorated' } }
         };
 
-        // Pre-loaded saved/frequent locations for instant autocomplete
         const SAVED_LOCATIONS = [
             { label: 'Work — St. John\'s United (3840 Rimrock Rd)', value: 'Work, 3840 Rimrock Road, Billings 59102, Montana' },
             { label: 'Home (4351 Ridgewood Ln S)', value: 'Home, 4351 Ridgewood Ln S, Billings 59106' },
@@ -805,52 +794,362 @@
         let gpsTimerInterval = null;
         let gpsPaused = false;
         let gpsGotStartAddress = false;
+        let gpsStarting = false;
 
-        async function requestGpsWakeLock() {
+        const $ = id => document.getElementById(id);
+        const escapeHtml = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+        const formatCurrency = v => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(v || 0);
+        const getTodayIso = () => {
+            const d = new Date();
+            return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        };
+        const safeIcons = () => { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); };
+
+        function getYearMonitor(year) {
+            if (!bizMonitor.years) bizMonitor.years = {};
+            if (!bizMonitor.years[year]) {
+                const prev = bizMonitor.years[String(Number(year) - 1)];
+                const lastKnownOdo = (prev && prev.currentOdo !== '' && prev.currentOdo !== undefined) ? prev.currentOdo : (year === '2026' ? 9 : '');
+                bizMonitor.years[year] = { startOdo: lastKnownOdo, currentOdo: '', period: year === '2026' ? 'prorated' : 'annual' };
+            }
+            return bizMonitor.years[year];
+        }
+
+        function getIrsRate(dateStr, category) {
+            if (category === 'Personal') return 0;
+            if (category === 'Charity') return 0.14;
+            const h2 = dateStr && dateStr >= '2026-07-01';
+            if (category === 'Medical') return h2 ? 0.235 : 0.205;
+            return h2 ? 0.76 : 0.725;
+        }
+
+        function showToast(msg) {
+            $('toastMessage').textContent = msg;
+            $('toast').classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => $('toast').classList.add('hidden'), 2600);
+        }
+
+        function showConfirmModal(title, message, onConfirm) {
+            $('modalTitle').textContent = title;
+            $('modalMessage').textContent = message;
+            $('modalOverlay').classList.remove('hidden');
+            const close = () => $('modalOverlay').classList.add('hidden');
+            $('modalCancelBtn').onclick = close;
+            $('modalConfirmBtn').onclick = () => { close(); onConfirm(); };
+        }
+
+        function downloadBlob(content, filename, mime) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename;
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function loadAll() {
             try {
-                if ('wakeLock' in navigator) {
-                    gpsWakeLock = await navigator.wakeLock.request('screen');
-                    if ($('gpsWakeIndicator')) $('gpsWakeIndicator').classList.remove('hidden');
-                    gpsWakeLock.addEventListener('release', () => {
-                        if ($('gpsWakeIndicator')) $('gpsWakeIndicator').classList.add('hidden');
-                    });
+                const rawTrips = localStorage.getItem(KEYS.trips);
+                trips = rawTrips !== null ? JSON.parse(rawTrips) : [];
+                if (rawTrips === null) { trips = PRELOADED_DRIVERSNOTE_TRIPS.map(t => ({ ...t })); saveTrips(); }
+                fuelLogs = JSON.parse(localStorage.getItem(KEYS.fuel)) || [];
+                vehicles = JSON.parse(localStorage.getItem(KEYS.vehicles)) || [DEFAULT_VEHICLE];
+                if (!vehicles.length) vehicles = [DEFAULT_VEHICLE];
+                const savedMonitor = JSON.parse(localStorage.getItem(KEYS.bizMonitor));
+                if (savedMonitor && typeof savedMonitor === 'object') {
+                    bizMonitor = savedMonitor.years ? savedMonitor : {
+                        alv: savedMonitor.alv ?? 17042.25,
+                        years: { '2026': { startOdo: savedMonitor.startOdo ?? 9, currentOdo: savedMonitor.currentOdo ?? '', period: savedMonitor.period || 'prorated' } }
+                    };
+                    if (savedMonitor.activeTaxYear) activeTaxYear = String(savedMonitor.activeTaxYear);
                 }
-            } catch (err) {
-                console.warn('Wake Lock unavailable:', err);
+            } catch {
+                trips = PRELOADED_DRIVERSNOTE_TRIPS.map(t => ({ ...t }));
+                fuelLogs = []; vehicles = [DEFAULT_VEHICLE];
             }
+            syncYearMonitorInputs();
+            populateMonthSelects();
+            renderVehicles();
         }
 
-        async function releaseGpsWakeLock() {
-            if (gpsWakeLock) {
-                try { await gpsWakeLock.release(); } catch (_) {}
-                gpsWakeLock = null;
-            }
-            if ($('gpsWakeIndicator')) $('gpsWakeIndicator').classList.add('hidden');
+        function syncYearMonitorInputs() {
+            const ym = getYearMonitor(activeTaxYear);
+            $('taxYearSelect').value = activeTaxYear;
+            $('bizStartOdo').value = ym.startOdo ?? '';
+            $('bizCurrentOdo').value = ym.currentOdo ?? '';
+            $('fringeAlv').value = bizMonitor.alv ?? 17042.25;
+            $('fringePeriod').value = ym.period || (activeTaxYear === '2026' ? 'prorated' : 'annual');
+            $('bizMonitorSubtitle').textContent = activeTaxYear === '2026'
+                ? 'Tax Year 2026 • Acquired Nov 27, 2026 • All non-business miles counted as Personal'
+                : `Tax Year ${activeTaxYear} • Full Year • All non-business miles counted as Personal`;
         }
 
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && gpsWatchId !== null && !gpsPaused) {
-                requestGpsWakeLock();
-            }
-        });
+        function saveTrips() { localStorage.setItem(KEYS.trips, JSON.stringify(trips)); window.pushCloudSync?.(); }
+        function saveFuel() { localStorage.setItem(KEYS.fuel, JSON.stringify(fuelLogs)); window.pushCloudSync?.(); }
+        function saveVehicles() { localStorage.setItem(KEYS.vehicles, JSON.stringify(vehicles)); window.pushCloudSync?.(); }
+        function saveBizMonitor() { bizMonitor.activeTaxYear = activeTaxYear; localStorage.setItem(KEYS.bizMonitor, JSON.stringify(bizMonitor)); window.pushCloudSync?.(); }
+
+        /* Address Autocomplete & Route Calc */
+        function getCombinedSuggestions(query) {
+            const q = (query || '').trim().toLowerCase();
+            const map = new Map();
+            SAVED_LOCATIONS.forEach(loc => map.set(loc.value.toLowerCase(), { label: loc.label, value: loc.value, source: 'Saved' }));
+            trips.forEach(t => [t.start, t.destination].forEach(addr => {
+                if (addr && !map.has(addr.toLowerCase())) map.set(addr.toLowerCase(), { label: addr, value: addr, source: 'Recent' });
+            }));
+            const all = Array.from(map.values());
+            if (!q) return all.slice(0, 6);
+            return all.filter(item => item.label.toLowerCase().includes(q) || item.value.toLowerCase().includes(q)).slice(0, 6);
+        }
+
+        async function fetchNominatimSuggestions(query) {
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=us&q=${encodeURIComponent(query)}`);
+                if (!res.ok) return [];
+                return (await res.json()).map(p => ({ label: p.display_name, value: p.display_name, lat: parseFloat(p.lat), lon: parseFloat(p.lon), source: 'Map' }));
+            } catch { return []; }
+        }
+
+        async function geocodeAddress(address) {
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(address)}`);
+                if (!res.ok) return null;
+                const data = await res.json();
+                return data.length ? { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) } : null;
+            } catch { return null; }
+        }
+
+        async function calculateRouteDistance() {
+            const startText = $('tripStart').value.trim();
+            const destText = $('tripDest').value.trim();
+            if (!startText || !destText) { $('routeCalcStatus').textContent = 'Pick addresses to auto-calculate miles'; return; }
+            $('routeCalcStatus').textContent = 'Calculating driving distance...';
+            const startC = selectedCoords.start || await geocodeAddress(startText);
+            const destC = selectedCoords.dest || await geocodeAddress(destText);
+            if (!startC || !destC) { $('routeCalcStatus').textContent = 'Could not locate one or both addresses'; return; }
+            selectedCoords = { start: startC, dest: destC };
+
+            let oneWayMiles = null, method = 'Road route';
+            try {
+                const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${startC.lon},${startC.lat};${destC.lon},${destC.lat}?overview=false`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.routes?.length) oneWayMiles = data.routes[0].distance / 1609.344;
+                }
+            } catch {}
+            if (oneWayMiles === null) { oneWayMiles = haversineMiles(startC.lat, startC.lon, destC.lat, destC.lon) * 1.22; method = 'Estimated distance'; }
+            lastRouteOneWayMiles = Math.max(0.1, Math.round(oneWayMiles * 10) / 10);
+            applyRouteMiles(method);
+        }
+
+        function applyRouteMiles(method = 'Road route') {
+            if (lastRouteOneWayMiles === null) return;
+            const isRound = $('roundTripToggle').checked;
+            const finalMiles = Math.round((isRound ? lastRouteOneWayMiles * 2 : lastRouteOneWayMiles) * 10) / 10;
+            setMileageMode('direct');
+            $('tripMiles').value = finalMiles.toFixed(1);
+            $('routeCalcStatus').textContent = `${method}: ${finalMiles.toFixed(1)} mi${isRound ? ' (round trip)' : ''}`;
+            updateTripPreview();
+        }
+
+        function attachAutocomplete(inputId, dropdownId, slotKey) {
+            const input = $(inputId), box = $(dropdownId);
+            let timer = null;
+            const renderItems = items => {
+                if (!items.length) { box.classList.add('hidden'); return; }
+                box.innerHTML = items.map((item, idx) => `
+                    <button type="button" data-idx="${idx}" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 flex items-center justify-between gap-2 cursor-pointer">
+                        <span class="truncate text-slate-800 font-medium">${escapeHtml(item.label)}</span>
+                        <span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${item.source}</span>
+                    </button>`).join('');
+                box.classList.remove('hidden');
+                box.querySelectorAll('button').forEach((btn, idx) => {
+                    btn.addEventListener('mousedown', e => {
+                        e.preventDefault();
+                        const chosen = items[idx];
+                        input.value = chosen.value;
+                        selectedCoords[slotKey] = (chosen.lat && chosen.lon) ? { lat: chosen.lat, lon: chosen.lon } : null;
+                        box.classList.add('hidden');
+                        calculateRouteDistance();
+                    });
+                });
+            };
+            input.addEventListener('input', () => {
+                selectedCoords[slotKey] = null;
+                const val = input.value.trim();
+                const local = getCombinedSuggestions(val);
+                renderItems(local);
+                clearTimeout(timer);
+                if (val.length >= 4) timer = setTimeout(async () => {
+                    const remote = await fetchNominatimSuggestions(val);
+                    if (remote.length) renderItems([...local.slice(0, 3), ...remote]);
+                }, 350);
+            });
+            input.addEventListener('focus', () => renderItems(getCombinedSuggestions(input.value)));
+            input.addEventListener('blur', () => setTimeout(() => box.classList.add('hidden'), 180));
+        }
 
         async function reverseGeocodeAddress(lat, lon) {
             try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
-                if (!res.ok) throw new Error('Geocode failed');
-                const data = await res.json();
-                if (data.display_name) {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 5000);
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`, { signal: controller.signal });
+                clearTimeout(timeout);
+                if (res.ok) {
+                    const data = await res.json();
                     const a = data.address || {};
                     const street = [a.house_number, a.road].filter(Boolean).join(' ');
                     const city = a.city || a.town || a.village || '';
                     const state = a.state || '';
-                    return [street, city, state].filter(Boolean).join(', ') || data.display_name;
+                    const shortAddr = [street, city, state].filter(Boolean).join(', ');
+                    if (shortAddr || data.display_name) return shortAddr || data.display_name;
                 }
-            } catch (_) {}
+            } catch {}
             return `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
         }
 
-        // GPS Tracking
+        function useCurrentGpsForStart() {
+            if (!window.isSecureContext || !navigator.geolocation) return showToast('GPS requires HTTPS and a supported browser.');
+            $('routeCalcStatus').textContent = 'Getting current GPS address...';
+            navigator.geolocation.getCurrentPosition(async pos => {
+                const { latitude, longitude } = pos.coords;
+                selectedCoords.start = { lat: latitude, lon: longitude };
+                $('tripStart').value = await reverseGeocodeAddress(latitude, longitude);
+                calculateRouteDistance();
+                showToast('Current GPS location filled');
+            }, () => {
+                $('routeCalcStatus').textContent = 'Could not read GPS location';
+                showToast('Unable to get GPS location.');
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        }
+
+        function renderBusinessUseMonitor(ytdBizMiles) {
+            const startOdo = parseFloat($('bizStartOdo').value);
+            const safeStart = !isNaN(startOdo) && startOdo >= 0 ? startOdo : 9;
+            const highestLoggedOdo = Math.max(
+                fuelLogs.reduce((m, e) => Math.max(m, Number(e.odo) || 0), 0),
+                trips.reduce((m, t) => Math.max(m, Number(t.odoEnd) || 0), 0)
+            );
+            let currentOdoVal = $('bizCurrentOdo').value !== '' ? parseFloat($('bizCurrentOdo').value) : NaN;
+            if (isNaN(currentOdoVal) && highestLoggedOdo > safeStart) {
+                currentOdoVal = highestLoggedOdo;
+                $('bizCurrentOdo').placeholder = `Auto: ${highestLoggedOdo.toLocaleString()}`;
+            }
+            const bizMiles = Math.max(0, Number(ytdBizMiles) || 0);
+            $('bizMilesReadout').textContent = `${bizMiles.toFixed(1)} mi`;
+            if (isNaN(currentOdoVal) || currentOdoVal <= safeStart) {
+                $('bizUsePct').textContent = '—'; $('bizTotalDriven').textContent = '0.0 mi'; $('bizPersonalReadout').textContent = '0.0 mi';
+                $('bizUseBar').style.width = '0%'; $('personalUseBar').style.width = '0%';
+                $('bizPctLabel').textContent = '0%'; $('personalPctLabel').textContent = '0%';
+                $('bizUseStatusBadge').textContent = 'Enter current odometer';
+                $('fringeTotalEstimate').textContent = '—'; $('fringeLeaseShare').textContent = '$0.00';
+                return;
+            }
+            const totalDriven = Math.max(0, currentOdoVal - safeStart);
+            const personalMiles = Math.max(0, totalDriven - bizMiles);
+            const bizPct = totalDriven > 0 ? Math.min(100, (bizMiles / totalDriven) * 100) : 0;
+            const personalPct = Math.max(0, 100 - bizPct);
+            $('bizUsePct').textContent = `${bizPct.toFixed(1)}%`;
+            $('bizTotalDriven').textContent = `${totalDriven.toFixed(1)} mi`;
+            $('bizPersonalReadout').textContent = `${personalMiles.toFixed(1)} mi`;
+            $('bizUseBar').style.width = `${bizPct.toFixed(1)}%`;
+            $('personalUseBar').style.width = `${personalPct.toFixed(1)}%`;
+            $('bizPctLabel').textContent = `${bizPct.toFixed(1)}%`;
+            $('personalPctLabel').textContent = `${personalPct.toFixed(1)}%`;
+            $('bizUseStatusBadge').textContent = 'Fringe Benefit Mode';
+            const alv = parseFloat($('fringeAlv').value) || 0;
+            const leaseShare = alv * ($('fringePeriod').value === 'prorated' ? 34 / 365 : 1) * (personalPct / 100);
+            $('fringeTotalEstimate').textContent = formatCurrency(leaseShare);
+            $('fringeLeaseShare').textContent = formatCurrency(leaseShare);
+        }
+
+        function populateMonthSelects() {
+            const opts = '<option value="ALL">All Months</option>' + ['01','02','03','04','05','06','07','08','09','10','11','12'].map((m, i) => `<option value="${m}">${new Date(2026, i, 1).toLocaleString('en-US', { month: 'long' })}</option>`).join('');
+            document.querySelectorAll('.month-select').forEach(sel => sel.innerHTML = opts);
+        }
+
+        function renderVehicles() {
+            $('activeVehicleBanner').textContent = vehicles[0];
+            document.querySelectorAll('.vehicle-select').forEach(sel => {
+                const prev = sel.value;
+                sel.innerHTML = vehicles.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+                if (vehicles.includes(prev)) sel.value = prev;
+            });
+            $('vehicleList').innerHTML = vehicles.map((v, idx) => `
+                <li class="flex items-center justify-between px-3.5 py-2.5 text-sm">
+                    <div class="truncate pr-2"><span class="font-medium text-slate-800">${escapeHtml(v)}</span>${idx === 0 ? '<span class="ml-1.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">Default</span>' : ''}</div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        ${idx > 0 ? `<button type="button" data-veh-action="default" data-idx="${idx}" class="text-[11px] font-semibold text-[#009c82] hover:underline px-2 py-1 cursor-pointer">Set Default</button>` : ''}
+                        ${vehicles.length > 1 ? `<button type="button" data-veh-action="delete" data-idx="${idx}" class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                    </div>
+                </li>`).join('');
+            safeIcons();
+        }
+
+        function switchMainTab(tab) {
+            document.querySelectorAll('.main-tab-btn').forEach(btn => {
+                const active = btn.dataset.mainTab === tab;
+                const isMobile = btn.classList.contains('flex-1');
+                btn.className = `main-tab-btn ${isMobile ? 'flex-1 py-2 text-xs font-bold' : 'px-4 py-1.5 text-sm font-semibold'} rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${active ? 'bg-[#009c82] text-white shadow-sm' : 'text-slate-200 hover:text-white'}`;
+            });
+            $('sectionMileage').classList.toggle('hidden', tab !== 'mileage');
+            $('sectionFuel').classList.toggle('hidden', tab !== 'fuel');
+            if (tab === 'fuel') renderFuelSection(); else renderMileageSection();
+        }
+
+        function setMileageMode(mode) {
+            mileageInputMode = mode;
+            $('directMilesWrap').classList.toggle('hidden', mode !== 'direct');
+            $('odometerWrap').classList.toggle('hidden', mode !== 'odometer');
+            $('modeDirectBtn').className = mode === 'direct' ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer' : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
+            $('modeOdoBtn').className = mode === 'odometer' ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer' : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
+            updateTripPreview();
+        }
+
+        function getTripCalculatedMiles() {
+            if (mileageInputMode === 'odometer') {
+                const s = parseFloat($('odoStart').value), e = parseFloat($('odoEnd').value);
+                return (!isNaN(s) && !isNaN(e) && e >= s) ? Math.round((e - s) * 10) / 10 : 0;
+            }
+            const d = parseFloat($('tripMiles').value);
+            return (!isNaN(d) && d > 0) ? Math.round(d * 10) / 10 : 0;
+        }
+
+        function updateTripPreview() {
+            if (mileageInputMode === 'odometer') $('odoCalcPreview').textContent = `${getTripCalculatedMiles().toFixed(1)} mi`;
+        }
+
+        function resetTripForm() {
+            $('editingTripId').value = ''; $('tripForm').reset();
+            $('tripDate').value = getTodayIso(); $('tripCategory').value = 'Business'; $('tripVehicle').value = vehicles[0];
+            $('tripEditBanner').classList.add('hidden'); $('saveTripBtnText').textContent = 'Log Trip';
+            $('roundTripToggle').checked = false; lastRouteOneWayMiles = null; selectedCoords = { start: null, dest: null };
+            $('routeCalcStatus').textContent = 'Pick addresses to auto-calculate miles';
+            setMileageMode('direct'); updateTripPreview();
+        }
+
+        // GPS Tracking + Wake Lock + Auto Reverse Geocoding
+        async function requestGpsWakeLock() {
+            try {
+                if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+                    gpsWakeLock = await navigator.wakeLock.request('screen');
+                    $('gpsWakeIndicator').classList.remove('hidden');
+                    gpsWakeLock.addEventListener('release', () => $('gpsWakeIndicator').classList.add('hidden'));
+                }
+            } catch {}
+        }
+
+        async function releaseGpsWakeLock() {
+            if (gpsWakeLock) { try { await gpsWakeLock.release(); } catch {} gpsWakeLock = null; }
+            $('gpsWakeIndicator').classList.add('hidden');
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && gpsWatchId !== null && !gpsPaused) requestGpsWakeLock();
+        });
+
         function haversineMiles(lat1, lon1, lat2, lon2) {
             const R = 3958.8, rad = d => (d * Math.PI) / 180;
             const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
@@ -863,176 +1162,149 @@
             return [Math.floor(s/3600), Math.floor((s%3600)/60), s%60].map(n => String(n).padStart(2,'0')).join(':');
         }
 
+        function clearGpsWatchers() {
+            if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+            if (gpsTimerInterval) { clearInterval(gpsTimerInterval); gpsTimerInterval = null; }
+        }
+
         async function startGps() {
-            if (!navigator.geolocation) {
-                $('gpsStatusText').textContent = 'GPS Not Supported';
-                $('gpsAccuracy').textContent = 'Geolocation is not supported by this browser.';
-                return showToast('Geolocation not supported.');
-            }
-
-            // Explicit permission check before starting
-            if (navigator.permissions && navigator.permissions.query) {
-                try {
-                    const perm = await navigator.permissions.query({ name: 'geolocation' });
-                    if (perm.state === 'denied') {
-                        $('gpsStatusText').textContent = 'Location Blocked';
-                        $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-rose-500';
-                        $('gpsAccuracy').textContent = 'Tap the lock/tune icon in your browser bar → Site Settings → Location → Allow, and enable Precise Location.';
-                        return showToast('Location permission is blocked in browser settings.');
-                    }
-                } catch (_) {}
-            }
-
-            if (!gpsPaused) {
-                gpsTotalMiles = 0;
-                gpsElapsedMs = 0;
-                gpsLastCoords = null;
-                gpsGotStartAddress = false;
-                $('gpsLiveMiles').textContent = '0.00';
-            }
-            gpsPaused = false;
-            gpsRunStart = Date.now();
-            $('gpsStatusText').textContent = 'Acquiring GPS…';
-            $('gpsAccuracy').textContent = 'Waiting for precise satellite fix...';
-            $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 gps-pulse';
-            $('gpsStartBtn').classList.add('hidden');
-            $('gpsPauseBtn').classList.remove('hidden');
-            $('gpsStopBtn').classList.remove('hidden');
-
-            await requestGpsWakeLock();
-
-            gpsTimerInterval = setInterval(() => {
-                $('gpsTimer').textContent = formatElapsed(gpsElapsedMs + (Date.now() - gpsRunStart));
-            }, 1000);
-
-            gpsWatchId = navigator.geolocation.watchPosition(async pos => {
-                const { latitude, longitude, accuracy } = pos.coords;
-                const accFt = Math.round(accuracy * 3.281);
-                $('gpsStatusText').textContent = 'Tracking Active';
-                $('gpsAccuracy').textContent = `GPS Accuracy: ±${accFt} ft`;
-
-                // Auto-fill Start Location on first fix
-                if (!gpsGotStartAddress) {
-                    gpsGotStartAddress = true;
-                    selectedCoords.start = { lat: latitude, lon: longitude };
-                    const startAddr = await reverseGeocodeAddress(latitude, longitude);
-                    if (!$('tripStart').value.trim()) {
-                        $('tripStart').value = startAddr;
-                    }
-                    showToast('Start location captured!');
+            if (gpsStarting) return;
+            gpsStarting = true;
+            try {
+                if (!window.isSecureContext || !navigator.geolocation) {
+                    $('gpsStatusText').textContent = 'GPS Unavailable';
+                    $('gpsAccuracy').textContent = 'Requires HTTPS and a browser with geolocation support.';
+                    showToast('GPS requires HTTPS.');
+                    return;
+                }
+                if (navigator.permissions?.query) {
+                    try {
+                        const perm = await navigator.permissions.query({ name: 'geolocation' });
+                        if (perm.state === 'denied') {
+                            $('gpsStatusText').textContent = 'Location Blocked';
+                            $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-[#ed2939]';
+                            $('gpsAccuracy').textContent = 'Allow Location & Precise Location in browser/phone settings.';
+                            showToast('Location permission is blocked.');
+                            return;
+                        }
+                    } catch {}
                 }
 
-                if (gpsLastCoords && accuracy > 100) return;
-                if (gpsLastCoords) {
-                    const delta = haversineMiles(gpsLastCoords.latitude, gpsLastCoords.longitude, latitude, longitude);
-                    // Ignore minor GPS drift under ~15 ft
-                    if (delta > 0.003) {
-                        gpsTotalMiles += delta;
-                        $('gpsLiveMiles').textContent = gpsTotalMiles.toFixed(2);
+                clearGpsWatchers();
+                if (!gpsPaused) {
+                    gpsTotalMiles = 0; gpsElapsedMs = 0; gpsLastCoords = null; gpsGotStartAddress = false;
+                    $('gpsLiveMiles').textContent = '0.00';
+                }
+                gpsPaused = false;
+                gpsRunStart = Date.now();
+                $('gpsStatusText').textContent = 'Acquiring GPS…';
+                $('gpsAccuracy').textContent = 'Waiting for precise satellite fix...';
+                $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-[#009c82] gps-pulse';
+                $('gpsStartBtn').classList.add('hidden');
+                $('gpsPauseBtn').classList.remove('hidden');
+                $('gpsStopBtn').classList.remove('hidden');
+
+                await requestGpsWakeLock();
+                gpsTimerInterval = setInterval(() => {
+                    $('gpsTimer').textContent = formatElapsed(gpsElapsedMs + (Date.now() - gpsRunStart));
+                }, 1000);
+
+                gpsWatchId = navigator.geolocation.watchPosition(async pos => {
+                    const { latitude, longitude, accuracy } = pos.coords;
+                    $('gpsStatusText').textContent = 'Tracking Active';
+                    $('gpsAccuracy').textContent = `GPS Accuracy: ±${Math.round(accuracy * 3.281)} ft`;
+                    if (!gpsGotStartAddress) {
+                        gpsGotStartAddress = true;
+                        selectedCoords.start = { lat: latitude, lon: longitude };
+                        const addr = await reverseGeocodeAddress(latitude, longitude);
+                        if (!$('tripStart').value.trim()) $('tripStart').value = addr;
+                        showToast('Start location captured!');
+                    }
+                    if (gpsLastCoords && accuracy > 100) return;
+                    if (gpsLastCoords) {
+                        const delta = haversineMiles(gpsLastCoords.latitude, gpsLastCoords.longitude, latitude, longitude);
+                        if (delta > 0.003) {
+                            gpsTotalMiles += delta;
+                            $('gpsLiveMiles').textContent = gpsTotalMiles.toFixed(2);
+                            gpsLastCoords = { latitude, longitude };
+                        }
+                    } else {
                         gpsLastCoords = { latitude, longitude };
                     }
-                } else {
-                    gpsLastCoords = { latitude, longitude };
-                }
-            }, err => {
-                $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-rose-500';
-                if (err.code === err.PERMISSION_DENIED) {
-                    $('gpsStatusText').textContent = 'Permission Denied';
-                    $('gpsAccuracy').textContent = 'Enable Location & Precise Location in your browser/phone settings.';
-                } else if (err.code === err.POSITION_UNAVAILABLE) {
-                    $('gpsStatusText').textContent = 'GPS Unavailable';
-                    $('gpsAccuracy').textContent = 'Make sure Location Services are turned on.';
-                } else if (err.code === err.TIMEOUT) {
-                    $('gpsStatusText').textContent = 'GPS Timed Out';
-                    $('gpsAccuracy').textContent = 'Move near a window or open sky and try again.';
-                } else {
-                    $('gpsStatusText').textContent = 'GPS Error';
-                    $('gpsAccuracy').textContent = err.message || 'Location unavailable.';
-                }
-                releaseGpsWakeLock();
-            }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+                }, err => {
+                    clearGpsWatchers();
+                    releaseGpsWakeLock();
+                    $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-[#ed2939]';
+                    $('gpsStartBtn').classList.remove('hidden');
+                    $('gpsPauseBtn').classList.add('hidden');
+                    $('gpsStopBtn').classList.add('hidden');
+                    $('gpsStatusText').textContent = err.code === err.PERMISSION_DENIED ? 'Permission Denied' : err.code === err.TIMEOUT ? 'GPS Timed Out' : 'GPS Error';
+                    $('gpsAccuracy').textContent = err.message || 'Check Location & Precise Location settings.';
+                }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+            } finally {
+                gpsStarting = false;
+            }
         }
 
         function pauseGps() {
-            if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
-            if (gpsTimerInterval) { clearInterval(gpsTimerInterval); gpsTimerInterval = null; }
+            clearGpsWatchers();
             if (gpsRunStart) gpsElapsedMs += Date.now() - gpsRunStart;
-            gpsPaused = true;
-            gpsLastCoords = null;
+            gpsPaused = true; gpsLastCoords = null;
             releaseGpsWakeLock();
             $('gpsStatusText').textContent = 'Paused';
-            $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-amber-400';
+            $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-[#f7941d]';
             $('gpsStartBtn').innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current"></i> Resume';
             $('gpsStartBtn').classList.remove('hidden');
             $('gpsPauseBtn').classList.add('hidden');
-            lucide.createIcons();
+            safeIcons();
         }
 
         async function stopGps() {
-            if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
-            if (gpsTimerInterval) { clearInterval(gpsTimerInterval); gpsTimerInterval = null; }
+            clearGpsWatchers();
             await releaseGpsWakeLock();
-
             const lastKnown = gpsLastCoords;
             gpsPaused = false; gpsElapsedMs = 0; gpsRunStart = null; gpsLastCoords = null;
-
             $('gpsStatusText').textContent = 'Finalizing end address…';
-            $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-slate-500';
+            $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-slate-400';
             $('gpsStartBtn').innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current"></i> Start';
             $('gpsStartBtn').classList.remove('hidden');
             $('gpsPauseBtn').classList.add('hidden');
             $('gpsStopBtn').classList.add('hidden');
-
             const rounded = Math.max(0.1, Math.round(gpsTotalMiles * 10) / 10);
             setMileageMode('direct');
             $('tripMiles').value = rounded.toFixed(1);
             updateTripPreview();
-
             const finalizeDest = async (lat, lon) => {
                 selectedCoords.dest = { lat, lon };
-                const endAddr = await reverseGeocodeAddress(lat, lon);
-                $('tripDest').value = endAddr;
+                $('tripDest').value = await reverseGeocodeAddress(lat, lon);
                 $('gpsStatusText').textContent = 'Stopped — Review & Save';
                 showToast(`Captured ${rounded.toFixed(1)} mi & ending address!`);
             };
-
             navigator.geolocation.getCurrentPosition(
                 pos => finalizeDest(pos.coords.latitude, pos.coords.longitude),
-                () => {
-                    if (lastKnown) finalizeDest(lastKnown.latitude, lastKnown.longitude);
-                    else {
-                        $('gpsStatusText').textContent = 'Stopped — Review & Save';
-                        showToast(`Captured ${rounded.toFixed(1)} mi from GPS`);
-                    }
+                async () => {
+                    if (lastKnown) await finalizeDest(lastKnown.latitude, lastKnown.longitude);
+                    else { $('gpsStatusText').textContent = 'Stopped — Review & Save'; showToast(`Captured ${rounded.toFixed(1)} mi from GPS`); }
                 },
                 { enableHighAccuracy: true, timeout: 10000 }
             );
-            lucide.createIcons();
+            safeIcons();
         }
-        
+
         function renderMileageSection() {
             let ytdBiz = 0;
-            trips.forEach(t => {
-                if ((t.date || '').slice(0, 4) !== activeTaxYear) return;
-                if (t.category === 'Business') ytdBiz += Number(t.miles) || 0;
-            });
+            trips.forEach(t => { if ((t.date || '').slice(0, 4) === activeTaxYear && t.category === 'Business') ytdBiz += Number(t.miles) || 0; });
             $('statBusinessMiles').textContent = ytdBiz.toFixed(1);
             $('statTotalTrips').textContent = trips.filter(t => (t.date || '').slice(0, 4) === activeTaxYear).length;
             renderBusinessUseMonitor(ytdBiz);
 
-            const startOdo = parseFloat($('bizStartOdo')?.value);
+            const startOdo = parseFloat($('bizStartOdo').value);
             const safeStart = !isNaN(startOdo) && startOdo >= 0 ? startOdo : (activeTaxYear === '2026' ? 9 : 0);
-            const curOdoRaw = $('bizCurrentOdo')?.value;
-            const curOdo = curOdoRaw !== undefined && curOdoRaw !== '' ? parseFloat(curOdoRaw) : NaN;
-            if (!isNaN(curOdo) && curOdo > safeStart) {
-                $('statTotalDeduction').textContent = Math.max(0, (curOdo - safeStart) - ytdBiz).toFixed(1);
-            } else {
-                $('statTotalDeduction').textContent = '0.0';
-            }
+            const curOdo = $('bizCurrentOdo').value !== '' ? parseFloat($('bizCurrentOdo').value) : NaN;
+            $('statTotalDeduction').textContent = (!isNaN(curOdo) && curOdo > safeStart) ? Math.max(0, (curOdo - safeStart) - ytdBiz).toFixed(1) : '0.0';
 
-            const q = ($('tripSearchInput')?.value || '').trim().toLowerCase();
-            const catF = $('tripFilterCategory')?.value || 'ALL';
-            const monF = $('tripFilterMonth')?.value || 'ALL';
+            const q = $('tripSearchInput').value.trim().toLowerCase();
+            const catF = $('tripFilterCategory').value, monF = $('tripFilterMonth').value;
             const filtered = trips.filter(t => {
                 if ((t.date || '').slice(0, 4) !== activeTaxYear) return false;
                 if (catF !== 'ALL' && t.category !== catF) return false;
@@ -1042,329 +1314,148 @@
             }).sort((a,b) => (b.date||'').localeCompare(a.date||'') || (b.createdAt||0)-(a.createdAt||0));
 
             $('tripCountBadge').textContent = filtered.length;
-            const tbody = $('tripTableBody');
-            tbody.innerHTML = '';
-            if (!filtered.length) {
-                $('tripEmptyState').classList.remove('hidden');
-                $('tripFooterMiles').textContent = '0.0';
-                return;
-            }
+            const tbody = $('tripTableBody'); tbody.innerHTML = '';
+            if (!filtered.length) { $('tripEmptyState').classList.remove('hidden'); $('tripFooterMiles').textContent = '0.0'; return; }
             $('tripEmptyState').classList.add('hidden');
-
             let sumM = 0;
-            const badgeMap = {
-                Business: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                Medical: 'bg-sky-50 text-sky-700 border-sky-200',
-                Charity: 'bg-violet-50 text-violet-700 border-violet-200',
-                Personal: 'bg-slate-100 text-slate-600 border-slate-200'
-            };
-
+            const badgeMap = { Business: 'bg-emerald-50 text-emerald-700 border-emerald-200', Medical: 'bg-sky-50 text-sky-700 border-sky-200', Charity: 'bg-violet-50 text-violet-700 border-violet-200', Personal: 'bg-slate-100 text-slate-600 border-slate-200' };
             filtered.forEach(t => {
-                const m = Number(t.miles) || 0;
-                sumM += m;
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50/80 transition';
+                const m = Number(t.miles) || 0; sumM += m;
+                const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50/80 transition';
                 tr.innerHTML = `
                     <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-700">${escapeHtml(t.date)}</td>
-                    <td class="py-3 px-4">
-                        <div class="font-semibold text-slate-900 text-xs sm:text-sm">${escapeHtml(t.start)} <span class="text-slate-400 font-normal">→</span> ${escapeHtml(t.destination)}</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.purpose)} • <span class="text-slate-400">${escapeHtml(t.vehicle)}</span></div>
-                    </td>
+                    <td class="py-3 px-4"><div class="font-semibold text-slate-900 text-xs sm:text-sm">${escapeHtml(t.start)} <span class="text-slate-400 font-normal">→</span> ${escapeHtml(t.destination)}</div><div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.purpose)} • <span class="text-slate-400">${escapeHtml(t.vehicle)}</span></div></td>
                     <td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeMap[t.category]||badgeMap.Personal}">${escapeHtml(t.category)}</span></td>
                     <td class="py-3 px-4 whitespace-nowrap text-right font-semibold text-slate-900">${m.toFixed(1)}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-center">
-                        <div class="inline-flex items-center gap-1">
-                            <button type="button" data-trip-action="edit" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" data-trip-action="delete" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                        </div>
-                    </td>`;
+                    <td class="py-3 px-4 whitespace-nowrap text-center"><div class="inline-flex items-center gap-1"><button type="button" data-trip-action="edit" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-trip-action="delete" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></td>`;
                 tbody.appendChild(tr);
             });
             $('tripFooterMiles').textContent = sumM.toFixed(1);
-            lucide.createIcons();
+            safeIcons();
         }
 
-        /* =====================================================================
-           TAB 2: FUEL & MPG TRACKER LOGIC
-           ===================================================================== */
         function computeFuelMetrics(entries) {
-            const byId = new Map();
-            const byVehicle = {};
-            entries.forEach(e => {
-                const v = e.vehicle || DEFAULT_VEHICLE;
-                if (!byVehicle[v]) byVehicle[v] = [];
-                byVehicle[v].push(e);
-            });
-
-            let totalDistForStats = 0;
-            let totalGalForMpg = 0;
-            let totalCostForCpm = 0;
-
+            const byId = new Map(), byVehicle = {};
+            entries.forEach(e => { (byVehicle[e.vehicle || DEFAULT_VEHICLE] ||= []).push(e); });
+            let totalDist = 0, totalGal = 0, totalCost = 0;
             Object.values(byVehicle).forEach(list => {
                 const sorted = list.slice().sort((a,b) => (Number(a.odo)||0) - (Number(b.odo)||0));
-                let prevFullOdo = null;
-                let pendingGal = 0;
-                let pendingCost = 0;
-
+                let prevFullOdo = null, pGal = 0, pCost = 0;
                 sorted.forEach(e => {
-                    const isDef = e.fuelType === 'DEF';
-                    const gal = Number(e.gallons) || 0;
-                    const cost = Number(e.totalCost) || 0;
-                    const odo = Number(e.odo) || 0;
-
-                    if (isDef) {
-                        byId.set(e.id, { mpg: null, dist: null, cpm: null });
-                        return;
-                    }
-
+                    if (e.fuelType === 'DEF') { byId.set(e.id, { mpg: null, dist: null, cpm: null }); return; }
+                    const gal = Number(e.gallons)||0, cost = Number(e.totalCost)||0, odo = Number(e.odo)||0;
                     if (e.fullTank) {
                         if (prevFullOdo !== null && odo > prevFullOdo) {
-                            const dist = odo - prevFullOdo;
-                            const cycleGal = pendingGal + gal;
-                            const cycleCost = pendingCost + cost;
-                            const mpg = cycleGal > 0 ? dist / cycleGal : null;
-                            const cpm = dist > 0 ? cycleCost / dist : null;
+                            const dist = odo - prevFullOdo, cGal = pGal + gal, cCost = pCost + cost;
+                            const mpg = cGal > 0 ? dist / cGal : null, cpm = dist > 0 ? cCost / dist : null;
                             byId.set(e.id, { mpg, dist, cpm });
-                            if (mpg) {
-                                totalDistForStats += dist;
-                                totalGalForMpg += cycleGal;
-                                totalCostForCpm += cycleCost;
-                            }
-                        } else {
-                            byId.set(e.id, { mpg: null, dist: null, cpm: null });
-                        }
-                        prevFullOdo = odo;
-                        pendingGal = 0;
-                        pendingCost = 0;
+                            if (mpg) { totalDist += dist; totalGal += cGal; totalCost += cCost; }
+                        } else byId.set(e.id, { mpg: null, dist: null, cpm: null });
+                        prevFullOdo = odo; pGal = 0; pCost = 0;
                     } else {
-                        if (prevFullOdo !== null) {
-                            pendingGal += gal;
-                            pendingCost += cost;
-                        }
+                        if (prevFullOdo !== null) { pGal += gal; pCost += cost; }
                         byId.set(e.id, { mpg: null, dist: null, cpm: null });
                     }
                 });
             });
-
-            return {
-                byId,
-                avgMpg: totalGalForMpg > 0 ? totalDistForStats / totalGalForMpg : null,
-                avgCpm: totalDistForStats > 0 ? totalCostForCpm / totalDistForStats : null
-            };
+            return { byId, avgMpg: totalGal > 0 ? totalDist / totalGal : null, avgCpm: totalDist > 0 ? totalCost / totalDist : null };
         }
 
         function resetFuelForm() {
-            $('editingFuelId').value = '';
-            $('fuelForm').reset();
-            $('fuelDate').value = getTodayIso();
-            $('fuelType').value = 'Diesel';
-            $('fuelVehicle').value = vehicles[0];
-            $('fuelFullTank').checked = true;
-            $('fuelEditBanner').classList.add('hidden');
-            $('saveFuelBtnText').textContent = 'Log Fill-Up';
-            const maxOdo = fuelLogs.reduce((m, e) => Math.max(m, Number(e.odo)||0), 0);
-            if (maxOdo > 0) $('fuelOdo').placeholder = `Last: ${maxOdo.toLocaleString()}`;
+            $('editingFuelId').value = ''; $('fuelForm').reset(); $('fuelDate').value = getTodayIso();
+            $('fuelType').value = 'Diesel'; $('fuelVehicle').value = vehicles[0]; $('fuelFullTank').checked = true;
+            $('fuelEditBanner').classList.add('hidden'); $('saveFuelBtnText').textContent = 'Log Fill-Up';
         }
 
         function renderMpgChart(metrics) {
             const container = $('mpgChartContainer');
-            const chartPoints = fuelLogs
-                .slice()
-                .sort((a,b) => (Number(a.odo)||0) - (Number(b.odo)||0))
-                .map(e => ({ date: e.date, odo: e.odo, mpg: metrics.byId.get(e.id)?.mpg }))
-                .filter(p => p.mpg !== null && p.mpg > 0)
-                .slice(-12);
-
-            if (chartPoints.length < 2) {
-                $('mpgChartLegend').textContent = '';
-                container.innerHTML = '<p class="text-xs text-slate-400">Log at least 2 full-tank fill-ups to visualize your MPG trend.</p>';
-                return;
-            }
-
-            const maxMpg = Math.max(...chartPoints.map(p => p.mpg)) * 1.15;
-            $('mpgChartLegend').textContent = `Last ${chartPoints.length} tanks • Best: ${Math.max(...chartPoints.map(p=>p.mpg)).toFixed(1)} MPG`;
-
-            container.innerHTML = `
-                <div class="w-full h-full flex items-end justify-between gap-2 sm:gap-3 pt-4 pb-1 px-1">
-                    ${chartPoints.map(p => {
-                        const pct = Math.max(12, Math.round((p.mpg / maxMpg) * 100));
-                        const color = p.mpg >= 22 ? 'bg-emerald-500 hover:bg-emerald-400' : p.mpg >= 16 ? 'bg-sky-500 hover:bg-sky-400' : 'bg-amber-500 hover:bg-amber-400';
-                        const shortDate = (p.date || '').slice(5);
-                        return `
-                        <div class="flex-1 h-full flex flex-col items-center justify-end group min-w-0">
-                            <span class="text-[10px] sm:text-xs font-bold text-slate-700 mb-1 tabular-nums">${p.mpg.toFixed(1)}</span>
-                            <div class="w-full max-w-[44px] ${color} rounded-t-lg transition-all shadow-xs" style="height: ${pct}%" title="${p.date} • ${p.mpg.toFixed(1)} MPG @ ${Number(p.odo).toLocaleString()} mi"></div>
-                            <span class="text-[9px] sm:text-[10px] text-slate-400 mt-1.5 truncate">${shortDate}</span>
-                        </div>`;
-                    }).join('')}
-                </div>`;
+            const pts = fuelLogs.slice().sort((a,b) => (Number(a.odo)||0)-(Number(b.odo)||0))
+                .map(e => ({ date: e.date, odo: e.odo, mpg: metrics.byId.get(e.id)?.mpg })).filter(p => p.mpg > 0).slice(-12);
+            if (pts.length < 2) { $('mpgChartLegend').textContent = ''; container.innerHTML = '<p class="text-xs text-slate-400">Log at least 2 full-tank fill-ups to visualize your MPG trend.</p>'; return; }
+            const maxMpg = Math.max(...pts.map(p => p.mpg)) * 1.15;
+            $('mpgChartLegend').textContent = `Last ${pts.length} tanks • Best: ${Math.max(...pts.map(p=>p.mpg)).toFixed(1)} MPG`;
+            container.innerHTML = `<div class="w-full h-full flex items-end justify-between gap-2 sm:gap-3 pt-4 pb-1 px-1">${pts.map(p => {
+                const pct = Math.max(12, Math.round((p.mpg / maxMpg) * 100));
+                const color = p.mpg >= 22 ? 'bg-[#009c82]' : p.mpg >= 16 ? 'bg-sky-500' : 'bg-[#f7941d]';
+                return `<div class="flex-1 h-full flex flex-col items-center justify-end min-w-0"><span class="text-[10px] sm:text-xs font-bold text-slate-700 mb-1 tabular-nums">${p.mpg.toFixed(1)}</span><div class="w-full max-w-[44px] ${color} rounded-t-lg" style="height:${pct}%"></div><span class="text-[9px] sm:text-[10px] text-slate-400 mt-1.5 truncate">${(p.date||'').slice(5)}</span></div>`;
+            }).join('')}</div>`;
         }
 
         function renderFuelSection() {
             const metrics = computeFuelMetrics(fuelLogs);
             const totalSpend = fuelLogs.reduce((s, e) => s + (Number(e.totalCost)||0), 0);
             const totalGal = fuelLogs.reduce((s, e) => s + (Number(e.gallons)||0), 0);
-            const avgPrice = totalGal > 0 ? totalSpend / totalGal : 0;
-
             $('statAvgMpg').textContent = metrics.avgMpg ? metrics.avgMpg.toFixed(1) : '—';
             $('statFuelSpend').textContent = formatCurrency(totalSpend);
             $('statFuelGallons').textContent = totalGal.toFixed(3);
-            $('statAvgPrice').textContent = avgPrice > 0 ? `$${avgPrice.toFixed(2)}` : '$0.00';
+            $('statAvgPrice').textContent = totalGal > 0 ? `$${(totalSpend/totalGal).toFixed(2)}` : '$0.00';
             $('statCostPerMile').textContent = metrics.avgCpm ? `$${metrics.avgCpm.toFixed(2)}` : '—';
-
             renderMpgChart(metrics);
 
-            const q = $('fuelSearchInput').value.trim().toLowerCase();
-            const monF = $('fuelFilterMonth').value;
-            const filtered = fuelLogs.filter(e => {
-                if (monF !== 'ALL' && (e.date||'').slice(5,7) !== monF) return false;
-                if (q && !`${e.station} ${e.fuelType} ${e.vehicle} ${e.date}`.toLowerCase().includes(q)) return false;
-                return true;
-            }).sort((a,b) => (b.date||'').localeCompare(a.date||'') || (Number(b.odo)||0)-(Number(a.odo)||0));
-
+            const q = $('fuelSearchInput').value.trim().toLowerCase(), monF = $('fuelFilterMonth').value;
+            const filtered = fuelLogs.filter(e => (monF === 'ALL' || (e.date||'').slice(5,7) === monF) && (!q || `${e.station} ${e.fuelType} ${e.vehicle} ${e.date}`.toLowerCase().includes(q)))
+                .sort((a,b) => (b.date||'').localeCompare(a.date||'') || (Number(b.odo)||0)-(Number(a.odo)||0));
             $('fuelCountBadge').textContent = filtered.length;
-            const tbody = $('fuelTableBody');
-            tbody.innerHTML = '';
-            if (!filtered.length) {
-                $('fuelEmptyState').classList.remove('hidden');
-                $('fuelFooterGallons').textContent = '0.000';
-                $('fuelFooterSpend').textContent = '$0.00';
-                return;
-            }
+            const tbody = $('fuelTableBody'); tbody.innerHTML = '';
+            if (!filtered.length) { $('fuelEmptyState').classList.remove('hidden'); $('fuelFooterGallons').textContent = '0.000'; $('fuelFooterSpend').textContent = '$0.00'; return; }
             $('fuelEmptyState').classList.add('hidden');
-
             let fGal = 0, fSpend = 0;
             filtered.forEach(e => {
-                const gal = Number(e.gallons) || 0;
-                const cost = Number(e.totalCost) || 0;
-                fGal += gal; fSpend += cost;
+                const gal = Number(e.gallons)||0, cost = Number(e.totalCost)||0; fGal += gal; fSpend += cost;
                 const m = metrics.byId.get(e.id) || {};
-                const mpgBadge = m.mpg
-                    ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-bold ${m.mpg>=22?'bg-emerald-50 text-emerald-700':m.mpg>=16?'bg-sky-50 text-sky-700':'bg-amber-50 text-amber-700'}">${m.mpg.toFixed(1)}</span>`
-                    : (e.fuelType === 'DEF' ? '<span class="text-[11px] text-slate-400">DEF</span>' : `<span class="text-[11px] text-slate-400">${e.fullTank ? 'Base' : 'Partial'}</span>`);
-
-                const ftBadgeColor = e.fuelType === 'Diesel' ? 'bg-amber-100 text-amber-800' : e.fuelType === 'DEF' ? 'bg-cyan-100 text-cyan-800' : 'bg-slate-100 text-slate-700';
-
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50/80 transition';
+                const mpgBadge = m.mpg ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">${m.mpg.toFixed(1)}</span>` : '<span class="text-[11px] text-slate-400">—</span>';
+                const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50/80 transition';
                 tr.innerHTML = `
-                    <td class="py-3 px-4 whitespace-nowrap">
-                        <div class="text-xs font-semibold text-slate-800">${escapeHtml(e.date)}</div>
-                        <div class="text-[11px] text-slate-500 font-mono">${Number(e.odo).toLocaleString()} mi</div>
-                    </td>
-                    <td class="py-3 px-4">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${ftBadgeColor}">${escapeHtml(e.fuelType)}</span>
-                            <span class="text-xs font-medium text-slate-800">${escapeHtml(e.station || 'Fuel Stop')}</span>
-                        </div>
-                        <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(e.vehicle)}</div>
-                    </td>
+                    <td class="py-3 px-4 whitespace-nowrap"><div class="text-xs font-semibold text-slate-800">${escapeHtml(e.date)}</div><div class="text-[11px] text-slate-500 font-mono">${Number(e.odo).toLocaleString()} mi</div></td>
+                    <td class="py-3 px-4"><div class="text-xs font-medium text-slate-800">${escapeHtml(e.station || 'Fuel Stop')}</div><div class="text-[11px] text-slate-400">${escapeHtml(e.fuelType)}</div></td>
                     <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-semibold text-slate-800">${gal.toFixed(3)}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right">
-                        <div class="text-xs font-bold text-slate-900">${formatCurrency(cost)}</div>
-                        <div class="text-[10px] text-slate-400">$${(Number(e.pricePerGal)||0).toFixed(3)}/gal</div>
-                    </td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-bold text-slate-900">${formatCurrency(cost)}</td>
                     <td class="py-3 px-4 whitespace-nowrap text-center">${mpgBadge}</td>
                     <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-medium text-slate-600">${m.cpm ? '$'+m.cpm.toFixed(2) : '—'}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-center">
-                        <div class="inline-flex items-center gap-1">
-                            <button type="button" data-fuel-action="edit" data-id="${e.id}" class="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" data-fuel-action="delete" data-id="${e.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                        </div>
-                    </td>`;
+                    <td class="py-3 px-4 whitespace-nowrap text-center"><div class="inline-flex items-center gap-1"><button type="button" data-fuel-action="edit" data-id="${e.id}" class="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-fuel-action="delete" data-id="${e.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></td>`;
                 tbody.appendChild(tr);
             });
-            $('fuelFooterGallons').textContent = fGal.toFixed(3);
-            $('fuelFooterSpend').textContent = formatCurrency(fSpend);
-            lucide.createIcons();
+            $('fuelFooterGallons').textContent = fGal.toFixed(3); $('fuelFooterSpend').textContent = formatCurrency(fSpend);
+            safeIcons();
         }
 
-        /* ================= Exports, Backup & CSV Import ================= */
         function parseCsvLine(line) {
-            const result = [];
-            let cur = '';
-            let inQuotes = false;
+            const res = []; let cur = '', q = false;
             for (let i = 0; i < line.length; i++) {
                 const ch = line[i];
-                if (ch === '"') {
-                    if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
-                    else { inQuotes = !inQuotes; }
-                } else if (ch === ',' && !inQuotes) {
-                    result.push(cur.trim());
-                    cur = '';
-                } else {
-                    cur += ch;
-                }
+                if (ch === '"') { if (q && line[i+1] === '"') { cur += '"'; i++; } else q = !q; }
+                else if (ch === ',' && !q) { res.push(cur.trim()); cur = ''; }
+                else cur += ch;
             }
-            result.push(cur.trim());
-            return result;
+            res.push(cur.trim()); return res;
         }
-
         function normalizeDriversnoteDate(raw) {
-            if (!raw) return getTodayIso();
-            const cleaned = raw.trim().split(/\s+/)[0];
-            const mdy = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-            if (mdy) return `${mdy[3]}-${mdy[1].padStart(2, '0')}-${mdy[2].padStart(2, '0')}`;
-            const ymd = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-            if (ymd) return `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
-            return cleaned;
+            const c = (raw || '').trim().split(/\s+/)[0];
+            const mdy = c.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            return mdy ? `${mdy[3]}-${mdy[1].padStart(2,'0')}-${mdy[2].padStart(2,'0')}` : c || getTodayIso();
         }
-
         function handleDriversnoteCsvImport(file) {
             if (!file) return;
             const reader = new FileReader();
             reader.onload = ev => {
-                try {
-                    const text = String(ev.target.result || '').replace(/^\uFEFF/, '');
-                    const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
-                    if (lines.length < 2) return showToast('CSV file appears empty.');
-
-                    let headerIdx = lines.findIndex(l => /from/i.test(l) && /to/i.test(l) && /distance/i.test(l));
-                    if (headerIdx === -1) headerIdx = 0;
-
-                    const headers = parseCsvLine(lines[headerIdx]).map(h => h.toLowerCase());
-                    const col = name => headers.findIndex(h => h.includes(name));
-                    const iStart = col('start'), iFrom = col('from'), iTo = col('to');
-                    const iPurpose = col('purpose'), iComment = col('comment'), iDist = col('distance'), iRate = col('rate');
-
-                    let imported = 0, skipped = 0;
-                    for (let i = headerIdx + 1; i < lines.length; i++) {
-                        const row = parseCsvLine(lines[i]);
-                        if (row.length < 4) continue;
-                        const fromVal = iFrom >= 0 ? row[iFrom] : '';
-                        const toVal = iTo >= 0 ? row[iTo] : '';
-                        const miles = parseFloat(String(iDist >= 0 ? row[iDist] : '').replace(/[^0-9.\-]/g, ''));
-                        if (isNaN(miles) || miles <= 0 || (!fromVal && !toVal)) continue;
-
-                        const date = normalizeDriversnoteDate(iStart >= 0 ? row[iStart] : '');
-                        const purposeParts = [];
-                        if (iPurpose >= 0 && row[iPurpose]) purposeParts.push(row[iPurpose]);
-                        if (iComment >= 0 && row[iComment] && row[iComment] !== row[iPurpose]) purposeParts.push(row[iComment]);
-                        const purpose = purposeParts.join(' — ');
-
-                        const parsedRate = iRate >= 0 ? parseFloat(String(row[iRate]).replace(/[^0-9.\-]/g, '')) : NaN;
-                        const rate = (!isNaN(parsedRate) && parsedRate > 0) ? parsedRate : getIrsRate(date, 'Business');
-                        const deduction = Math.round(miles * rate * 100) / 100;
-
-                        const isDup = trips.some(t =>
-                            t.date === date &&
-                            Math.abs((Number(t.miles) || 0) - miles) < 0.02 &&
-                            (t.destination || '').trim().toLowerCase() === toVal.trim().toLowerCase()
-                        );
-                        if (isDup) { skipped++; continue; }
-
-                        trips.push({
-                            id: `dn_imp_${Date.now()}_${i}`, date, start: fromVal, destination: toVal, purpose,
-                            category: 'Business', vehicle: vehicles[0] || DEFAULT_VEHICLE, miles, rate, deduction, createdAt: Date.now() + i
-                        });
-                        imported++;
-                    }
-                    saveTrips();
-                    renderMileageSection();
-                    showToast(`Imported ${imported} new trip${imported === 1 ? '' : 's'} (${skipped} duplicate${skipped === 1 ? '' : 's'} skipped)`);
-                } catch {
-                    showToast('Could not parse Driversnote CSV file.');
+                const lines = String(ev.target.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+                if (lines.length < 2) return showToast('CSV file appears empty.');
+                const hIdx = Math.max(0, lines.findIndex(l => /from/i.test(l) && /to/i.test(l) && /distance/i.test(l)));
+                const headers = parseCsvLine(lines[hIdx]).map(h => h.toLowerCase());
+                const col = n => headers.findIndex(h => h.includes(n));
+                const iStart = col('start'), iFrom = col('from'), iTo = col('to'), iPurpose = col('purpose'), iDist = col('distance');
+                let imported = 0;
+                for (let i = hIdx + 1; i < lines.length; i++) {
+                    const row = parseCsvLine(lines[i]);
+                    const fromVal = iFrom >= 0 ? row[iFrom] : '', toVal = iTo >= 0 ? row[iTo] : '';
+                    const miles = parseFloat(String(iDist >= 0 ? row[iDist] : '').replace(/[^0-9.\-]/g, ''));
+                    if (isNaN(miles) || miles <= 0 || (!fromVal && !toVal)) continue;
+                    const date = normalizeDriversnoteDate(iStart >= 0 ? row[iStart] : '');
+                    if (trips.some(t => t.date === date && Math.abs((Number(t.miles)||0) - miles) < 0.02 && (t.destination||'').toLowerCase() === toVal.toLowerCase())) continue;
+                    trips.push({ id: `dn_imp_${Date.now()}_${i}`, date, start: fromVal, destination: toVal, purpose: iPurpose >= 0 ? row[iPurpose] : '', category: 'Business', vehicle: vehicles[0], miles, createdAt: Date.now() + i });
+                    imported++;
                 }
+                saveTrips(); renderMileageSection(); showToast(`Imported ${imported} new trips`);
             };
             reader.readAsText(file);
         }
@@ -1372,45 +1463,27 @@
         function restorePreloadedTrips() {
             let added = 0;
             PRELOADED_DRIVERSNOTE_TRIPS.forEach(p => {
-                const exists = trips.some(t =>
-                    t.id === p.id ||
-                    (t.date === p.date && Math.abs((Number(t.miles) || 0) - p.miles) < 0.02 && (t.destination || '').toLowerCase() === p.destination.toLowerCase())
-                );
-                if (!exists) { trips.push({ ...p }); added++; }
+                if (!trips.some(t => t.id === p.id || (t.date === p.date && Math.abs((Number(t.miles)||0) - p.miles) < 0.02))) { trips.push({ ...p }); added++; }
             });
-            saveTrips();
-            renderMileageSection();
-            showToast(added > 0 ? `Restored ${added} pre-loaded Driversnote trips!` : 'All 12 pre-loaded trips are already present.');
+            saveTrips(); renderMileageSection(); showToast(added ? `Restored ${added} pre-loaded trips!` : 'All 12 pre-loaded trips already present.');
         }
 
         function exportMileageCsv() {
             if (!trips.length) return showToast('No mileage trips to export.');
-            const headers = ['Date','Start','Destination','Purpose','Vehicle','Category','Miles'];
-            const rows = trips.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(t => {
-                const m = Number(t.miles)||0;
-                return [t.date, t.start, t.destination, t.purpose, t.vehicle, t.category, m.toFixed(1)]
-                    .map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',');
-            });
-            downloadBlob([headers.join(','), ...rows].join('\r\n'), `StJohns_Mileage_2026_${getTodayIso()}.csv`, 'text/csv;charset=utf-8;');
+            const rows = trips.map(t => [t.date, t.start, t.destination, t.purpose, t.vehicle, t.category, (Number(t.miles)||0).toFixed(1)].map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(','));
+            downloadBlob(['Date,Start,Destination,Purpose,Vehicle,Category,Miles', ...rows].join('\r\n'), `StJohns_Mileage_2026_${getTodayIso()}.csv`, 'text/csv;charset=utf-8;');
             showToast('Mileage CSV exported');
         }
 
         function exportFuelCsv() {
             if (!fuelLogs.length) return showToast('No fuel entries to export.');
-            const metrics = computeFuelMetrics(fuelLogs);
-            const headers = ['Date','Vehicle','Odometer','FuelType','Gallons','PricePerGal','TotalCost','FullTank','MPG','CostPerMile','Station'];
-            const rows = fuelLogs.slice().sort((a,b)=>(Number(a.odo)||0)-(Number(b.odo)||0)).map(e => {
-                const m = metrics.byId.get(e.id) || {};
-                return [e.date, e.vehicle, e.odo, e.fuelType, e.gallons, e.pricePerGal, e.totalCost, e.fullTank?'Yes':'No', m.mpg?m.mpg.toFixed(1):'', m.cpm?m.cpm.toFixed(2):'', e.station]
-                    .map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',');
-            });
-            downloadBlob([headers.join(','), ...rows].join('\r\n'), `Fuel_MPG_Log_2026_${getTodayIso()}.csv`, 'text/csv;charset=utf-8;');
+            const rows = fuelLogs.map(e => [e.date, e.vehicle, e.odo, e.fuelType, e.gallons, e.pricePerGal, e.totalCost, e.fullTank?'Yes':'No', e.station].map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(','));
+            downloadBlob(['Date,Vehicle,Odometer,FuelType,Gallons,PricePerGal,TotalCost,FullTank,Station', ...rows].join('\r\n'), `Fuel_MPG_Log_2026_${getTodayIso()}.csv`, 'text/csv;charset=utf-8;');
             showToast('Fuel CSV exported');
         }
 
-        /* ================= Event Wiring ================= */
+        // Event Wiring
         document.querySelectorAll('.main-tab-btn').forEach(btn => btn.addEventListener('click', () => switchMainTab(btn.dataset.mainTab)));
-
         $('tabManual').addEventListener('click', () => {
             $('gpsPanel').classList.add('hidden');
             $('tabManual').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-slate-900 shadow-sm border border-slate-200/60 cursor-pointer';
@@ -1420,6 +1493,7 @@
             $('gpsPanel').classList.remove('hidden');
             $('tabGps').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-slate-900 shadow-sm border border-slate-200/60 cursor-pointer';
             $('tabManual').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900 cursor-pointer';
+            safeIcons();
         });
         $('modeDirectBtn').addEventListener('click', () => setMileageMode('direct'));
         $('modeOdoBtn').addEventListener('click', () => setMileageMode('odometer'));
@@ -1431,12 +1505,8 @@
         $('clearTripFormBtn').addEventListener('click', () => { resetTripForm(); showToast('Trip entry cleared'); });
         $('useCurrentGpsStartBtn').addEventListener('click', useCurrentGpsForStart);
         $('swapLocationsBtn').addEventListener('click', () => {
-            const tmpVal = $('tripStart').value;
-            $('tripStart').value = $('tripDest').value;
-            $('tripDest').value = tmpVal;
-            const tmpCoord = selectedCoords.start;
-            selectedCoords.start = selectedCoords.dest;
-            selectedCoords.dest = tmpCoord;
+            [$('tripStart').value, $('tripDest').value] = [$('tripDest').value, $('tripStart').value];
+            [selectedCoords.start, selectedCoords.dest] = [selectedCoords.dest, selectedCoords.start];
             calculateRouteDistance();
         });
         $('roundTripToggle').addEventListener('change', () => applyRouteMiles());
@@ -1447,269 +1517,119 @@
             const miles = getTripCalculatedMiles();
             if (miles <= 0) return showToast('Enter valid miles greater than 0.');
             const id = $('editingTripId').value;
-            const obj = {
-                id: id || `t_${Date.now()}`,
-                date: $('tripDate').value, category: $('tripCategory').value,
-                start: $('tripStart').value.trim(), destination: $('tripDest').value.trim(),
-                purpose: $('tripPurpose').value.trim(), vehicle: $('tripVehicle').value,
-                miles, odoStart: mileageInputMode==='odometer'?$('odoStart').value:'', odoEnd: mileageInputMode==='odometer'?$('odoEnd').value:'',
-                createdAt: Date.now()
-            };
-            if (id) { trips = trips.map(t => t.id === id ? obj : t); showToast('Trip updated'); }
-            else { trips.push(obj); showToast('Trip logged!'); }
-            if (mileageInputMode === 'odometer' && obj.odoEnd) {
-                const newOdo = parseFloat(obj.odoEnd);
-                const tripYear = (obj.date || '').slice(0, 4) || activeTaxYear;
-                const ym = getYearMonitor(tripYear);
-                const curSaved = parseFloat(ym.currentOdo);
-                if (!isNaN(newOdo) && (isNaN(curSaved) || newOdo > curSaved)) {
-                    ym.currentOdo = String(newOdo);
-                    if (tripYear === activeTaxYear && $('bizCurrentOdo')) $('bizCurrentOdo').value = String(newOdo);
-                    saveBizMonitor();
-                }
-            }
-            saveTrips(); resetTripForm(); renderMileageSection();
+            const obj = { id: id || `t_${Date.now()}`, date: $('tripDate').value, category: $('tripCategory').value, start: $('tripStart').value.trim(), destination: $('tripDest').value.trim(), purpose: $('tripPurpose').value.trim(), vehicle: $('tripVehicle').value, miles, odoStart: mileageInputMode==='odometer'?$('odoStart').value:'', odoEnd: mileageInputMode==='odometer'?$('odoEnd').value:'', createdAt: Date.now() };
+            trips = id ? trips.map(t => t.id === id ? obj : t) : [...trips, obj];
+            saveTrips(); resetTripForm(); renderMileageSection(); showToast(id ? 'Trip updated' : 'Trip logged!');
         });
 
         $('tripTableBody').addEventListener('click', e => {
-            const btn = e.target.closest('button[data-trip-action]');
-            if (!btn) return;
+            const btn = e.target.closest('button[data-trip-action]'); if (!btn) return;
             const id = btn.dataset.id;
             if (btn.dataset.tripAction === 'delete') {
-                showConfirmModal('Delete Trip?', 'This trip will be permanently removed.', () => {
-                    trips = trips.filter(t => t.id !== id); saveTrips(); renderMileageSection(); showToast('Trip deleted');
-                });
+                showConfirmModal('Delete Trip?', 'This trip will be permanently removed.', () => { trips = trips.filter(t => t.id !== id); saveTrips(); renderMileageSection(); showToast('Trip deleted'); });
             } else {
                 const t = trips.find(x => x.id === id); if (!t) return;
-                $('editingTripId').value = t.id; $('tripDate').value = t.date; $('tripCategory').value = t.category;
-                $('tripStart').value = t.start; $('tripDest').value = t.destination; $('tripPurpose').value = t.purpose;
-                $('tripVehicle').value = t.vehicle;
-                if (t.odoStart && t.odoEnd) { setMileageMode('odometer'); $('odoStart').value = t.odoStart; $('odoEnd').value = t.odoEnd; }
-                else { setMileageMode('direct'); $('tripMiles').value = t.miles; }
-                $('tripEditBanner').classList.remove('hidden'); $('saveTripBtnText').textContent = 'Update Trip';
-                updateTripPreview(); window.scrollTo({ top: 0, behavior: 'smooth' });
+                $('editingTripId').value = t.id; $('tripDate').value = t.date; $('tripCategory').value = t.category; $('tripStart').value = t.start; $('tripDest').value = t.destination; $('tripPurpose').value = t.purpose; $('tripVehicle').value = t.vehicle;
+                setMileageMode('direct'); $('tripMiles').value = t.miles; $('tripEditBanner').classList.remove('hidden'); $('saveTripBtnText').textContent = 'Update Trip';
             }
         });
 
-        ['tripSearchInput','tripFilterCategory','tripFilterMonth'].forEach(id => {
-            const el = $(id); if (el) el.addEventListener('input', renderMileageSection);
-        });
-        ['bizStartOdo','bizCurrentOdo','fringeAlv','fringePeriod'].forEach(id => {
-            const el = $(id);
-            if (el) el.addEventListener('input', () => {
-                const ym = getYearMonitor(activeTaxYear);
-                ym.startOdo = $('bizStartOdo').value === '' ? '' : parseFloat($('bizStartOdo').value);
-                ym.currentOdo = $('bizCurrentOdo').value;
-                ym.period = $('fringePeriod').value;
-                bizMonitor.alv = $('fringeAlv').value === '' ? 17042.25 : parseFloat($('fringeAlv').value);
-                saveBizMonitor();
-                renderMileageSection();
-            });
-        });
-        if ($('taxYearSelect')) {
-            $('taxYearSelect').addEventListener('change', () => {
-                activeTaxYear = $('taxYearSelect').value;
-                syncYearMonitorInputs();
-                saveBizMonitor();
-                renderMileageSection();
-                showToast(`Switched to ${activeTaxYear} Tax Year`);
-            });
-        }
+        ['tripSearchInput','tripFilterCategory','tripFilterMonth'].forEach(id => $(id).addEventListener('input', renderMileageSection));
+        ['bizStartOdo','bizCurrentOdo','fringeAlv','fringePeriod'].forEach(id => $(id).addEventListener('input', () => {
+            const ym = getYearMonitor(activeTaxYear);
+            ym.startOdo = $('bizStartOdo').value === '' ? '' : parseFloat($('bizStartOdo').value);
+            ym.currentOdo = $('bizCurrentOdo').value;
+            ym.period = $('fringePeriod').value;
+            bizMonitor.alv = $('fringeAlv').value === '' ? 17042.25 : parseFloat($('fringeAlv').value);
+            saveBizMonitor(); renderMileageSection();
+        }));
+        $('taxYearSelect').addEventListener('change', () => { activeTaxYear = $('taxYearSelect').value; syncYearMonitorInputs(); saveBizMonitor(); renderMileageSection(); });
 
-        // Fuel Form auto-calc & submit
         ['fuelGallons','fuelPricePerGal'].forEach(id => $(id).addEventListener('input', () => {
             const g = parseFloat($('fuelGallons').value), p = parseFloat($('fuelPricePerGal').value);
             if (!isNaN(g) && !isNaN(p) && g > 0 && p > 0) $('fuelTotalCost').value = (g * p).toFixed(2);
         }));
         $('fuelForm').addEventListener('submit', e => {
             e.preventDefault();
-            const gal = parseFloat($('fuelGallons').value);
-            const odo = parseFloat($('fuelOdo').value);
+            const gal = parseFloat($('fuelGallons').value), odo = parseFloat($('fuelOdo').value);
             if (isNaN(gal) || gal <= 0 || isNaN(odo) || odo < 0) return showToast('Enter valid odometer and gallons.');
-            let ppg = parseFloat($('fuelPricePerGal').value);
-            let total = parseFloat($('fuelTotalCost').value);
+            let ppg = parseFloat($('fuelPricePerGal').value), total = parseFloat($('fuelTotalCost').value);
             if (isNaN(total) && !isNaN(ppg)) total = Math.round(gal * ppg * 100) / 100;
             if (isNaN(ppg) && !isNaN(total) && gal > 0) ppg = Math.round((total / gal) * 1000) / 1000;
             const id = $('editingFuelId').value;
-            const obj = {
-                id: id || `f_${Date.now()}`,
-                date: $('fuelDate').value, fuelType: $('fuelType').value, vehicle: $('fuelVehicle').value,
-                odo, gallons: gal, pricePerGal: isNaN(ppg) ? 0 : ppg, totalCost: isNaN(total) ? 0 : total,
-                station: $('fuelStation').value.trim(), fullTank: $('fuelFullTank').checked
-            };
-            if (id) { fuelLogs = fuelLogs.map(x => x.id === id ? obj : x); showToast('Fill-up updated'); }
-            else { fuelLogs.push(obj); showToast('Fill-up logged!'); }
-            saveFuel(); resetFuelForm(); renderFuelSection();
+            const obj = { id: id || `f_${Date.now()}`, date: $('fuelDate').value, fuelType: $('fuelType').value, vehicle: $('fuelVehicle').value, odo, gallons: gal, pricePerGal: isNaN(ppg)?0:ppg, totalCost: isNaN(total)?0:total, station: $('fuelStation').value.trim(), fullTank: $('fuelFullTank').checked };
+            fuelLogs = id ? fuelLogs.map(x => x.id === id ? obj : x) : [...fuelLogs, obj];
+            saveFuel(); resetFuelForm(); renderFuelSection(); showToast(id ? 'Fill-up updated' : 'Fill-up logged!');
         });
         $('cancelFuelEditBtn').addEventListener('click', resetFuelForm);
         $('fuelTableBody').addEventListener('click', e => {
-            const btn = e.target.closest('button[data-fuel-action]');
-            if (!btn) return;
+            const btn = e.target.closest('button[data-fuel-action]'); if (!btn) return;
             const id = btn.dataset.id;
-            if (btn.dataset.fuelAction === 'delete') {
-                showConfirmModal('Delete Fill-Up?', 'This fuel record will be permanently removed.', () => {
-                    fuelLogs = fuelLogs.filter(x => x.id !== id); saveFuel(); renderFuelSection(); showToast('Fill-up deleted');
-                });
-            } else {
-                const f = fuelLogs.find(x => x.id === id); if (!f) return;
-                $('editingFuelId').value = f.id; $('fuelDate').value = f.date; $('fuelType').value = f.fuelType;
-                $('fuelVehicle').value = f.vehicle; $('fuelOdo').value = f.odo; $('fuelGallons').value = f.gallons;
-                $('fuelPricePerGal').value = f.pricePerGal || ''; $('fuelTotalCost').value = f.totalCost || '';
-                $('fuelStation').value = f.station || ''; $('fuelFullTank').checked = !!f.fullTank;
-                $('fuelEditBanner').classList.remove('hidden'); $('saveFuelBtnText').textContent = 'Update Fill-Up';
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
+            if (btn.dataset.fuelAction === 'delete') showConfirmModal('Delete Fill-Up?', 'Remove this record?', () => { fuelLogs = fuelLogs.filter(x => x.id !== id); saveFuel(); renderFuelSection(); });
+            else { const f = fuelLogs.find(x => x.id === id); if (!f) return; $('editingFuelId').value = f.id; $('fuelDate').value = f.date; $('fuelType').value = f.fuelType; $('fuelVehicle').value = f.vehicle; $('fuelOdo').value = f.odo; $('fuelGallons').value = f.gallons; $('fuelPricePerGal').value = f.pricePerGal||''; $('fuelTotalCost').value = f.totalCost||''; $('fuelStation').value = f.station||''; $('fuelFullTank').checked = !!f.fullTank; $('fuelEditBanner').classList.remove('hidden'); $('saveFuelBtnText').textContent = 'Update Fill-Up'; }
         });
         ['fuelSearchInput','fuelFilterMonth'].forEach(id => $(id).addEventListener('input', renderFuelSection));
 
-        // Vehicle modal
         $('vehicleMgrBtn').addEventListener('click', () => $('vehicleModal').classList.remove('hidden'));
         $('closeVehicleModal').addEventListener('click', () => $('vehicleModal').classList.add('hidden'));
-        $('addVehicleBtn').addEventListener('click', () => {
-            const val = $('newVehicleInput').value.trim();
-            if (val && !vehicles.includes(val)) {
-                vehicles.push(val); saveVehicles(); renderVehicles(); $('newVehicleInput').value = ''; showToast('Vehicle added');
-            }
-        });
-        $('vehicleList').addEventListener('click', e => {
-            const btn = e.target.closest('button[data-veh-action]');
-            if (!btn) return;
-            const idx = Number(btn.dataset.idx);
-            if (btn.dataset.vehAction === 'default') {
-                const [picked] = vehicles.splice(idx, 1);
-                vehicles.unshift(picked); saveVehicles(); renderVehicles(); showToast('Default vehicle updated');
-            } else if (btn.dataset.vehAction === 'delete' && vehicles.length > 1) {
-                vehicles.splice(idx, 1); saveVehicles(); renderVehicles();
-            }
-        });
+        $('addVehicleBtn').addEventListener('click', () => { const v = $('newVehicleInput').value.trim(); if (v && !vehicles.includes(v)) { vehicles.push(v); saveVehicles(); renderVehicles(); $('newVehicleInput').value = ''; } });
+        $('vehicleList').addEventListener('click', e => { const btn = e.target.closest('button[data-veh-action]'); if (!btn) return; const idx = Number(btn.dataset.idx); if (btn.dataset.vehAction === 'default') { const [p] = vehicles.splice(idx,1); vehicles.unshift(p); saveVehicles(); renderVehicles(); } else if (vehicles.length > 1) { vehicles.splice(idx,1); saveVehicles(); renderVehicles(); } });
 
-        // Header Data Menu
         $('dataMenuBtn').addEventListener('click', e => { e.stopPropagation(); $('dataMenu').classList.toggle('hidden'); });
         document.addEventListener('click', () => $('dataMenu').classList.add('hidden'));
         $('exportMileageCsvBtn').addEventListener('click', exportMileageCsv);
         $('exportFuelCsvBtn').addEventListener('click', exportFuelCsv);
-        $('backupJsonBtn').addEventListener('click', () => {
-            downloadBlob(JSON.stringify({ trips, fuelLogs, vehicles, bizMonitor, activeTaxYear, exportedAt: new Date().toISOString() }, null, 2), `MileVault_Backup_${getTodayIso()}.json`, 'application/json');
-            showToast('Full JSON backup saved');
-        });
+        $('backupJsonBtn').addEventListener('click', () => downloadBlob(JSON.stringify({ trips, fuelLogs, vehicles, bizMonitor, activeTaxYear }, null, 2), `MileVault_Backup_${getTodayIso()}.json`, 'application/json'));
         $('restoreJsonInput').addEventListener('change', e => {
-            const file = e.target.files[0]; if (!file) return;
-            const r = new FileReader();
-            r.onload = ev => {
-                try {
-                    const p = JSON.parse(ev.target.result);
-                    if (Array.isArray(p.trips)) trips = p.trips;
-                    if (Array.isArray(p.fuelLogs)) fuelLogs = p.fuelLogs;
-                    if (Array.isArray(p.vehicles) && p.vehicles.length) vehicles = p.vehicles;
-                    if (p.bizMonitor) bizMonitor = p.bizMonitor;
-                    if (p.activeTaxYear) activeTaxYear = String(p.activeTaxYear);
-                    saveTrips(); saveFuel(); saveVehicles(); saveBizMonitor();
-                    syncYearMonitorInputs(); renderVehicles(); renderMileageSection(); renderFuelSection();
-                    showToast('Backup restored successfully');
-                } catch { showToast('Invalid JSON backup file.'); }
-            };
-            r.readAsText(file); e.target.value = '';
+            const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+            r.onload = ev => { const p = JSON.parse(ev.target.result); trips = p.trips||trips; fuelLogs = p.fuelLogs||fuelLogs; vehicles = p.vehicles?.length?p.vehicles:vehicles; bizMonitor = p.bizMonitor||bizMonitor; saveTrips(); saveFuel(); saveVehicles(); saveBizMonitor(); renderVehicles(); renderMileageSection(); renderFuelSection(); showToast('Backup restored'); };
+            r.readAsText(f); e.target.value = '';
         });
         $('restorePreloadedBtn').addEventListener('click', restorePreloadedTrips);
         $('importDriversnoteInput').addEventListener('change', e => { handleDriversnoteCsvImport(e.target.files[0]); e.target.value = ''; });
         $('importDriversnoteInlineInput').addEventListener('change', e => { handleDriversnoteCsvImport(e.target.files[0]); e.target.value = ''; });
-        $('clearAllBtn').addEventListener('click', () => {
-            showConfirmModal('Clear All Data?', 'This erases all logged trips and fuel fill-ups on this device.', () => {
-                trips = []; fuelLogs = []; saveTrips(); saveFuel();
-                renderMileageSection(); renderFuelSection(); showToast('All data cleared');
-            });
-        });
+        $('clearAllBtn').addEventListener('click', () => showConfirmModal('Clear All Data?', 'Erase all trips and fuel fill-ups on this device?', () => { trips = []; fuelLogs = []; saveTrips(); saveFuel(); renderMileageSection(); renderFuelSection(); }));
 
-        /* ================= Google Sheets Cloud Sync ================= */
-        // Paste your deployed Google Apps Script Web App URL (ends in /exec) below:
+        // Google Sheets Sync
         const GOOGLE_SHEET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbygXSQ5QJ1XYRZRfT3miBuAmd8oL7mikJdFrsG4CLHp7bDuhHbxeaCtgkk8IdTBuGRdXg/exec';
         let syncInProgress = false;
-
         function setSyncBadge(state, label) {
-            const badge = $('cloudSyncBadge');
-            const dot = $('cloudSyncDot');
-            const text = $('cloudSyncText');
-            if (!badge || !dot || !text) return;
+            const badge = $('cloudSyncBadge'), dot = $('cloudSyncDot'), text = $('cloudSyncText');
             text.textContent = label;
-            if (state === 'synced') {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-            } else if (state === 'syncing') {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200';
-                dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-pulse';
-            } else if (state === 'error') {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200';
-                dot.className = 'w-2 h-2 rounded-full bg-rose-500';
-            } else {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200';
-                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
-            }
+            badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${state==='synced'?'bg-emerald-50 text-emerald-700 border-emerald-200':state==='error'?'bg-rose-50 text-rose-700 border-rose-200':'bg-slate-100 text-slate-600 border-slate-200'}`;
+            dot.className = `w-2 h-2 rounded-full ${state==='synced'?'bg-[#009c82]':state==='error'?'bg-[#ed2939]':'bg-slate-400'}`;
         }
-
         window.pushCloudSync = async function () {
             if (!GOOGLE_SHEET_SYNC_URL || syncInProgress) return;
-            syncInProgress = true;
-            setSyncBadge('syncing', 'Syncing...');
+            syncInProgress = true; setSyncBadge('syncing', 'Syncing...');
             try {
-                const payload = { trips, fuelLogs, vehicles, bizMonitor, activeTaxYear, updatedAt: Date.now() };
-                await fetch(GOOGLE_SHEET_SYNC_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
-                });
+                await fetch(GOOGLE_SHEET_SYNC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ trips, fuelLogs, vehicles, bizMonitor, activeTaxYear, updatedAt: Date.now() }) });
                 setSyncBadge('synced', 'Synced to Google Sheet');
-            } catch {
-                setSyncBadge('error', 'Sync offline (saved locally)');
-            } finally {
-                syncInProgress = false;
-            }
+            } catch { setSyncBadge('error', 'Sync offline (saved locally)'); } finally { syncInProgress = false; }
         };
-
         async function pullGoogleSheetSync() {
-            if (!GOOGLE_SHEET_SYNC_URL) {
-                setSyncBadge('local', 'Local only (add Sheet URL)');
-                return;
-            }
+            if (!GOOGLE_SHEET_SYNC_URL) return setSyncBadge('local', 'Local only');
             setSyncBadge('syncing', 'Loading from Sheet...');
             try {
-                const res = await fetch(GOOGLE_SHEET_SYNC_URL, { cache: 'no-store' });
-                const data = await res.json();
-                if (data && data.empty) {
-                    await window.pushCloudSync();
-                    return;
-                }
+                const data = await (await fetch(GOOGLE_SHEET_SYNC_URL, { cache: 'no-store' })).json();
+                if (data?.empty) { await window.pushCloudSync(); return; }
                 if (data && typeof data === 'object') {
                     if (Array.isArray(data.trips)) trips = data.trips;
                     if (Array.isArray(data.fuelLogs)) fuelLogs = data.fuelLogs;
                     if (Array.isArray(data.vehicles) && data.vehicles.length) vehicles = data.vehicles;
                     if (data.bizMonitor) bizMonitor = data.bizMonitor;
                     if (data.activeTaxYear) activeTaxYear = String(data.activeTaxYear);
-                    localStorage.setItem(KEYS.trips, JSON.stringify(trips));
-                    localStorage.setItem(KEYS.fuel, JSON.stringify(fuelLogs));
-                    localStorage.setItem(KEYS.vehicles, JSON.stringify(vehicles));
-                    localStorage.setItem(KEYS.bizMonitor, JSON.stringify(bizMonitor));
-                    syncYearMonitorInputs();
-                    renderVehicles();
-                    renderMileageSection();
-                    renderFuelSection();
-                    setSyncBadge('synced', 'Synced to Google Sheet');
+                    localStorage.setItem(KEYS.trips, JSON.stringify(trips)); localStorage.setItem(KEYS.fuel, JSON.stringify(fuelLogs)); localStorage.setItem(KEYS.vehicles, JSON.stringify(vehicles)); localStorage.setItem(KEYS.bizMonitor, JSON.stringify(bizMonitor));
+                    syncYearMonitorInputs(); renderVehicles(); renderMileageSection(); renderFuelSection(); setSyncBadge('synced', 'Synced to Google Sheet');
                 }
-            } catch {
-                setSyncBadge('error', 'Sync offline (saved locally)');
-            }
+            } catch { setSyncBadge('error', 'Sync offline (saved locally)'); }
         }
 
-        // Boot
         window.addEventListener('DOMContentLoaded', () => {
-            loadAll();
-            resetTripForm();
-            resetFuelForm();
+            loadAll(); resetTripForm(); resetFuelForm();
             attachAutocomplete('tripStart', 'tripStartSuggestions', 'start');
             attachAutocomplete('tripDest', 'tripDestSuggestions', 'dest');
-            renderMileageSection();
-            renderFuelSection();
-            pullGoogleSheetSync();
-            lucide.createIcons();
+            renderMileageSection(); renderFuelSection(); pullGoogleSheetSync(); safeIcons();
         });
     </script>
 </body>
