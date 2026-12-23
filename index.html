@@ -15,6 +15,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -712,6 +714,17 @@
         </div>
     </div>
 
+    <!-- Route Map Modal -->
+    <div id="routeMapModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+                <h3 id="routeMapTitle" class="text-sm font-bold text-slate-900 truncate">Trip Route Map</h3>
+                <button type="button" id="closeRouteMapModal" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1 cursor-pointer">✕</button>
+            </div>
+            <div id="routeMapCanvas" class="w-full h-80 bg-slate-100"></div>
+        </div>
+    </div>
+
     <!-- Confirm Modal -->
     <div id="modalOverlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4">
@@ -795,6 +808,28 @@
         let gpsPaused = false;
         let gpsGotStartAddress = false;
         let gpsStarting = false;
+
+        let gpsRoutePoints = [];
+
+        function getBreadcrumbStepMiles(totalMiles) {
+            if (totalMiles > 100) return 0.50;
+            if (totalMiles > 50)  return 0.25;
+            if (totalMiles > 20)  return 0.10;
+            if (totalMiles > 10)  return 0.05;
+            return 0.02;
+        }
+
+        function maybeRecordRoutePoint(lat, lon, totalMiles) {
+            const pt = [Number(lat.toFixed(5)), Number(lon.toFixed(5))];
+            if (!gpsRoutePoints.length) {
+                gpsRoutePoints.push(pt);
+                return;
+            }
+            const [prevLat, prevLon] = gpsRoutePoints[gpsRoutePoints.length - 1];
+            if (haversineMiles(prevLat, prevLon, lat, lon) >= getBreadcrumbStepMiles(totalMiles)) {
+                gpsRoutePoints.push(pt);
+            }
+        }
 
         const $ = id => document.getElementById(id);
         const escapeHtml = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -1193,6 +1228,7 @@
                 clearGpsWatchers();
                 if (!gpsPaused) {
                     gpsTotalMiles = 0; gpsElapsedMs = 0; gpsLastCoords = null; gpsGotStartAddress = false;
+                    gpsRoutePoints = [];
                     $('gpsLiveMiles').textContent = '0.00';
                 }
                 gpsPaused = false;
@@ -1216,6 +1252,7 @@
                     if (!gpsGotStartAddress) {
                         gpsGotStartAddress = true;
                         selectedCoords.start = { lat: latitude, lon: longitude };
+                        maybeRecordRoutePoint(latitude, longitude, gpsTotalMiles);
                         const addr = await reverseGeocodeAddress(latitude, longitude);
                         if (!$('tripStart').value.trim()) $('tripStart').value = addr;
                         showToast('Start location captured!');
@@ -1226,10 +1263,12 @@
                         if (delta > 0.003) {
                             gpsTotalMiles += delta;
                             $('gpsLiveMiles').textContent = gpsTotalMiles.toFixed(2);
+                            maybeRecordRoutePoint(latitude, longitude, gpsTotalMiles);
                             gpsLastCoords = { latitude, longitude };
                         }
                     } else {
                         gpsLastCoords = { latitude, longitude };
+                        maybeRecordRoutePoint(latitude, longitude, gpsTotalMiles);
                     }
                 }, err => {
                     clearGpsWatchers();
@@ -1274,8 +1313,13 @@
             setMileageMode('direct');
             $('tripMiles').value = rounded.toFixed(1);
             updateTripPreview();
-            const finalizeDest = async (lat, lon) => {
+           const finalizeDest = async (lat, lon) => {
                 selectedCoords.dest = { lat, lon };
+                const endPt = [Number(lat.toFixed(5)), Number(lon.toFixed(5))];
+                const lastPt = gpsRoutePoints[gpsRoutePoints.length - 1];
+                if (!lastPt || lastPt[0] !== endPt[0] || lastPt[1] !== endPt[1]) {
+                    gpsRoutePoints.push(endPt);
+                }
                 $('tripDest').value = await reverseGeocodeAddress(lat, lon);
                 $('gpsStatusText').textContent = 'Stopped — Review & Save';
                 showToast(`Captured ${rounded.toFixed(1)} mi & ending address!`);
@@ -1290,7 +1334,57 @@
             );
             safeIcons();
         }
+let routeMapInstance = null;
 
+        async function openTripRouteMap(trip) {
+            const coords = Array.isArray(trip.routeCoords) ? trip.routeCoords : [];
+            const isExactGps = coords.length > 2;
+
+            $('routeMapTitle').textContent = `${trip.date} • ${trip.start} →${trip.destination}`;
+            $('routeMapModal').classList.remove('hidden');
+            $('routeMapCanvas').innerHTML = '';
+
+            setTimeout(async () => {
+                if (routeMapInstance) {
+                    routeMapInstance.remove();
+                    routeMapInstance = null;
+                }
+                routeMapInstance = L.map('routeMapCanvas');
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(routeMapInstance);
+
+                if (isExactGps) {
+                    const line = L.polyline(coords, { color: '#009c82', weight: 4 }).addTo(routeMapInstance);
+                    L.marker(coords[0]).addTo(routeMapInstance).bindPopup('Start (GPS)');
+                    L.marker(coords[coords.length - 1]).addTo(routeMapInstance).bindPopup('Destination (GPS)');
+                    routeMapInstance.fitBounds(line.getBounds(), { padding: [24, 24] });
+                    return;
+                }
+
+                const startC = coords.length === 2 ? { lat: coords[0][0], lon: coords[0][1] } : await geocodeAddress(trip.start);
+                const destC = coords.length === 2 ? { lat: coords[1][0], lon: coords[1][1] } : await geocodeAddress(trip.destination);
+
+                if (startC && destC) {
+                    const pts = [[startC.lat, startC.lon], [destC.lat, destC.lon]];
+                    const line = L.polyline(pts, { color: '#1f2a60', weight: 3, dashArray: '8, 8' }).addTo(routeMapInstance);
+                    L.marker(pts[0]).addTo(routeMapInstance).bindPopup('Start (approx)');
+                    L.marker(pts[1]).addTo(routeMapInstance).bindPopup('Destination (approx)');
+                    routeMapInstance.fitBounds(line.getBounds(), { padding: [32, 32] });
+                    if (coords.length !== 2) {
+                        trip.routeCoords = pts;
+                        saveTrips();
+                    }
+                } else {
+                    routeMapInstance.remove();
+                    routeMapInstance = null;
+                    $('routeMapCanvas').innerHTML = '<div class="h-full flex items-center justify-center text-xs text-slate-500 p-6 text-center">Could not locate one or both addresses to draw a point-to-point line.</div>';
+                }
+            }, 50);
+        }
+
+        $('closeRouteMapModal').addEventListener('click', () => $('routeMapModal').classList.add('hidden'));
         function renderMileageSection() {
             let ytdBiz = 0;
             trips.forEach(t => { if ((t.date || '').slice(0, 4) === activeTaxYear && t.category === 'Business') ytdBiz += Number(t.miles) || 0; });
@@ -1321,13 +1415,17 @@
             const badgeMap = { Business: 'bg-emerald-50 text-emerald-700 border-emerald-200', Medical: 'bg-sky-50 text-sky-700 border-sky-200', Charity: 'bg-violet-50 text-violet-700 border-violet-200', Personal: 'bg-slate-100 text-slate-600 border-slate-200' };
             filtered.forEach(t => {
                 const m = Number(t.miles) || 0; sumM += m;
+                const hasRoute = Array.isArray(t.routeCoords) && t.routeCoords.length > 2;
+                const mapBtnClass = hasRoute
+                    ? 'text-[#009c82] hover:bg-emerald-50'
+                    : 'text-slate-300 hover:text-slate-600 hover:bg-slate-100';
                 const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50/80 transition';
                 tr.innerHTML = `
                     <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-700">${escapeHtml(t.date)}</td>
                     <td class="py-3 px-4"><div class="font-semibold text-slate-900 text-xs sm:text-sm">${escapeHtml(t.start)} <span class="text-slate-400 font-normal">→</span> ${escapeHtml(t.destination)}</div><div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.purpose)} • <span class="text-slate-400">${escapeHtml(t.vehicle)}</span></div></td>
                     <td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeMap[t.category]||badgeMap.Personal}">${escapeHtml(t.category)}</span></td>
                     <td class="py-3 px-4 whitespace-nowrap text-right font-semibold text-slate-900">${m.toFixed(1)}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-center"><div class="inline-flex items-center gap-1"><button type="button" data-trip-action="edit" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-trip-action="delete" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></td>`;
+                    <td class="py-3 px-4 whitespace-nowrap text-center"><div class="inline-flex items-center gap-1"><button type="button" data-trip-action="map" data-id="${t.id}" title="${hasRoute ? 'View GPS route map' : 'View point-to-point fallback map'}" class="p-1.5 rounded-lg cursor-pointer ${mapBtnClass}"><i data-lucide="map" class="w-3.5 h-3.5"></i></button><button type="button" data-trip-action="edit" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-trip-action="delete" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></td>`;
                 tbody.appendChild(tr);
             });
             $('tripFooterMiles').textContent = sumM.toFixed(1);
@@ -1517,15 +1615,42 @@
             const miles = getTripCalculatedMiles();
             if (miles <= 0) return showToast('Enter valid miles greater than 0.');
             const id = $('editingTripId').value;
-            const obj = { id: id || `t_${Date.now()}`, date: $('tripDate').value, category: $('tripCategory').value, start: $('tripStart').value.trim(), destination: $('tripDest').value.trim(), purpose: $('tripPurpose').value.trim(), vehicle: $('tripVehicle').value, miles, odoStart: mileageInputMode==='odometer'?$('odoStart').value:'', odoEnd: mileageInputMode==='odometer'?$('odoEnd').value:'', createdAt: Date.now() };
+            const existingTrip = id ? trips.find(t => t.id === id) : null;
+            const savedRouteCoords = gpsRoutePoints.length >= 2
+                ? gpsRoutePoints.slice()
+                : (Array.isArray(existingTrip?.routeCoords) ? existingTrip.routeCoords : []);
+            const obj = {
+                id: id || `t_${Date.now()}`,
+                date: $('tripDate').value,
+                category: $('tripCategory').value,
+                start: $('tripStart').value.trim(),
+                destination: $('tripDest').value.trim(),
+                purpose: $('tripPurpose').value.trim(),
+                vehicle: $('tripVehicle').value,
+                miles,
+                odoStart: mileageInputMode === 'odometer' ? $('odoStart').value : '',
+                odoEnd: mileageInputMode === 'odometer' ? $('odoEnd').value : '',
+                routeCoords: savedRouteCoords,
+                createdAt: existingTrip?.createdAt || Date.now()
+            };
             trips = id ? trips.map(t => t.id === id ? obj : t) : [...trips, obj];
-            saveTrips(); resetTripForm(); renderMileageSection(); showToast(id ? 'Trip updated' : 'Trip logged!');
+            saveTrips();
+            gpsRoutePoints = [];
+            resetTripForm();
+            renderMileageSection();
+            showToast(id ? 'Trip updated' : 'Trip logged!');
         });
 
         $('tripTableBody').addEventListener('click', e => {
             const btn = e.target.closest('button[data-trip-action]'); if (!btn) return;
             const id = btn.dataset.id;
-            if (btn.dataset.tripAction === 'delete') {
+            const action = btn.dataset.tripAction;
+            if (action === 'map') {
+                const t = trips.find(x => x.id === id);
+                if (t) openTripRouteMap(t);
+                return;
+            }
+            if (action === 'delete') {
                 showConfirmModal('Delete Trip?', 'This trip will be permanently removed.', () => { trips = trips.filter(t => t.id !== id); saveTrips(); renderMileageSection(); showToast('Trip deleted'); });
             } else {
                 const t = trips.find(x => x.id === id); if (!t) return;
