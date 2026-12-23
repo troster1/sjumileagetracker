@@ -1336,11 +1336,37 @@
         }
 let routeMapInstance = null;
 
+        function buildGeocodeCandidates(raw) {
+            const cleaned = String(raw || '').trim();
+            if (!cleaned) return [];
+            const candidates = [cleaned];
+
+            // Normalize "City ZIP, State" -> "City, MT ZIP"
+            const zipFix = cleaned.replace(/\b([A-Za-z ]+?)\s+(\d{5}),\s*Montana\b/i, '$1, MT $2');
+            if (zipFix !== cleaned) candidates.push(zipFix);
+
+            // If it looks like a short business/place name without city/state, try Billings, MT
+            if (!/,\s*(mt|montana|\d{5})\b/i.test(cleaned)) {
+                candidates.push(`${cleaned}, Billings, MT`);
+            }
+            return [...new Set(candidates)];
+        }
+
+        async function geocodeWithFallback(raw) {
+            for (const q of buildGeocodeCandidates(raw)) {
+                const hit = await geocodeAddress(q);
+                if (hit && typeof hit.lat === 'number' && typeof hit.lon === 'number') {
+                    return hit;
+                }
+            }
+            return null;
+        }
+
         async function openTripRouteMap(trip) {
             const coords = Array.isArray(trip.routeCoords) ? trip.routeCoords : [];
             const isExactGps = coords.length > 2;
 
-            $('routeMapTitle').textContent = `${trip.date} • ${trip.start} →${trip.destination}`;
+            $('routeMapTitle').textContent = `${trip.date} • ${trip.start} → ${trip.destination}`;
             $('routeMapModal').classList.remove('hidden');
             $('routeMapCanvas').innerHTML = '';
 
@@ -1363,8 +1389,8 @@ let routeMapInstance = null;
                     return;
                 }
 
-                const startC = coords.length === 2 ? { lat: coords[0][0], lon: coords[0][1] } : await geocodeAddress(trip.start);
-                const destC = coords.length === 2 ? { lat: coords[1][0], lon: coords[1][1] } : await geocodeAddress(trip.destination);
+                const startC = coords.length === 2 ? { lat: coords[0][0], lon: coords[0][1] } : await geocodeWithFallback(trip.start);
+                const destC = coords.length === 2 ? { lat: coords[1][0], lon: coords[1][1] } : await geocodeWithFallback(trip.destination);
 
                 if (startC && destC) {
                     const pts = [[startC.lat, startC.lon], [destC.lat, destC.lon]];
