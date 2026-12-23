@@ -971,8 +971,8 @@
             const destText = $('tripDest').value.trim();
             if (!startText || !destText) { $('routeCalcStatus').textContent = 'Pick addresses to auto-calculate miles'; return; }
             $('routeCalcStatus').textContent = 'Calculating driving distance...';
-            const startC = selectedCoords.start || await geocodeAddress(startText);
-            const destC = selectedCoords.dest || await geocodeAddress(destText);
+            const startC = selectedCoords.start || await geocodeWithFallback(startText);
+            const destC = selectedCoords.dest || await geocodeWithFallback(destText);
             if (!startC || !destC) { $('routeCalcStatus').textContent = 'Could not locate one or both addresses'; return; }
             selectedCoords = { start: startC, dest: destC };
 
@@ -1325,7 +1325,7 @@
             setMileageMode('direct');
             $('tripMiles').value = rounded.toFixed(1);
             updateTripPreview();
-           const finalizeDest = async (lat, lon) => {
+            const finalizeDest = async (lat, lon) => {
                 selectedCoords.dest = { lat, lon };
                 const endPt = [Number(lat.toFixed(5)), Number(lon.toFixed(5))];
                 const lastPt = gpsRoutePoints[gpsRoutePoints.length - 1];
@@ -1346,7 +1346,8 @@
             );
             safeIcons();
         }
-let routeMapInstance = null;
+
+        let routeMapInstance = null;
 
         function buildGeocodeCandidates(raw) {
             const cleaned = String(raw || '').trim();
@@ -1442,13 +1443,55 @@ let routeMapInstance = null;
 
         async function searchPlaceCandidates(queryText) {
             const q = String(queryText || '').trim();
-            if (q.length < 3) return [];
+            if (q.length < 2) return [];
 
             const bias = getCurrentBiasCoords() || await refreshBiasFromGeolocation();
             const biasKey = bias ? `${bias.lat.toFixed(2)},${bias.lon.toFixed(2)}` : 'global';
             const cacheKey = `${biasKey}|${q.toLowerCase()}`;
             if (placeLookupCache.has(cacheKey)) return placeLookupCache.get(cacheKey);
-            // ... keep the rest of searchPlaceCandidates() here ...
+
+            const results = [];
+            try {
+                const params = new URLSearchParams({ q, limit: '5' });
+                if (bias) {
+                    params.set('lat', String(bias.lat));
+                    params.set('lon', String(bias.lon));
+                    params.set('zoom', '12');
+                    params.set('location_bias_scale', '0.2');
+                }
+                const res = await fetch(`https://photon.komoot.io/api/?${params.toString()}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    for (const f of (data.features || [])) {
+                        const coords = f.geometry?.coordinates;
+                        if (!Array.isArray(coords) || coords.length < 2) continue;
+                        const fmt = formatPhotonAddress(f, bias);
+                        results.push({
+                            source: 'photon',
+                            lat: coords[1],
+                            lon: coords[0],
+                            label: fmt.label || q,
+                            address: fmt.streetLine || fmt.label || q
+                        });
+                    }
+                }
+            } catch (_) { /* fall through to Nominatim */ }
+
+            if (!results.length) {
+                const hit = await geocodeWithFallback(q);
+                if (hit) {
+                    results.push({
+                        source: 'nominatim',
+                        lat: hit.lat,
+                        lon: hit.lon,
+                        label: hit.display_name || q,
+                        address: hit.display_name || q
+                    });
+                }
+            }
+
+            placeLookupCache.set(cacheKey, results);
+            return results;
         }
 
         function hidePlaceMatches(inputId) {
@@ -1529,49 +1572,6 @@ let routeMapInstance = null;
             }
         });
 
-            const results = [];
-            try {
-                const params = new URLSearchParams({ q, limit: '5' });
-                if (bias) {
-                    params.set('lat', String(bias.lat));
-                    params.set('lon', String(bias.lon));
-                    params.set('zoom', '12');
-                    params.set('location_bias_scale', '0.2');
-                }
-                const res = await fetch(`https://photon.komoot.io/api/?${params.toString()}`);
-                if (res.ok) {
-                    const data = await res.json();
-                    for (const f of (data.features || [])) {
-                        const coords = f.geometry?.coordinates;
-                        if (!Array.isArray(coords) || coords.length < 2) continue;
-                        const fmt = formatPhotonAddress(f, bias);
-                        results.push({
-                            source: 'photon',
-                            lat: coords[1],
-                            lon: coords[0],
-                            label: fmt.label || q,
-                            address: fmt.streetLine || fmt.label || q
-                        });
-                    }
-                }
-            } catch (_) { /* fall through to Nominatim */ }
-
-            if (!results.length) {
-                const hit = await geocodeWithFallback(q);
-                if (hit) {
-                    results.push({
-                        source: 'nominatim',
-                        lat: hit.lat,
-                        lon: hit.lon,
-                        label: hit.display_name || q,
-                        address: hit.display_name || q
-                    });
-                }
-            }
-
-            placeLookupCache.set(cacheKey, results);
-            return results;
-        }
         async function openTripRouteMap(trip) {
             const coords = Array.isArray(trip.routeCoords) ? trip.routeCoords : [];
             const isExactGps = coords.length > 2;
@@ -1621,6 +1621,7 @@ let routeMapInstance = null;
         }
 
         $('closeRouteMapModal').addEventListener('click', () => $('routeMapModal').classList.add('hidden'));
+
         function renderMileageSection() {
             let ytdBiz = 0;
             trips.forEach(t => { if ((t.date || '').slice(0, 4) === activeTaxYear && t.category === 'Business') ytdBiz += Number(t.miles) || 0; });
@@ -1838,11 +1839,6 @@ let routeMapInstance = null;
         $('cancelTripEditBtn').addEventListener('click', resetTripForm);
         $('clearTripFormBtn').addEventListener('click', () => { resetTripForm(); showToast('Trip entry cleared'); });
         $('useCurrentGpsStartBtn').addEventListener('click', useCurrentGpsForStart);
-        $('swapLocationsBtn').addEventListener('click', () => {
-            [$('tripStart').value, $('tripDest').value] = [$('tripDest').value, $('tripStart').value];
-            [selectedCoords.start, selectedCoords.dest] = [selectedCoords.dest, selectedCoords.start];
-            calculateRouteDistance();
-        });
         $('roundTripToggle').addEventListener('change', () => applyRouteMiles());
         $('recalcRouteBtn').addEventListener('click', calculateRouteDistance);
 
