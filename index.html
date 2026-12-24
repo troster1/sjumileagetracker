@@ -195,32 +195,34 @@
                         </div>
 
                         <!-- Live GPS Panel -->
-                        <div id="gpsPanel" class="mb-5">
-                            <div class="bg-[#1f2a60] text-white rounded-2xl p-5 text-center border border-white/10">
-                                <div class="flex items-center justify-center gap-2 mb-3">
-                                    <span id="gpsIndicator" class="relative inline-block w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-                                    <span id="gpsStatusText" class="text-xs font-semibold uppercase tracking-wider text-slate-200">Ready to track</span>
+                        <div id="gpsPanel" class="mb-3.5">
+                            <div class="bg-[#1f2a60] text-white rounded-2xl p-3 sm:p-4 text-center border border-white/10">
+                                <div class="flex items-center justify-center gap-2 mb-1">
+                                    <span id="gpsIndicator" class="relative inline-block w-2 h-2 rounded-full bg-slate-400"></span>
+                                    <span id="gpsStatusText" class="text-[11px] font-semibold uppercase tracking-wider text-slate-200">Ready to track</span>
                                 </div>
-                                <div class="text-4xl font-extrabold tracking-tight tabular-nums text-emerald-300">
-                                    <span id="gpsLiveMiles">0.00</span> <span class="text-base font-medium text-slate-300">mi</span>
+                                <div class="flex items-baseline justify-center gap-2">
+                                    <div class="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-emerald-300 leading-none">
+                                        <span id="gpsLiveMiles">0.00</span> <span class="text-xs sm:text-sm font-medium text-slate-300">mi</span>
+                                    </div>
+                                    <div id="gpsTimer" class="text-[11px] text-slate-300 font-mono">00:00:00</div>
                                 </div>
-                                <div id="gpsTimer" class="text-xs text-slate-300 font-mono mt-1">00:00:00</div>
-                                <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-                                    <button type="button" id="gpsStartBtn" class="bg-[#009c82] hover:bg-[#00856f] text-white font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
-                                        <i data-lucide="play" class="w-4 h-4 fill-current"></i> Start
+                                <div class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+                                    <button type="button" id="gpsStartBtn" class="bg-[#009c82] hover:bg-[#00856f] text-white font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition shadow-sm cursor-pointer">
+                                        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i> Start
                                     </button>
-                                    <button type="button" id="gpsPauseBtn" disabled class="bg-[#f7941d] hover:bg-[#e08212] disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
-                                        <i data-lucide="pause" class="w-4 h-4 fill-current"></i> Pause
+                                    <button type="button" id="gpsPauseBtn" disabled class="bg-[#f7941d] hover:bg-[#e08212] disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition shadow-sm cursor-pointer">
+                                        <i data-lucide="pause" class="w-3.5 h-3.5 fill-current"></i> Pause
                                     </button>
-                                    <button type="button" id="gpsStopBtn" class="hidden bg-[#ed2939] hover:bg-[#d11f2e] text-white font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
-                                        <i data-lucide="square" class="w-4 h-4 fill-current"></i> Stop &amp; Fill
+                                    <button type="button" id="gpsStopBtn" class="hidden bg-[#ed2939] hover:bg-[#d11f2e] text-white font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition shadow-sm cursor-pointer">
+                                        <i data-lucide="square" class="w-3.5 h-3.5 fill-current"></i> Stop &amp; Fill
                                     </button>
-                                    <button type="button" id="gpsClearBtn" class="bg-slate-900/60 hover:bg-slate-900 text-slate-200 font-semibold text-sm px-3.5 py-2.5 rounded-xl border border-white/15 inline-flex items-center gap-1.5 transition cursor-pointer" title="Reset GPS session">
-                                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Clear
+                                    <button type="button" id="gpsClearBtn" class="bg-slate-900/60 hover:bg-slate-900 text-slate-200 font-semibold text-xs px-2.5 py-1.5 rounded-lg border border-white/15 inline-flex items-center gap-1 transition cursor-pointer" title="Reset GPS session">
+                                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Clear
                                     </button>
                                 </div>
-                                <p id="gpsAccuracy" class="text-[11px] text-slate-200 mt-3">Uses device GPS. Keep screen open while driving.</p>
-                                <p id="gpsWakeIndicator" class="hidden text-[11px] text-emerald-300 font-semibold mt-1">Screen kept awake while tracking</p>
+                                <p id="gpsAccuracy" class="text-[10px] text-slate-300 mt-1.5 leading-tight">Uses device GPS. Keep screen open while driving.</p>
+                                <p id="gpsWakeIndicator" class="hidden text-[10px] text-emerald-300 font-semibold mt-0.5 leading-tight">Screen kept awake while tracking</p>
                             </div>
                         </div>
 
