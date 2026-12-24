@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="light dark">
+    <meta name="theme-color" content="#0f172a">
     <title>St. John's United Personal Use Mileage Tracker</title>
-    <!-- Favicon & Mobile Icon (St. John's United Mark) -->
-   <link rel="icon" type="image/png" sizes="512x512" href="./mileage-tracker-icon.png?v=2">
-<link rel="apple-touch-icon" href="./mileage-tracker-icon.png?v=2">    <!-- Tailwind CSS -->
+    <!-- Favicon & Mobile Icon (Inline SVG Emblem) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%23ffffff'/%3E%3Cpath d='M38 30L14 54l24 24' fill='none' stroke='%23009c82' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M60 28l26 26-26 26-20-20' fill='none' stroke='%23ed2939' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M82 30l24 24-24 24' fill='none' stroke='%23f7941d' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M60 44v24M51 53h18' stroke='%231f2a60' stroke-width='7' stroke-linecap='round'/%3E%3Ctext x='60' y='102' font-family='Inter,Arial,sans-serif' font-size='11' font-weight='800' text-anchor='middle' fill='%231f2a60' letter-spacing='0.5'%3EMILEAGE%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%23ffffff'/%3E%3Cpath d='M38 30L14 54l24 24' fill='none' stroke='%23009c82' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M60 28l26 26-26 26-20-20' fill='none' stroke='%23ed2939' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M82 30l24 24-24 24' fill='none' stroke='%23f7941d' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M60 44v24M51 53h18' stroke='%231f2a60' stroke-width='7' stroke-linecap='round'/%3E%3Ctext x='60' y='102' font-family='Inter,Arial,sans-serif' font-size='11' font-weight='800' text-anchor='middle' fill='%231f2a60' letter-spacing='0.5'%3EMILEAGE%3C/text%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Inter Font -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -21,10 +22,12 @@
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             -webkit-tap-highlight-color: transparent;
+            color-scheme: dark;
         }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
 
         @keyframes pulse-ring {
             0% { transform: scale(0.8); opacity: 0.85; }
@@ -43,21 +46,29 @@
             -webkit-appearance: none;
             margin: 0;
         }
+        /* Dark-mode invert for Leaflet OSM tiles */
+        .leaflet-tile-pane {
+            filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+        }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
     <!-- Top Navigation Header -->
-    <header class="bg-[#1f2a60] text-white sticky top-0 z-30 shadow-md">
+    <header class="bg-[#1f2a60] text-white sticky top-0 z-30 shadow-md border-b border-white/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
             <!-- Brand -->
             <div class="flex items-center space-x-2.5 shrink-0">
-    <img src="./mileage-tracker-icon.png" alt="Mileage Tracker logo" class="w-10 h-10 rounded-xl shadow-sm object-cover bg-white">
-    <div>
-        <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">St. John's United</h1>
-        <p class="text-[10px] sm:text-[11px] text-emerald-300 font-semibold leading-none mt-0.5">Personal Use Mileage Tracker</p>
-    </div>
-</div>
+                <div class="w-10 h-10 p-1 bg-white rounded-xl shadow-sm flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Mileage Tracker Logo">
+                        <path d="M38 28L14 52l24 24" fill="none" stroke="#009c82" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M60 26l26 26-26 26-20-20" fill="none" stroke="#ed2939" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M82 28l24 24-24 24" fill="none" stroke="#f7941d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M60 42v24M51 51h18" stroke="#1f2a60" stroke-width="7" stroke-linecap="round"/>
+                        <text x="60" y="98" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="800" text-anchor="middle" fill="#1f2a60" letter-spacing="0.4">MILEAGE TRACKER</text>
+                    </svg>
+                </div>
+                <div>
                     <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">St. John's United</h1>
                     <p class="text-[10px] sm:text-[11px] text-emerald-300 font-semibold leading-none mt-0.5">Personal Use Mileage Tracker</p>
                 </div>
@@ -90,36 +101,36 @@
                         <span class="sm:hidden">Data</span>
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                     </button>
-                    <div id="dataMenu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-slate-700">
-                        <button id="exportMileageCsvBtn" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                    <div id="dataMenu" class="hidden absolute right-0 mt-2 w-56 bg-slate-900 rounded-xl shadow-2xl border border-slate-700 py-1.5 z-50 text-slate-200">
+                        <button id="exportMileageCsvBtn" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#009c82]"></i>
                             Export Mileage CSV
                         </button>
-                        <button id="exportFuelCsvBtn" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
-                            <i data-lucide="fuel" class="w-4 h-4 text-sky-600"></i>
+                        <button id="exportFuelCsvBtn" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer">
+                            <i data-lucide="fuel" class="w-4 h-4 text-sky-400"></i>
                             Export Fuel CSV
                         </button>
-                        <hr class="my-1 border-slate-100">
-                        <button id="backupJsonBtn" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
-                            <i data-lucide="file-json" class="w-4 h-4 text-slate-500"></i>
+                        <hr class="my-1 border-slate-800">
+                        <button id="backupJsonBtn" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer">
+                            <i data-lucide="file-json" class="w-4 h-4 text-slate-400"></i>
                             Backup All (JSON)
                         </button>
-                        <label class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
-                            <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i>
+                        <label class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer">
+                            <i data-lucide="upload" class="w-4 h-4 text-slate-400"></i>
                             Restore JSON
                             <input type="file" id="restoreJsonInput" accept=".json" class="hidden">
                         </label>
-                        <label class="w-full text-left px-4 py-2.5 text-sm hover:bg-emerald-50 text-emerald-700 font-medium flex items-center gap-2.5 cursor-pointer">
+                        <label class="w-full text-left px-4 py-2.5 text-sm hover:bg-emerald-950/60 text-emerald-300 font-medium flex items-center gap-2.5 cursor-pointer">
                             <i data-lucide="file-up" class="w-4 h-4 text-[#009c82]"></i>
                             Import Driversnote CSV
                             <input type="file" id="importDriversnoteInput" accept=".csv,text/csv" class="hidden">
                         </label>
-                        <hr class="my-1 border-slate-100">
-                        <button id="restorePreloadedBtn" class="w-full text-left px-4 py-2.5 text-sm text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 cursor-pointer">
+                        <hr class="my-1 border-slate-800">
+                        <button id="restorePreloadedBtn" class="w-full text-left px-4 py-2.5 text-sm text-emerald-300 hover:bg-emerald-950/60 flex items-center gap-2.5 cursor-pointer">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                             Restore Pre-loaded 12 Trips
                         </button>
-                        <button id="clearAllBtn" class="w-full text-left px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer">
+                        <button id="clearAllBtn" class="w-full text-left px-4 py-2.5 text-sm text-rose-400 hover:bg-rose-950/60 flex items-center gap-2.5 cursor-pointer">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                             Clear All Data
                         </button>
@@ -142,16 +153,16 @@
     </header>
 
     <!-- Active Vehicle & Sync Status Bar -->
-    <div class="bg-white border-b border-slate-200/80">
+    <div class="bg-slate-900 border-b border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2 text-slate-600">
+            <div class="flex items-center gap-2 text-slate-400">
                 <span class="inline-flex items-center justify-center w-2 h-2 rounded-full bg-[#009c82]"></span>
                 <span class="font-medium">Default Vehicle:</span>
-                <span id="activeVehicleBanner" class="font-bold text-slate-900">2026 GMC Sierra 1500 Denali (3.0L Duramax)</span>
+                <span id="activeVehicleBanner" class="font-bold text-slate-100">2026 GMC Sierra 1500 Denali (3.0L Duramax)</span>
             </div>
             <div class="flex items-center gap-2">
-                <span id="cloudSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                    <span id="cloudSyncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                <span id="cloudSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                    <span id="cloudSyncDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
                     <span id="cloudSyncText">Local storage</span>
                 </span>
             </div>
@@ -165,27 +176,27 @@
         <div id="sectionMileage" class="space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <!-- Left Column: Mileage Entry Card -->
-                <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                    <div class="flex border-b border-slate-200 bg-slate-50/70 p-1.5 gap-1.5">
-                        <button type="button" id="tabManual" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-slate-900 shadow-sm border border-slate-200/60 cursor-pointer">
+                <section class="lg:col-span-5 bg-slate-900 rounded-2xl border border-slate-800 shadow-lg overflow-hidden">
+                    <div class="flex border-b border-slate-800 bg-slate-950/60 p-1.5 gap-1.5">
+                        <button type="button" id="tabManual" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white cursor-pointer">
                             <i data-lucide="edit-3" class="w-4 h-4 text-[#009c82]"></i>
                             Manual / Odometer
                         </button>
-                        <button type="button" id="tabGps" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900 cursor-pointer">
+                        <button type="button" id="tabGps" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-slate-800 text-white shadow-sm border border-slate-700 cursor-pointer">
                             <i data-lucide="navigation" class="w-4 h-4"></i>
                             Live GPS Tracker
                         </button>
                     </div>
 
                     <div class="p-5">
-                        <div id="tripEditBanner" class="hidden mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-medium">
+                        <div id="tripEditBanner" class="hidden mb-4 bg-amber-950/50 border border-amber-700/60 text-amber-300 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-medium">
                             <span class="flex items-center gap-2"><i data-lucide="pencil" class="w-3.5 h-3.5"></i>Editing existing trip</span>
-                            <button type="button" id="cancelTripEditBtn" class="underline hover:text-amber-950 font-semibold cursor-pointer">Cancel</button>
+                            <button type="button" id="cancelTripEditBtn" class="underline hover:text-amber-100 font-semibold cursor-pointer">Cancel</button>
                         </div>
 
                         <!-- Live GPS Panel -->
-                        <div id="gpsPanel" class="hidden mb-5">
-                            <div class="bg-[#1f2a60] text-white rounded-2xl p-5 text-center">
+                        <div id="gpsPanel" class="mb-5">
+                            <div class="bg-[#1f2a60] text-white rounded-2xl p-5 text-center border border-white/10">
                                 <div class="flex items-center justify-center gap-2 mb-3">
                                     <span id="gpsIndicator" class="relative inline-block w-2.5 h-2.5 rounded-full bg-slate-400"></span>
                                     <span id="gpsStatusText" class="text-xs font-semibold uppercase tracking-wider text-slate-200">Ready to track</span>
@@ -198,11 +209,14 @@
                                     <button type="button" id="gpsStartBtn" class="bg-[#009c82] hover:bg-[#00856f] text-white font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
                                         <i data-lucide="play" class="w-4 h-4 fill-current"></i> Start
                                     </button>
-                                    <button type="button" id="gpsPauseBtn" class="hidden bg-[#f7941d] hover:bg-[#e08212] text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
+                                    <button type="button" id="gpsPauseBtn" disabled class="bg-[#f7941d] hover:bg-[#e08212] disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
                                         <i data-lucide="pause" class="w-4 h-4 fill-current"></i> Pause
                                     </button>
                                     <button type="button" id="gpsStopBtn" class="hidden bg-[#ed2939] hover:bg-[#d11f2e] text-white font-bold text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 transition shadow-sm cursor-pointer">
                                         <i data-lucide="square" class="w-4 h-4 fill-current"></i> Stop &amp; Fill
+                                    </button>
+                                    <button type="button" id="gpsClearBtn" class="bg-slate-900/60 hover:bg-slate-900 text-slate-200 font-semibold text-sm px-3.5 py-2.5 rounded-xl border border-white/15 inline-flex items-center gap-1.5 transition cursor-pointer" title="Reset GPS session">
+                                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Clear
                                     </button>
                                 </div>
                                 <p id="gpsAccuracy" class="text-[11px] text-slate-200 mt-3">Uses device GPS. Keep screen open while driving.</p>
@@ -215,12 +229,12 @@
                             <input type="hidden" id="editingTripId" value="">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                 <div>
-                                    <label for="tripDate" class="block text-xs font-semibold text-slate-700 mb-1">Trip Date</label>
-                                    <input type="date" id="tripDate" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                    <label for="tripDate" class="block text-xs font-semibold text-slate-300 mb-1">Trip Date</label>
+                                    <input type="date" id="tripDate" required class="w-full rounded-xl border border-slate-700 px-3.5 py-2.5 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                 </div>
                                 <div>
-                                    <label for="tripCategory" class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
-                                    <select id="tripCategory" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                    <label for="tripCategory" class="block text-xs font-semibold text-slate-300 mb-1">Category</label>
+                                    <select id="tripCategory" class="w-full rounded-xl border border-slate-700 px-3.5 py-2.5 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         <option value="Business">Business</option>
                                         <option value="Personal">Personal</option>
                                         <option value="Medical">Medical</option>
@@ -233,90 +247,86 @@
                             <div class="space-y-3">
                                 <div class="relative">
                                     <div class="flex items-center justify-between mb-1">
-                                        <label for="tripStart" class="block text-xs font-semibold text-slate-700">Start Location</label>
-                                        <button type="button" id="useCurrentGpsStartBtn" class="text-[11px] font-semibold text-[#009c82] hover:text-[#007a66] inline-flex items-center gap-1 cursor-pointer">
+                                        <label for="tripStart" class="block text-xs font-semibold text-slate-300">Start Location</label>
+                                        <button type="button" id="useCurrentGpsStartBtn" class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 cursor-pointer">
                                             <i data-lucide="locate-fixed" class="w-3 h-3"></i>
                                             Current GPS
                                         </button>
                                     </div>
                                     <div class="flex items-center gap-1.5">
-                                        <input type="text" id="tripStart" autocomplete="off" placeholder="Start typing address or pick saved..." required class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                        <input type="text" id="tripStart" autocomplete="off" placeholder="Start typing address or pick saved..." required class="flex-1 min-w-0 rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         <button type="button" data-lookup-target="tripStart" data-coord-key="start"
-                                            class="px-2.5 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer shrink-0">
+                                            class="px-2.5 py-2.5 text-xs font-semibold rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer shrink-0">
                                             Lookup
                                         </button>
                                     </div>
-                                    <div id="tripStartMatches" class="hidden mt-1.5 rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100 text-xs z-20"></div>
-                                    <div id="tripStartSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-slate-200 max-h-56 overflow-y-auto z-40 divide-y divide-slate-100"></div>
+                                    <div id="tripStartMatches" class="hidden mt-1.5 rounded-xl border border-slate-700 bg-slate-800 shadow-lg divide-y divide-slate-700/70 text-xs z-20"></div>
+                                    <div id="tripStartSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-slate-800 rounded-xl shadow-2xl border border-slate-700 max-h-56 overflow-y-auto z-40 divide-y divide-slate-700/70"></div>
                                 </div>
 
                                 <div class="relative">
                                     <div class="flex items-center justify-between mb-1">
-                                        <label for="tripDest" class="block text-xs font-semibold text-slate-700">Destination</label>
+                                        <label for="tripDest" class="block text-xs font-semibold text-slate-300">Destination</label>
                                     </div>
                                     <div class="flex items-center gap-1.5">
-                                        <input type="text" id="tripDest" autocomplete="off" placeholder="Start typing address, business, or pick saved..." required class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                        <input type="text" id="tripDest" autocomplete="off" placeholder="Start typing address, business, or pick saved..." required class="flex-1 min-w-0 rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         <button type="button" data-lookup-target="tripDest" data-coord-key="dest"
-                                            class="px-2.5 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer shrink-0">
+                                            class="px-2.5 py-2.5 text-xs font-semibold rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer shrink-0">
                                             Lookup
                                         </button>
                                     </div>
-                                    <div id="tripDestMatches" class="hidden mt-1.5 rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100 text-xs z-20"></div>
-                                    <div id="tripDestSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-slate-200 max-h-56 overflow-y-auto z-40 divide-y divide-slate-100"></div>
+                                    <div id="tripDestMatches" class="hidden mt-1.5 rounded-xl border border-slate-700 bg-slate-800 shadow-lg divide-y divide-slate-700/70 text-xs z-20"></div>
+                                    <div id="tripDestSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-slate-800 rounded-xl shadow-2xl border border-slate-700 max-h-56 overflow-y-auto z-40 divide-y divide-slate-700/70"></div>
                                 </div>
                             </div>
 
                             <!-- Route Status & Round-Trip Toggle -->
-                            <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/60 border border-emerald-200/70 rounded-xl px-3 py-2 text-[11px]">
-                                <div class="flex items-center gap-1.5 text-emerald-900 font-medium">
+                            <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-950/40 border border-emerald-800/60 rounded-xl px-3 py-2 text-[11px]">
+                                <div class="flex items-center gap-1.5 text-emerald-300 font-medium">
                                     <i data-lucide="route" class="w-3.5 h-3.5 text-[#009c82] shrink-0"></i>
                                     <span id="routeCalcStatus">Pick addresses to auto-calculate miles</span>
                                 </div>
                                 <div class="flex items-center gap-2.5">
-                                    <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
-                                        <input type="checkbox" id="roundTripToggle" class="rounded border-slate-300 text-[#009c82] focus:ring-[#009c82]">
-                                        Round Trip (×2)
-                                    </label>
-                                    <button type="button" id="recalcRouteBtn" class="font-bold text-[#009c82] hover:underline cursor-pointer">Recalc</button>
+                                    <button type="button" id="recalcRouteBtn" class="font-bold text-emerald-400 hover:underline cursor-pointer">Recalc</button>
                                 </div>
                             </div>
 
                             <div>
-                                <label for="tripPurpose" class="block text-xs font-semibold text-slate-700 mb-1">Business Purpose <span class="text-slate-400 font-normal">(IRS required)</span></label>
-                                <input type="text" id="tripPurpose" placeholder="e.g., Client walkthrough, supply run" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <label for="tripPurpose" class="block text-xs font-semibold text-slate-300 mb-1">Business Purpose <span class="text-slate-500 font-normal">(IRS required)</span></label>
+                                <input type="text" id="tripPurpose" placeholder="e.g., Client walkthrough, supply run" required class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
 
                             <div>
-                                <label for="tripVehicle" class="block text-xs font-semibold text-slate-700 mb-1">Vehicle</label>
-                                <select id="tripVehicle" class="vehicle-select w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
+                                <label for="tripVehicle" class="block text-xs font-semibold text-slate-300 mb-1">Vehicle</label>
+                                <select id="tripVehicle" class="vehicle-select w-full rounded-xl border border-slate-700 px-3.5 py-2.5 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
                             </div>
 
-                            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-3">
+                            <div class="bg-slate-950/60 rounded-xl p-3.5 border border-slate-800 space-y-3">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-slate-700">Distance Entry</span>
-                                    <div class="inline-flex bg-slate-200/80 p-0.5 rounded-lg text-xs font-medium">
-                                        <button type="button" id="modeDirectBtn" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer">Direct Miles</button>
-                                        <button type="button" id="modeOdoBtn" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Odometer</button>
+                                    <span class="text-xs font-semibold text-slate-300">Distance Entry</span>
+                                    <div class="inline-flex bg-slate-800 p-0.5 rounded-lg text-xs font-medium border border-slate-700">
+                                        <button type="button" id="modeDirectBtn" class="px-2.5 py-1 rounded-md bg-slate-700 text-white shadow-sm cursor-pointer">Direct Miles</button>
+                                        <button type="button" id="modeOdoBtn" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white cursor-pointer">Odometer</button>
                                     </div>
                                 </div>
                                 <div id="directMilesWrap" class="relative">
-                                    <input type="number" step="0.1" min="0.1" id="tripMiles" placeholder="0.0" class="w-full rounded-xl border border-slate-300 pl-3.5 pr-12 py-2.5 text-base font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                    <input type="number" step="0.1" min="0.1" id="tripMiles" placeholder="0.0" class="w-full rounded-xl border border-slate-700 pl-3.5 pr-12 py-2.5 text-base font-bold text-slate-100 bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                     <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">miles</span>
                                 </div>
                                 <div id="odometerWrap" class="hidden space-y-2.5">
                                     <div class="grid grid-cols-2 gap-3">
                                         <div>
-                                            <label for="odoStart" class="block text-[11px] font-medium text-slate-500 mb-1">Start Odo</label>
-                                            <input type="number" step="0.1" min="0" id="odoStart" placeholder="4120.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                            <label for="odoStart" class="block text-[11px] font-medium text-slate-400 mb-1">Start Odo</label>
+                                            <input type="number" step="0.1" min="0" id="odoStart" placeholder="4120.5" class="w-full rounded-xl border border-slate-700 px-3 py-2 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         </div>
                                         <div>
-                                            <label for="odoEnd" class="block text-[11px] font-medium text-slate-500 mb-1">End Odo</label>
-                                            <input type="number" step="0.1" min="0" id="odoEnd" placeholder="4148.2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                            <label for="odoEnd" class="block text-[11px] font-medium text-slate-400 mb-1">End Odo</label>
+                                            <input type="number" step="0.1" min="0" id="odoEnd" placeholder="4148.2" class="w-full rounded-xl border border-slate-700 px-3 py-2 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         </div>
                                     </div>
                                     <div class="flex items-center justify-between text-xs px-1">
-                                        <span class="text-slate-500">Calculated Distance:</span>
-                                        <span id="odoCalcPreview" class="font-bold text-slate-900">0.0 mi</span>
+                                        <span class="text-slate-400">Calculated Distance:</span>
+                                        <span id="odoCalcPreview" class="font-bold text-emerald-300">0.0 mi</span>
                                     </div>
                                 </div>
                             </div>
@@ -326,7 +336,7 @@
                                     <i data-lucide="plus-circle" class="w-4 h-4"></i>
                                     <span id="saveTripBtnText">Log Trip</span>
                                 </button>
-                                <button type="button" id="clearTripFormBtn" class="bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-semibold py-3 px-4 rounded-xl border border-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer" title="Clear form entry">
+                                <button type="button" id="clearTripFormBtn" class="bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 font-semibold py-3 px-4 rounded-xl border border-slate-700 transition flex items-center justify-center gap-1.5 cursor-pointer" title="Clear form entry">
                                     <i data-lucide="eraser" class="w-4 h-4"></i>
                                     Clear
                                 </button>
@@ -338,26 +348,26 @@
                 <!-- Right Column: % of Business Use Monitor + Trip Log -->
                 <div class="lg:col-span-7 space-y-6">
                     <!-- % of Business Use Monitor -->
-                    <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+                    <section class="bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-lg space-y-4">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
-                                <div class="p-2 bg-emerald-50 text-[#009c82] rounded-xl">
+                                <div class="p-2 bg-emerald-950/60 text-emerald-400 rounded-xl border border-emerald-800/50">
                                     <i data-lucide="pie-chart" class="w-5 h-5"></i>
                                 </div>
                                 <div>
-                                    <h2 class="text-sm sm:text-base font-bold text-slate-900">% of Business Use Monitor</h2>
-                                    <p id="bizMonitorSubtitle" class="text-[11px] text-slate-500">Tax Year 2026 • Acquired Nov 27, 2026 • All non-business miles counted as Personal</p>
+                                    <h2 class="text-sm sm:text-base font-bold text-white">% of Business Use Monitor</h2>
+                                    <p id="bizMonitorSubtitle" class="text-[11px] text-slate-400">Tax Year 2026 • Acquired Nov 27, 2026 • All non-business miles counted as Personal</p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2 w-fit">
-                                <select id="taxYearSelect" class="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009c82] cursor-pointer">
+                                <select id="taxYearSelect" class="rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82] cursor-pointer">
                                     <option value="2026">2026 Tax Year</option>
                                     <option value="2027">2027 Tax Year</option>
                                     <option value="2028">2028 Tax Year</option>
                                     <option value="2029">2029 Tax Year</option>
                                     <option value="2030">2030 Tax Year</option>
                                 </select>
-                                <span id="bizUseStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 w-fit">
+                                <span id="bizUseStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-950/60 text-emerald-300 border border-emerald-800/60 w-fit">
                                     Enter current odometer
                                 </span>
                             </div>
@@ -365,22 +375,22 @@
 
                         <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                             <div>
-                                <label for="bizStartOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Start Odo</label>
-                                <input type="number" step="0.1" min="0" id="bizStartOdo" value="9" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <label for="bizStartOdo" class="block text-[11px] font-semibold text-slate-400 mb-1">Start Odo</label>
+                                <input type="number" step="0.1" min="0" id="bizStartOdo" value="9" class="w-full rounded-xl border border-slate-700 px-3 py-2 text-xs font-bold text-slate-100 bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div>
-                                <label for="bizCurrentOdo" class="block text-[11px] font-semibold text-slate-600 mb-1">Current Odo</label>
-                                <input type="number" step="0.1" min="0" id="bizCurrentOdo" placeholder="Enter odometer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <label for="bizCurrentOdo" class="block text-[11px] font-semibold text-slate-400 mb-1">Current Odo</label>
+                                <input type="number" step="0.1" min="0" id="bizCurrentOdo" placeholder="Enter odometer" class="w-full rounded-xl border border-slate-700 px-3 py-2 text-xs font-bold text-slate-100 bg-slate-800 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
-                            <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80">
-                                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Total Driven</div>
-                                <div id="bizTotalDriven" class="text-sm font-extrabold text-slate-900">0.0 mi</div>
+                            <div class="bg-slate-950/60 rounded-xl px-3 py-2 border border-slate-800">
+                                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total Driven</div>
+                                <div id="bizTotalDriven" class="text-sm font-extrabold text-white">0.0 mi</div>
                             </div>
-                            <div class="bg-emerald-50/70 rounded-xl px-3 py-2 border border-emerald-200/80">
-                                <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Business / Personal</div>
-                                <div class="text-xs font-bold text-slate-800"><span id="bizMilesReadout" class="text-emerald-700">0.0 mi</span> / <span id="bizPersonalReadout" class="text-slate-600">0.0 mi</span></div>
+                            <div class="bg-emerald-950/40 rounded-xl px-3 py-2 border border-emerald-800/60">
+                                <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Business / Personal</div>
+                                <div class="text-xs font-bold text-slate-200"><span id="bizMilesReadout" class="text-emerald-300">0.0 mi</span> / <span id="bizPersonalReadout" class="text-slate-400">0.0 mi</span></div>
                             </div>
-                            <div class="col-span-2 lg:col-span-1 bg-[#1f2a60] text-white rounded-xl px-3 py-2">
+                            <div class="col-span-2 lg:col-span-1 bg-[#1f2a60] text-white rounded-xl px-3 py-2 border border-white/10">
                                 <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Business Use %</div>
                                 <div id="bizUsePct" class="text-lg font-extrabold text-emerald-300 leading-tight">—</div>
                             </div>
@@ -388,31 +398,31 @@
 
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between text-[11px] font-semibold">
-                                <span class="text-emerald-700">Business: <span id="bizPctLabel">0%</span></span>
-                                <span class="text-slate-500">Personal: <span id="personalPctLabel">0%</span></span>
+                                <span class="text-emerald-400">Business: <span id="bizPctLabel">0%</span></span>
+                                <span class="text-slate-400">Personal: <span id="personalPctLabel">0%</span></span>
                             </div>
-                            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
+                            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden flex">
                                 <div id="bizUseBar" class="h-full bg-[#009c82] transition-all duration-300" style="width: 0%"></div>
-                                <div id="personalUseBar" class="h-full bg-slate-400 transition-all duration-300" style="width: 0%"></div>
+                                <div id="personalUseBar" class="h-full bg-slate-600 transition-all duration-300" style="width: 0%"></div>
                             </div>
                         </div>
 
-                        <div class="pt-4 border-t border-slate-200/80 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                        <div class="pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                             <div class="md:col-span-6 grid grid-cols-2 gap-3">
                                 <div>
-                                    <label for="fringeAlv" class="block text-[11px] font-semibold text-slate-600 mb-1">Annual Lease Value ($)</label>
-                                    <input type="number" step="0.01" min="0" id="fringeAlv" value="17042.25" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                    <label for="fringeAlv" class="block text-[11px] font-semibold text-slate-400 mb-1">Annual Lease Value ($)</label>
+                                    <input type="number" step="0.01" min="0" id="fringeAlv" value="17042.25" class="w-full rounded-xl border border-slate-700 px-3 py-2 text-xs font-bold text-slate-100 bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                     <p class="text-[10px] text-slate-500 mt-1 leading-tight">ALV IRS Formula for vehicles &gt;$59,999 FMV: (FMV × 0.25) + $500<br>Final Acquisition FMV Price ($66,169 × 0.25) + $500 = $17,042.25</p>
                                 </div>
                                 <div>
-                                    <label for="fringePeriod" class="block text-[11px] font-semibold text-slate-600 mb-1">Period</label>
-                                    <select id="fringePeriod" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                    <label for="fringePeriod" class="block text-[11px] font-semibold text-slate-400 mb-1">Period</label>
+                                    <select id="fringePeriod" class="w-full rounded-xl border border-slate-700 px-2.5 py-2 text-xs font-semibold text-slate-100 bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         <option value="prorated">2026 Prorated (34d)</option>
                                         <option value="annual">Full Year (365d)</option>
                                     </select>
                                 </div>
                             </div>
-                            <div class="md:col-span-6 bg-[#1f2a60] text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                            <div class="md:col-span-6 bg-[#1f2a60] text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 border border-white/10">
                                 <div>
                                     <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Est. Taxable Fringe Benefit</div>
                                     <div id="fringeTotalEstimate" class="text-xl sm:text-2xl font-extrabold text-emerald-300 tracking-tight">—</div>
@@ -425,16 +435,16 @@
                     </section>
 
                     <!-- Mileage Log Table -->
-                    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
-                        <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3">
+                    <section class="bg-slate-900 rounded-2xl border border-slate-800 shadow-lg overflow-hidden flex flex-col">
+                        <div class="p-4 sm:p-5 border-b border-slate-800 space-y-3">
                             <div class="flex items-center justify-between gap-2">
-                                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <h2 class="text-base font-bold text-white flex items-center gap-2">
                                     <i data-lucide="clipboard-list" class="w-4 h-4 text-[#009c82]"></i>
                                     Trip Log
-                                    <span id="tripCountBadge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+                                    <span id="tripCountBadge" class="text-xs font-semibold bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full border border-slate-700">0</span>
                                 </h2>
                                 <div class="flex items-center gap-2">
-                                    <label class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                                    <label class="inline-flex items-center gap-1.5 bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-800/60 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
                                         <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
                                         Import Driversnote CSV
                                         <input type="file" id="importDriversnoteInlineInput" accept=".csv,text/csv" class="hidden">
@@ -444,11 +454,11 @@
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                                 <div class="sm:col-span-6 relative">
-                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                                    <input type="text" id="tripSearchInput" placeholder="Search route, purpose, vehicle..." class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="tripSearchInput" placeholder="Search route, purpose, vehicle..." class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                 </div>
                                 <div class="sm:col-span-3">
-                                    <select id="tripFilterCategory" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                    <select id="tripFilterCategory" class="w-full rounded-xl border border-slate-700 px-3 py-2 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                         <option value="ALL">All Categories</option>
                                         <option value="Business">Business</option>
                                         <option value="Medical">Medical</option>
@@ -457,7 +467,7 @@
                                     </select>
                                 </div>
                                 <div class="sm:col-span-3">
-                                    <select id="tripFilterMonth" class="month-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
+                                    <select id="tripFilterMonth" class="month-select w-full rounded-xl border border-slate-700 px-3 py-2 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
                                 </div>
                             </div>
                         </div>
@@ -465,7 +475,7 @@
                         <div class="overflow-x-auto flex-1">
                             <table class="w-full text-left border-collapse min-w-[540px]">
                                 <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <tr class="bg-slate-950/60 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                                         <th class="py-3 px-4">Date</th>
                                         <th class="py-3 px-4">Route &amp; Purpose</th>
                                         <th class="py-3 px-4">Category</th>
@@ -473,21 +483,21 @@
                                         <th class="py-3 px-4 text-center">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody id="tripTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                                <tbody id="tripTableBody" class="divide-y divide-slate-800 text-sm"></tbody>
                             </table>
                             <div id="tripEmptyState" class="hidden py-12 px-6 text-center">
-                                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mb-3">
+                                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-800 text-slate-500 mb-3">
                                     <i data-lucide="route" class="w-6 h-6"></i>
                                 </div>
-                                <h3 class="text-sm font-semibold text-slate-800">No trips logged yet</h3>
+                                <h3 class="text-sm font-semibold text-slate-200">No trips logged yet</h3>
                                 <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">Add a trip on the left or import your Driversnote CSV to get started.</p>
                             </div>
                         </div>
 
-                        <div class="bg-slate-50 border-t border-slate-200 px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-                            <span class="font-semibold text-slate-600">Filtered Total:</span>
+                        <div class="bg-slate-950/60 border-t border-slate-800 px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                            <span class="font-semibold text-slate-400">Filtered Total:</span>
                             <div class="flex items-center gap-4">
-                                <span class="text-slate-700">Miles: <strong id="tripFooterMiles" class="text-slate-900">0.0</strong></span>
+                                <span class="text-slate-300">Miles: <strong id="tripFooterMiles" class="text-white">0.0</strong></span>
                             </div>
                         </div>
                     </section>
@@ -496,36 +506,36 @@
 
             <!-- Summary Cards -->
             <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-lg flex flex-col justify-between">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Business Miles</span>
-                        <div class="p-1.5 bg-slate-100 text-slate-600 rounded-lg"><i data-lucide="gauge" class="w-4 h-4"></i></div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Business Miles</span>
+                        <div class="p-1.5 bg-slate-800 text-slate-300 rounded-lg"><i data-lucide="gauge" class="w-4 h-4"></i></div>
                     </div>
                     <div>
-                        <div id="statBusinessMiles" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">0.0</div>
+                        <div id="statBusinessMiles" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">0.0</div>
                         <p class="text-xs text-slate-500 mt-1">Year-to-date (2026)</p>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200/80 shadow-sm flex flex-col justify-between ring-1 ring-emerald-500/10">
+                <div class="bg-slate-900 rounded-2xl p-4 sm:p-5 border border-emerald-800/60 shadow-lg flex flex-col justify-between ring-1 ring-emerald-500/10">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Personal Miles</span>
-                        <div class="p-1.5 bg-emerald-50 text-[#009c82] rounded-lg"><i data-lucide="car" class="w-4 h-4"></i></div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Personal Miles</span>
+                        <div class="p-1.5 bg-emerald-950/60 text-emerald-400 rounded-lg"><i data-lucide="car" class="w-4 h-4"></i></div>
                     </div>
                     <div>
-                        <div id="statTotalDeduction" class="text-2xl sm:text-3xl font-extrabold text-[#009c82] tracking-tight">0.0</div>
+                        <div id="statTotalDeduction" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight">0.0</div>
                         <p class="text-xs text-slate-500 mt-1">All non-business miles</p>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-lg flex flex-col justify-between">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Logged Trips</span>
-                        <div class="p-1.5 bg-slate-100 text-slate-600 rounded-lg"><i data-lucide="list-checks" class="w-4 h-4"></i></div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Logged Trips</span>
+                        <div class="p-1.5 bg-slate-800 text-slate-300 rounded-lg"><i data-lucide="list-checks" class="w-4 h-4"></i></div>
                     </div>
                     <div>
-                        <div id="statTotalTrips" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">0</div>
-                        <p class="text-xs text-[#009c82] font-medium mt-1">Unlimited free entries</p>
+                        <div id="statTotalTrips" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">0</div>
+                        <p class="text-xs text-emerald-400 font-medium mt-1">Unlimited free entries</p>
                     </div>
                 </div>
             </section>
@@ -534,25 +544,25 @@
         <!-- TAB 2: FUEL & MPG TRACKER -->
         <div id="sectionFuel" class="hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-                    <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <section class="lg:col-span-5 bg-slate-900 rounded-2xl border border-slate-800 shadow-lg p-5">
+                    <h2 class="text-base font-bold text-white mb-4 flex items-center gap-2">
                         <i data-lucide="fuel" class="w-4 h-4 text-[#009c82]"></i>
                         Log Fill-Up
                     </h2>
-                    <div id="fuelEditBanner" class="hidden mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-medium">
+                    <div id="fuelEditBanner" class="hidden mb-4 bg-amber-950/50 border border-amber-700/60 text-amber-300 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-medium">
                         <span class="flex items-center gap-2"><i data-lucide="pencil" class="w-3.5 h-3.5"></i>Editing fill-up</span>
-                        <button type="button" id="cancelFuelEditBtn" class="underline hover:text-amber-950 font-semibold cursor-pointer">Cancel</button>
+                        <button type="button" id="cancelFuelEditBtn" class="underline hover:text-amber-100 font-semibold cursor-pointer">Cancel</button>
                     </div>
                     <form id="fuelForm" class="space-y-4">
                         <input type="hidden" id="editingFuelId" value="">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                                <label for="fuelDate" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
-                                <input type="date" id="fuelDate" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <label for="fuelDate" class="block text-xs font-semibold text-slate-300 mb-1">Date</label>
+                                <input type="date" id="fuelDate" required class="w-full rounded-xl border border-slate-700 px-3.5 py-2.5 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div>
-                                <label for="fuelType" class="block text-xs font-semibold text-slate-700 mb-1">Fuel Type</label>
-                                <select id="fuelType" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <label for="fuelType" class="block text-xs font-semibold text-slate-300 mb-1">Fuel Type</label>
+                                <select id="fuelType" class="w-full rounded-xl border border-slate-700 px-3.5 py-2.5 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                                     <option value="Diesel">Diesel</option>
                                     <option value="Gasoline">Gasoline</option>
                                     <option value="DEF">DEF (Excluded from MPG)</option>
@@ -560,60 +570,66 @@
                             </div>
                         </div>
                         <div>
-                            <label for="fuelVehicle" class="block text-xs font-semibold text-slate-700 mb-1">Vehicle</label>
-                            <select id="fuelVehicle" class="vehicle-select w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
+                            <label for="fuelVehicle" class="block text-xs font-semibold text-slate-300 mb-1">Vehicle</label>
+                            <select id="fuelVehicle" class="vehicle-select w-full rounded-xl border border-slate-700 px-3.5 py-2.5 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                                <label for="fuelOdo" class="block text-xs font-semibold text-slate-700 mb-1">Odometer</label>
-                                <input type="number" step="0.1" min="0" id="fuelOdo" required placeholder="e.g., 12450" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <label for="fuelOdo" class="block text-xs font-semibold text-slate-300 mb-1">Odometer</label>
+                                <input type="number" step="0.1" min="0" id="fuelOdo" required placeholder="e.g., 12450" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div>
-                                <label for="fuelGallons" class="block text-xs font-semibold text-slate-700 mb-1">Gallons</label>
-                                <input type="number" step="0.001" min="0.001" id="fuelGallons" required placeholder="e.g., 21.405" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <label for="fuelGallons" class="block text-xs font-semibold text-slate-300 mb-1">Gallons</label>
+                                <input type="number" step="0.001" min="0.001" id="fuelGallons" required placeholder="e.g., 21.405" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                                <label for="fuelPricePerGal" class="block text-xs font-semibold text-slate-700 mb-1">Price / Gal ($)</label>
-                                <input type="number" step="0.001" min="0" id="fuelPricePerGal" placeholder="3.799" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <label for="fuelPricePerGal" class="block text-xs font-semibold text-slate-300 mb-1">Price / Gal ($)</label>
+                                <input type="number" step="0.001" min="0" id="fuelPricePerGal" placeholder="3.799" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div>
-                                <label for="fuelTotalCost" class="block text-xs font-semibold text-slate-700 mb-1">Total Cost ($)</label>
-                                <input type="number" step="0.01" min="0" id="fuelTotalCost" placeholder="81.30" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <label for="fuelTotalCost" class="block text-xs font-semibold text-slate-300 mb-1">Total Cost ($)</label>
+                                <input type="number" step="0.01" min="0" id="fuelTotalCost" placeholder="81.30" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                         </div>
                         <div>
-                            <label for="fuelStation" class="block text-xs font-semibold text-slate-700 mb-1">Station <span class="text-slate-400 font-normal">(optional)</span></label>
-                            <input type="text" id="fuelStation" placeholder="e.g., Town Pump #8" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                            <label for="fuelStation" class="block text-xs font-semibold text-slate-300 mb-1">Station <span class="text-slate-500 font-normal">(optional)</span></label>
+                            <input type="text" id="fuelStation" placeholder="e.g., Town Pump #8" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                         </div>
-                        <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                            <input type="checkbox" id="fuelFullTank" checked class="rounded border-slate-300 text-[#009c82] focus:ring-[#009c82]">
+                        <label class="flex items-center gap-2 text-xs font-medium text-slate-300 cursor-pointer">
+                            <input type="checkbox" id="fuelFullTank" checked class="rounded border-slate-600 bg-slate-800 text-[#009c82] focus:ring-[#009c82]">
                             Filled tank completely (used for MPG calculation)
                         </label>
-                        <button type="submit" class="w-full bg-[#009c82] hover:bg-[#00856f] active:bg-[#006e5c] text-white font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
-                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                            <span id="saveFuelBtnText">Log Fill-Up</span>
-                        </button>
+                        <div class="flex gap-2.5">
+                            <button type="submit" class="flex-1 bg-[#009c82] hover:bg-[#00856f] active:bg-[#006e5c] text-white font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <span id="saveFuelBtnText">Log Fill-Up</span>
+                            </button>
+                            <button type="button" id="clearFuelFormBtn" class="bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 font-semibold py-3 px-4 rounded-xl border border-slate-700 transition flex items-center justify-center gap-1.5 cursor-pointer" title="Clear fill-up entry">
+                                <i data-lucide="eraser" class="w-4 h-4"></i>
+                                Clear
+                            </button>
+                        </div>
                     </form>
                 </section>
 
-                <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
-                    <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3">
+                <section class="lg:col-span-7 bg-slate-900 rounded-2xl border border-slate-800 shadow-lg overflow-hidden flex flex-col">
+                    <div class="p-4 sm:p-5 border-b border-slate-800 space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                                <i data-lucide="droplets" class="w-4 h-4 text-sky-600"></i>
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <i data-lucide="droplets" class="w-4 h-4 text-sky-400"></i>
                                 Fuel History
-                                <span id="fuelCountBadge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+                                <span id="fuelCountBadge" class="text-xs font-semibold bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full border border-slate-700">0</span>
                             </h2>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                             <div class="sm:col-span-8 relative">
-                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                                <input type="text" id="fuelSearchInput" placeholder="Search station, fuel type, vehicle..." class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="fuelSearchInput" placeholder="Search station, fuel type, vehicle..." class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
                             <div class="sm:col-span-4">
-                                <select id="fuelFilterMonth" class="month-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
+                                <select id="fuelFilterMonth" class="month-select w-full rounded-xl border border-slate-700 px-3 py-2 text-sm bg-slate-800 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#009c82]"></select>
                             </div>
                         </div>
                     </div>
@@ -621,7 +637,7 @@
                     <div class="overflow-x-auto flex-1">
                         <table class="w-full text-left border-collapse min-w-[660px]">
                             <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <tr class="bg-slate-950/60 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                                     <th class="py-3 px-4">Date &amp; Odo</th>
                                     <th class="py-3 px-4">Fuel &amp; Station</th>
                                     <th class="py-3 px-4 text-right">Gal</th>
@@ -631,129 +647,133 @@
                                     <th class="py-3 px-4 text-center">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody id="fuelTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                            <tbody id="fuelTableBody" class="divide-y divide-slate-800 text-sm"></tbody>
                         </table>
                         <div id="fuelEmptyState" class="hidden py-12 px-6 text-center">
-                            <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mb-3">
+                            <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-800 text-slate-500 mb-3">
                                 <i data-lucide="fuel" class="w-6 h-6"></i>
                             </div>
-                            <h3 class="text-sm font-semibold text-slate-800">No fill-ups logged yet</h3>
+                            <h3 class="text-sm font-semibold text-slate-200">No fill-ups logged yet</h3>
                             <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">Add a fill-up above to start tracking your MPG and fuel costs.</p>
                         </div>
                     </div>
 
-                    <div class="bg-slate-50 border-t border-slate-200 px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-                        <span class="font-semibold text-slate-600">Filtered Totals:</span>
+                    <div class="bg-slate-950/60 border-t border-slate-800 px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                        <span class="font-semibold text-slate-400">Filtered Totals:</span>
                         <div class="flex items-center gap-4">
-                            <span class="text-slate-700">Gallons: <strong id="fuelFooterGallons" class="text-slate-900">0.000</strong></span>
-                            <span class="text-slate-700">Spend: <strong id="fuelFooterSpend" class="text-[#009c82]">$0.00</strong></span>
+                            <span class="text-slate-300">Gallons: <strong id="fuelFooterGallons" class="text-white">0.000</strong></span>
+                            <span class="text-slate-300">Spend: <strong id="fuelFooterSpend" class="text-emerald-400">$0.00</strong></span>
                         </div>
                     </div>
                 </section>
             </div>
 
             <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-                <div class="bg-white rounded-2xl p-4 border border-emerald-200/80 shadow-sm flex flex-col justify-between ring-1 ring-emerald-500/10">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Avg MPG</span>
-                    <div id="statAvgMpg" class="text-2xl sm:text-3xl font-extrabold text-[#009c82] tracking-tight mt-1">—</div>
+                <div class="bg-slate-900 rounded-2xl p-4 border border-emerald-800/60 shadow-lg flex flex-col justify-between ring-1 ring-emerald-500/10">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Avg MPG</span>
+                    <div id="statAvgMpg" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight mt-1">—</div>
                 </div>
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Spend</span>
-                    <div id="statFuelSpend" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">$0.00</div>
+                <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-lg flex flex-col justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Spend</span>
+                    <div id="statFuelSpend" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">$0.00</div>
                 </div>
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Gallons</span>
-                    <div id="statFuelGallons" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">0.000</div>
+                <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-lg flex flex-col justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Gallons</span>
+                    <div id="statFuelGallons" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">0.000</div>
                 </div>
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Avg $/Gal</span>
-                    <div id="statAvgPrice" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">$0.00</div>
+                <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-lg flex flex-col justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Avg $/Gal</span>
+                    <div id="statAvgPrice" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">$0.00</div>
                 </div>
-                <div class="bg-[#1f2a60] text-white rounded-2xl p-4 shadow-sm flex flex-col justify-between col-span-2 lg:col-span-1">
+                <div class="bg-[#1f2a60] text-white rounded-2xl p-4 shadow-lg border border-white/10 flex flex-col justify-between col-span-2 lg:col-span-1">
                     <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Cost / Mile</span>
                     <div id="statCostPerMile" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">—</div>
                 </div>
             </section>
 
-            <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+            <section class="bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-lg">
                 <div class="flex items-center justify-between gap-2 mb-3">
-                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
                         <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#009c82]"></i>
                         Tank-to-Tank MPG Trend
                     </h2>
-                    <span id="mpgChartLegend" class="text-xs text-slate-500"></span>
+                    <span id="mpgChartLegend" class="text-xs text-slate-400"></span>
                 </div>
-                <div id="mpgChartContainer" class="h-44 flex items-center justify-center bg-slate-50 rounded-xl border border-slate-100 px-2">
-                    <p class="text-xs text-slate-400">Log at least 2 full-tank fill-ups to visualize your MPG trend.</p>
+                <div id="mpgChartContainer" class="h-44 flex items-center justify-center bg-slate-950/60 rounded-xl border border-slate-800 px-2">
+                    <p class="text-xs text-slate-500">Log at least 2 full-tank fill-ups to visualize your MPG trend.</p>
                 </div>
             </section>
         </div>
 
-        <footer class="bg-slate-100 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <footer class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex items-start sm:items-center gap-2">
                 <i data-lucide="info" class="w-4 h-4 text-slate-500 shrink-0 mt-0.5 sm:mt-0"></i>
                 <span>
-                    <strong>Fringe Benefit Valuation (ALV Rule):</strong>
-                    Taxable value = <strong>Annual Lease Value × Personal Use %</strong>.
+                    <strong class="text-slate-200">Fringe Benefit Valuation (ALV Rule):</strong>
+                    Taxable value = <strong class="text-slate-200">Annual Lease Value × Personal Use %</strong>.
                 </span>
             </div>
-            <span class="text-slate-400 shrink-0">Stored offline + Google Sheets Sync ready</span>
+            <span class="text-slate-500 shrink-0">Stored offline + Google Sheets Sync ready</span>
         </footer>
     </main>
 
     <!-- Vehicle Manager Modal -->
-    <div id="vehicleModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-4">
+    <div id="vehicleModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
                     <i data-lucide="truck" class="w-5 h-5 text-[#009c82]"></i>
                     Manage Vehicles
                 </h3>
-                <button type="button" id="closeVehicleModal" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+                <button type="button" id="closeVehicleModal" class="text-slate-400 hover:text-white p-1 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <div class="flex gap-2">
-                <input type="text" id="newVehicleInput" placeholder="e.g., 2024 Honda CR-V" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                <input type="text" id="newVehicleInput" placeholder="e.g., 2024 Honda CR-V" class="flex-1 rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                 <button type="button" id="addVehicleBtn" class="bg-[#009c82] hover:bg-[#00856f] text-white text-sm font-semibold px-4 py-2 rounded-xl cursor-pointer">Add</button>
             </div>
-            <ul id="vehicleList" class="divide-y divide-slate-100 max-h-56 overflow-y-auto border border-slate-200 rounded-xl"></ul>
+            <ul id="vehicleList" class="divide-y divide-slate-800 max-h-56 overflow-y-auto border border-slate-700 rounded-xl bg-slate-950/40"></ul>
         </div>
     </div>
 
     <!-- Route Map Modal -->
-    <div id="routeMapModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
-                <h3 id="routeMapTitle" class="text-sm font-bold text-slate-900 truncate">Trip Route Map</h3>
-                <button type="button" id="closeRouteMapModal" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1 cursor-pointer">✕</button>
+    <div id="routeMapModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between gap-2">
+                <h3 id="routeMapTitle" class="text-sm font-bold text-white truncate">Trip Route Map</h3>
+                <button type="button" id="closeRouteMapModal" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1 cursor-pointer">✕</button>
             </div>
-            <div id="routeMapCanvas" class="w-full h-80 bg-slate-100"></div>
+            <div id="routeMapCanvas" class="w-full h-80 bg-slate-950"></div>
         </div>
     </div>
 
     <!-- Confirm Modal -->
-    <div id="modalOverlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4">
+    <div id="modalOverlay" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4">
             <div class="flex items-start gap-3">
-                <div class="p-2 rounded-xl bg-amber-50 text-[#f7941d] shrink-0">
+                <div class="p-2 rounded-xl bg-amber-950/60 text-[#f7941d] shrink-0 border border-amber-800/50">
                     <i data-lucide="alert-triangle" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <h3 id="modalTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
-                    <p id="modalMessage" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+                    <h3 id="modalTitle" class="text-base font-bold text-white">Confirm Action</h3>
+                    <p id="modalMessage" class="text-xs text-slate-400 mt-1 leading-relaxed"></p>
+                    <label id="modalAckWrap" class="hidden mt-3 flex items-start gap-2 text-xs text-rose-300 bg-rose-950/40 border border-rose-800/60 rounded-xl p-2.5 cursor-pointer select-none">
+                        <input type="checkbox" id="modalAckCheckbox" class="mt-0.5 rounded border-rose-700 bg-slate-900 text-[#ed2939] focus:ring-[#ed2939]">
+                        <span>I understand this will permanently erase all trips and fuel fill-ups and cannot be undone.</span>
+                    </label>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-1">
-                <button id="modalCancelBtn" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">Cancel</button>
-                <button id="modalConfirmBtn" class="px-4 py-2 text-xs font-semibold bg-[#ed2939] hover:bg-[#d11f2e] text-white rounded-xl transition shadow-sm cursor-pointer">Confirm</button>
+                <button id="modalCancelBtn" class="px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 rounded-xl transition cursor-pointer">Cancel</button>
+                <button id="modalConfirmBtn" class="px-4 py-2 text-xs font-semibold bg-[#ed2939] hover:bg-[#d11f2e] text-white rounded-xl transition shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Confirm</button>
             </div>
         </div>
     </div>
 
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 hidden">
-        <div class="bg-[#1f2a60] text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+        <div class="bg-[#1f2a60] text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border border-white/15 flex items-center gap-2">
             <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300"></i>
             <span id="toastMessage">Saved</span>
         </div>
@@ -815,7 +835,6 @@
         let gpsPaused = false;
         let gpsGotStartAddress = false;
         let gpsStarting = false;
-
         let gpsRoutePoints = [];
 
         function getBreadcrumbStepMiles(totalMiles) {
@@ -857,14 +876,6 @@
             return bizMonitor.years[year];
         }
 
-        function getIrsRate(dateStr, category) {
-            if (category === 'Personal') return 0;
-            if (category === 'Charity') return 0.14;
-            const h2 = dateStr && dateStr >= '2026-07-01';
-            if (category === 'Medical') return h2 ? 0.235 : 0.205;
-            return h2 ? 0.76 : 0.725;
-        }
-
         function showToast(msg) {
             $('toastMessage').textContent = msg;
             $('toast').classList.remove('hidden');
@@ -872,13 +883,30 @@
             window._toastTimer = setTimeout(() => $('toast').classList.add('hidden'), 2600);
         }
 
-        function showConfirmModal(title, message, onConfirm) {
+        function showConfirmModal(title, message, onConfirm, requireAck = false) {
             $('modalTitle').textContent = title;
             $('modalMessage').textContent = message;
+            const ackWrap = $('modalAckWrap');
+            const ackBox = $('modalAckCheckbox');
+            const confirmBtn = $('modalConfirmBtn');
+            ackBox.checked = false;
+            ackWrap.classList.toggle('hidden', !requireAck);
+            confirmBtn.disabled = !!requireAck;
+            confirmBtn.textContent = requireAck ? 'Delete All Data' : 'Confirm';
+            ackBox.onchange = () => { confirmBtn.disabled = requireAck && !ackBox.checked; };
             $('modalOverlay').classList.remove('hidden');
-            const close = () => $('modalOverlay').classList.add('hidden');
+            const close = () => {
+                $('modalOverlay').classList.add('hidden');
+                ackWrap.classList.add('hidden');
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Confirm';
+            };
             $('modalCancelBtn').onclick = close;
-            $('modalConfirmBtn').onclick = () => { close(); onConfirm(); };
+            confirmBtn.onclick = () => {
+                if (requireAck && !ackBox.checked) return;
+                close();
+                onConfirm();
+            };
         }
 
         function downloadBlob(content, filename, mime) {
@@ -946,20 +974,12 @@
             return all.filter(item => item.label.toLowerCase().includes(q) || item.value.toLowerCase().includes(q)).slice(0, 6);
         }
 
-        async function fetchNominatimSuggestions(query) {
-            try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=us&q=${encodeURIComponent(query)}`);
-                if (!res.ok) return [];
-                return (await res.json()).map(p => ({ label: p.display_name, value: p.display_name, lat: parseFloat(p.lat), lon: parseFloat(p.lon), source: 'Map' }));
-            } catch { return []; }
-        }
-
         async function geocodeAddress(address) {
             try {
                 const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(address)}`);
                 if (!res.ok) return null;
                 const data = await res.json();
-                return data.length ? { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) } : null;
+                return data.length ? { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), display_name: data[0].display_name } : null;
             } catch { return null; }
         }
 
@@ -988,23 +1008,27 @@
 
         function applyRouteMiles(method = 'Road route') {
             if (lastRouteOneWayMiles === null) return;
-            const isRound = $('roundTripToggle').checked;
-            const finalMiles = Math.round((isRound ? lastRouteOneWayMiles * 2 : lastRouteOneWayMiles) * 10) / 10;
+            const finalMiles = Math.round(lastRouteOneWayMiles * 10) / 10;
             setMileageMode('direct');
             $('tripMiles').value = finalMiles.toFixed(1);
-            $('routeCalcStatus').textContent = `${method}: ${finalMiles.toFixed(1)} mi${isRound ? ' (round trip)' : ''}`;
+            $('routeCalcStatus').textContent = `${method}: ${finalMiles.toFixed(1)} mi`;
             updateTripPreview();
         }
 
         function attachAutocomplete(inputId, dropdownId, slotKey) {
             const input = $(inputId), box = $(dropdownId);
             let timer = null;
+            let reqSeq = 0;
+
             const renderItems = items => {
                 if (!items.length) { box.classList.add('hidden'); return; }
                 box.innerHTML = items.map((item, idx) => `
-                    <button type="button" data-idx="${idx}" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 flex items-center justify-between gap-2 cursor-pointer">
-                        <span class="truncate text-slate-800 font-medium">${escapeHtml(item.label)}</span>
-                        <span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${item.source}</span>
+                    <button type="button" data-idx="${idx}" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-950/60 flex items-center justify-between gap-2 cursor-pointer">
+                        <div class="min-w-0">
+                            <div class="truncate text-slate-100 font-medium">${escapeHtml(item.label)}</div>
+                            ${item.sublabel ? `<div class="truncate text-[10px] text-slate-400">${escapeHtml(item.sublabel)}</div>` : ''}
+                        </div>
+                        <span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700">${escapeHtml(item.source)}</span>
                     </button>`).join('');
                 box.classList.remove('hidden');
                 box.querySelectorAll('button').forEach((btn, idx) => {
@@ -1012,24 +1036,47 @@
                         e.preventDefault();
                         const chosen = items[idx];
                         input.value = chosen.value;
-                        selectedCoords[slotKey] = (chosen.lat && chosen.lon) ? { lat: chosen.lat, lon: chosen.lon } : null;
+                        selectedCoords[slotKey] = (chosen.lat != null && chosen.lon != null)
+                            ? { lat: chosen.lat, lon: chosen.lon }
+                            : null;
                         box.classList.add('hidden');
+                        hidePlaceMatches(inputId);
                         calculateRouteDistance();
                     });
                 });
             };
+
             input.addEventListener('input', () => {
                 selectedCoords[slotKey] = null;
                 const val = input.value.trim();
                 const local = getCombinedSuggestions(val);
                 renderItems(local);
+
                 clearTimeout(timer);
-                if (val.length >= 4) timer = setTimeout(async () => {
-                    const remote = await fetchNominatimSuggestions(val);
-                    if (remote.length) renderItems([...local.slice(0, 3), ...remote]);
-                }, 350);
+                if (val.length >= 3) {
+                    const currentSeq = ++reqSeq;
+                    timer = setTimeout(async () => {
+                        const remote = (await searchPlaceCandidates(val)).map(m => ({
+                            label: m.label,
+                            sublabel: m.address !== m.label ? m.address : '',
+                            value: m.address || m.label,
+                            lat: m.lat,
+                            lon: m.lon,
+                            source: m.source === 'photon' ? 'Local GPS' : 'Map'
+                        }));
+                        if (currentSeq !== reqSeq) return;
+                        if (remote.length) {
+                            renderItems([...local.slice(0, 2), ...remote]);
+                        }
+                    }, 300);
+                }
             });
-            input.addEventListener('focus', () => renderItems(getCombinedSuggestions(input.value)));
+
+            input.addEventListener('focus', () => {
+                refreshBiasFromGeolocation();
+                renderItems(getCombinedSuggestions(input.value));
+            });
+
             input.addEventListener('blur', () => setTimeout(() => box.classList.add('hidden'), 180));
         }
 
@@ -1121,10 +1168,10 @@
             });
             $('vehicleList').innerHTML = vehicles.map((v, idx) => `
                 <li class="flex items-center justify-between px-3.5 py-2.5 text-sm">
-                    <div class="truncate pr-2"><span class="font-medium text-slate-800">${escapeHtml(v)}</span>${idx === 0 ? '<span class="ml-1.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">Default</span>' : ''}</div>
+                    <div class="truncate pr-2"><span class="font-medium text-slate-200">${escapeHtml(v)}</span>${idx === 0 ? '<span class="ml-1.5 text-[10px] font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-800/60 px-1.5 py-0.5 rounded">Default</span>' : ''}</div>
                     <div class="flex items-center gap-1 shrink-0">
-                        ${idx > 0 ? `<button type="button" data-veh-action="default" data-idx="${idx}" class="text-[11px] font-semibold text-[#009c82] hover:underline px-2 py-1 cursor-pointer">Set Default</button>` : ''}
-                        ${vehicles.length > 1 ? `<button type="button" data-veh-action="delete" data-idx="${idx}" class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                        ${idx > 0 ? `<button type="button" data-veh-action="default" data-idx="${idx}" class="text-[11px] font-semibold text-emerald-400 hover:underline px-2 py-1 cursor-pointer">Set Default</button>` : ''}
+                        ${vehicles.length > 1 ? `<button type="button" data-veh-action="delete" data-idx="${idx}" class="p-1 text-slate-500 hover:text-rose-400 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
                     </div>
                 </li>`).join('');
             safeIcons();
@@ -1145,8 +1192,8 @@
             mileageInputMode = mode;
             $('directMilesWrap').classList.toggle('hidden', mode !== 'direct');
             $('odometerWrap').classList.toggle('hidden', mode !== 'odometer');
-            $('modeDirectBtn').className = mode === 'direct' ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer' : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
-            $('modeOdoBtn').className = mode === 'odometer' ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer' : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
+            $('modeDirectBtn').className = mode === 'direct' ? 'px-2.5 py-1 rounded-md bg-slate-700 text-white shadow-sm cursor-pointer' : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white cursor-pointer';
+            $('modeOdoBtn').className = mode === 'odometer' ? 'px-2.5 py-1 rounded-md bg-slate-700 text-white shadow-sm cursor-pointer' : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white cursor-pointer';
             updateTripPreview();
         }
 
@@ -1167,8 +1214,10 @@
             $('editingTripId').value = ''; $('tripForm').reset();
             $('tripDate').value = getTodayIso(); $('tripCategory').value = 'Business'; $('tripVehicle').value = vehicles[0];
             $('tripEditBanner').classList.add('hidden'); $('saveTripBtnText').textContent = 'Log Trip';
-            $('roundTripToggle').checked = false; lastRouteOneWayMiles = null; selectedCoords = { start: null, dest: null };
+            lastRouteOneWayMiles = null; selectedCoords = { start: null, dest: null };
             $('routeCalcStatus').textContent = 'Pick addresses to auto-calculate miles';
+            $('tripStartSuggestions')?.classList.add('hidden');
+            $('tripDestSuggestions')?.classList.add('hidden');
             hidePlaceMatches('tripStart');
             hidePlaceMatches('tripDest');
             setMileageMode('direct'); updateTripPreview();
@@ -1246,8 +1295,22 @@
                 $('gpsAccuracy').textContent = 'Waiting for precise satellite fix...';
                 $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-[#009c82] gps-pulse';
                 $('gpsStartBtn').classList.add('hidden');
-                $('gpsPauseBtn').classList.remove('hidden');
+                $('gpsPauseBtn').disabled = false;
                 $('gpsStopBtn').classList.remove('hidden');
+
+                // Immediately fetch the starting GPS address on Start
+                if (!gpsGotStartAddress) {
+                    navigator.geolocation.getCurrentPosition(async pos => {
+                        if (gpsGotStartAddress) return;
+                        gpsGotStartAddress = true;
+                        const { latitude, longitude } = pos.coords;
+                        selectedCoords.start = { lat: latitude, lon: longitude };
+                        maybeRecordRoutePoint(latitude, longitude, gpsTotalMiles);
+                        const addr = await reverseGeocodeAddress(latitude, longitude);
+                        $('tripStart').value = addr;
+                        showToast('Start GPS address added!');
+                    }, () => {}, { enableHighAccuracy: true, timeout: 8000 });
+                }
 
                 await requestGpsWakeLock();
                 gpsTimerInterval = setInterval(() => {
@@ -1263,8 +1326,8 @@
                         selectedCoords.start = { lat: latitude, lon: longitude };
                         maybeRecordRoutePoint(latitude, longitude, gpsTotalMiles);
                         const addr = await reverseGeocodeAddress(latitude, longitude);
-                        if (!$('tripStart').value.trim()) $('tripStart').value = addr;
-                        showToast('Start location captured!');
+                        $('tripStart').value = addr;
+                        showToast('Start GPS address added!');
                     }
                     if (gpsLastCoords && accuracy > 100) return;
                     if (gpsLastCoords) {
@@ -1284,7 +1347,7 @@
                     releaseGpsWakeLock();
                     $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-[#ed2939]';
                     $('gpsStartBtn').classList.remove('hidden');
-                    $('gpsPauseBtn').classList.add('hidden');
+                    $('gpsPauseBtn').disabled = true;
                     $('gpsStopBtn').classList.add('hidden');
                     $('gpsStatusText').textContent = err.code === err.PERMISSION_DENIED ? 'Permission Denied' : err.code === err.TIMEOUT ? 'GPS Timed Out' : 'GPS Error';
                     $('gpsAccuracy').textContent = err.message || 'Check Location & Precise Location settings.';
@@ -1295,6 +1358,7 @@
         }
 
         function pauseGps() {
+            if (gpsWatchId === null) return;
             clearGpsWatchers();
             if (gpsRunStart) gpsElapsedMs += Date.now() - gpsRunStart;
             gpsPaused = true; gpsLastCoords = null;
@@ -1303,7 +1367,7 @@
             $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-[#f7941d]';
             $('gpsStartBtn').innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current"></i> Resume';
             $('gpsStartBtn').classList.remove('hidden');
-            $('gpsPauseBtn').classList.add('hidden');
+            $('gpsPauseBtn').disabled = true;
             safeIcons();
         }
 
@@ -1316,7 +1380,7 @@
             $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-slate-400';
             $('gpsStartBtn').innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current"></i> Start';
             $('gpsStartBtn').classList.remove('hidden');
-            $('gpsPauseBtn').classList.add('hidden');
+            $('gpsPauseBtn').disabled = true;
             $('gpsStopBtn').classList.add('hidden');
             const rounded = Math.max(0.1, Math.round(gpsTotalMiles * 10) / 10);
             setMileageMode('direct');
@@ -1329,9 +1393,10 @@
                 if (!lastPt || lastPt[0] !== endPt[0] || lastPt[1] !== endPt[1]) {
                     gpsRoutePoints.push(endPt);
                 }
-                $('tripDest').value = await reverseGeocodeAddress(lat, lon);
+                const addr = await reverseGeocodeAddress(lat, lon);
+                $('tripDest').value = addr;
                 $('gpsStatusText').textContent = 'Stopped — Review & Save';
-                showToast(`Captured ${rounded.toFixed(1)} mi & ending address!`);
+                showToast(`Captured ${rounded.toFixed(1)} mi & ending GPS address!`);
             };
             navigator.geolocation.getCurrentPosition(
                 pos => finalizeDest(pos.coords.latitude, pos.coords.longitude),
@@ -1344,18 +1409,37 @@
             safeIcons();
         }
 
+        function clearGpsSession(silent = false) {
+            clearGpsWatchers();
+            releaseGpsWakeLock();
+            gpsPaused = false;
+            gpsTotalMiles = 0;
+            gpsElapsedMs = 0;
+            gpsRunStart = null;
+            gpsLastCoords = null;
+            gpsGotStartAddress = false;
+            gpsRoutePoints = [];
+            $('gpsLiveMiles').textContent = '0.00';
+            $('gpsTimer').textContent = '00:00:00';
+            $('gpsStatusText').textContent = 'Ready to track';
+            $('gpsAccuracy').textContent = 'Uses device GPS. Keep screen open while driving.';
+            $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-slate-400';
+            $('gpsStartBtn').innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current"></i> Start';
+            $('gpsStartBtn').classList.remove('hidden');
+            $('gpsPauseBtn').disabled = true;
+            $('gpsStopBtn').classList.add('hidden');
+            safeIcons();
+            if (!silent) showToast('GPS session cleared');
+        }
+
         let routeMapInstance = null;
 
         function buildGeocodeCandidates(raw) {
             const cleaned = String(raw || '').trim();
             if (!cleaned) return [];
             const candidates = [cleaned];
-
-            // Normalize "City ZIP, State" -> "City, MT ZIP"
             const zipFix = cleaned.replace(/\b([A-Za-z ]+?)\s+(\d{5}),\s*Montana\b/i, '$1, MT $2');
             if (zipFix !== cleaned) candidates.push(zipFix);
-
-            // If it looks like a short business/place name without city/state, try Billings, MT
             if (!/,\s*(mt|montana|\d{5})\b/i.test(cleaned)) {
                 candidates.push(`${cleaned}, Billings, MT`);
             }
@@ -1365,9 +1449,7 @@
         async function geocodeWithFallback(raw) {
             for (const q of buildGeocodeCandidates(raw)) {
                 const hit = await geocodeAddress(q);
-                if (hit && typeof hit.lat === 'number' && typeof hit.lon === 'number') {
-                    return hit;
-                }
+                if (hit && typeof hit.lat === 'number' && typeof hit.lon === 'number') return hit;
             }
             return null;
         }
@@ -1377,29 +1459,20 @@
         const placeLookupCache = new Map();
 
         function getCurrentBiasCoords() {
-            if (selectedCoords?.start?.lat && selectedCoords?.start?.lon) {
-                return selectedCoords.start;
-            }
+            if (selectedCoords?.start?.lat && selectedCoords?.start?.lon) return selectedCoords.start;
             if (typeof gpsLastCoords !== 'undefined' && gpsLastCoords?.latitude && gpsLastCoords?.longitude) {
                 return { lat: gpsLastCoords.latitude, lon: gpsLastCoords.longitude };
             }
             if (cachedBiasCoords) return cachedBiasCoords;
-
             const recentWithRoute = (typeof trips !== 'undefined' ? trips : [])
-                .slice()
-                .reverse()
-                .find(t => Array.isArray(t.routeCoords) && t.routeCoords.length >= 2);
-            if (recentWithRoute) {
-                const [lat, lon] = recentWithRoute.routeCoords[0];
-                return { lat, lon };
-            }
+                .slice().reverse().find(t => Array.isArray(t.routeCoords) && t.routeCoords.length >= 2);
+            if (recentWithRoute) return { lat: recentWithRoute.routeCoords[0][0], lon: recentWithRoute.routeCoords[0][1] };
             return null;
         }
 
         async function refreshBiasFromGeolocation() {
             if (biasLookupPromise) return biasLookupPromise;
             if (!navigator.geolocation) return null;
-
             biasLookupPromise = new Promise(resolve => {
                 navigator.geolocation.getCurrentPosition(
                     pos => {
@@ -1407,10 +1480,7 @@
                         biasLookupPromise = null;
                         resolve(cachedBiasCoords);
                     },
-                    () => {
-                        biasLookupPromise = null;
-                        resolve(null);
-                    },
+                    () => { biasLookupPromise = null; resolve(null); },
                     { enableHighAccuracy: false, timeout: 3000, maximumAge: 5 * 60 * 1000 }
                 );
             });
@@ -1424,13 +1494,10 @@
             const state = p.state || '';
             const postcode = p.postcode || '';
             const parts = [];
-            if (p.name && !street.toLowerCase().includes(String(p.name).toLowerCase())) {
-                parts.push(p.name);
-            }
+            if (p.name && !street.toLowerCase().includes(String(p.name).toLowerCase())) parts.push(p.name);
             if (street) parts.push(street);
             const locality = [city, state, postcode].filter(Boolean).join(' ');
             if (locality) parts.push(locality);
-
             const streetLine = [street, locality].filter(Boolean).join(', ');
             return {
                 label: parts.filter(Boolean).join(', ') || (bias ? `Near ${bias.lat.toFixed(2)}, ${bias.lon.toFixed(2)}` : ''),
@@ -1441,12 +1508,10 @@
         async function searchPlaceCandidates(queryText) {
             const q = String(queryText || '').trim();
             if (q.length < 2) return [];
-
             const bias = getCurrentBiasCoords() || await refreshBiasFromGeolocation();
             const biasKey = bias ? `${bias.lat.toFixed(2)},${bias.lon.toFixed(2)}` : 'global';
             const cacheKey = `${biasKey}|${q.toLowerCase()}`;
             if (placeLookupCache.has(cacheKey)) return placeLookupCache.get(cacheKey);
-
             const results = [];
             try {
                 const params = new URLSearchParams({ q, limit: '5' });
@@ -1463,30 +1528,14 @@
                         const coords = f.geometry?.coordinates;
                         if (!Array.isArray(coords) || coords.length < 2) continue;
                         const fmt = formatPhotonAddress(f, bias);
-                        results.push({
-                            source: 'photon',
-                            lat: coords[1],
-                            lon: coords[0],
-                            label: fmt.label || q,
-                            address: fmt.streetLine || fmt.label || q
-                        });
+                        results.push({ source: 'photon', lat: coords[1], lon: coords[0], label: fmt.label || q, address: fmt.streetLine || fmt.label || q });
                     }
                 }
-            } catch (_) { /* fall through to Nominatim */ }
-
+            } catch (_) {}
             if (!results.length) {
                 const hit = await geocodeWithFallback(q);
-                if (hit) {
-                    results.push({
-                        source: 'nominatim',
-                        lat: hit.lat,
-                        lon: hit.lon,
-                        label: hit.display_name || q,
-                        address: hit.display_name || q
-                    });
-                }
+                if (hit) results.push({ source: 'nominatim', lat: hit.lat, lon: hit.lon, label: hit.display_name || q, address: hit.display_name || q });
             }
-
             placeLookupCache.set(cacheKey, results);
             return results;
         }
@@ -1499,49 +1548,28 @@
         }
 
         async function runPlaceLookup(inputId, coordKey, btnEl) {
-            const input = $(inputId);
-            const box = $(`${inputId}Matches`);
+            const input = $(inputId), box = $(`${inputId}Matches`);
             if (!input || !box) return;
-
             const query = input.value.trim();
-            if (query.length < 2) {
-                showToast('Type at least 2 characters first.');
-                return;
-            }
-
+            if (query.length < 2) { showToast('Type at least 2 characters first.'); return; }
             const prevLabel = btnEl ? btnEl.textContent : 'Lookup';
-            if (btnEl) {
-                btnEl.disabled = true;
-                btnEl.textContent = '...';
-            }
-
+            if (btnEl) { btnEl.disabled = true; btnEl.textContent = '...'; }
             box.innerHTML = '<div class="px-3 py-2 text-slate-400">Refreshing location bias & searching...</div>';
             box.classList.remove('hidden');
-
             try {
                 await refreshBiasFromGeolocation();
                 const matches = (await searchPlaceCandidates(query)).slice(0, 5);
-
-                if (!matches.length) {
-                    box.innerHTML = '<div class="px-3 py-2 text-slate-500">No matches found. Try adding city or street.</div>';
-                    return;
-                }
-
+                if (!matches.length) { box.innerHTML = '<div class="px-3 py-2 text-slate-400">No matches found. Try adding city or street.</div>'; return; }
                 box.innerHTML = '';
                 matches.forEach(m => {
                     const row = document.createElement('button');
                     row.type = 'button';
-                    row.className = 'w-full text-left px-3 py-2 hover:bg-emerald-50/70 transition flex flex-col gap-0.5 cursor-pointer';
-                    row.innerHTML = `
-                        <span class="font-semibold text-slate-800">${escapeHtml(m.label)}</span>
-                        <span class="text-[11px] text-slate-500">${escapeHtml(m.address)}</span>
-                    `;
+                    row.className = 'w-full text-left px-3 py-2 hover:bg-emerald-950/60 transition flex flex-col gap-0.5 cursor-pointer';
+                    row.innerHTML = `<span class="font-semibold text-slate-100">${escapeHtml(m.label)}</span><span class="text-[11px] text-slate-400">${escapeHtml(m.address)}</span>`;
                     row.addEventListener('click', () => {
                         input.value = m.address || m.label;
                         input.dataset.resolvedLabel = m.label;
-                        if (coordKey && typeof selectedCoords !== 'undefined') {
-                            selectedCoords[coordKey] = { lat: m.lat, lon: m.lon };
-                        }
+                        if (coordKey && typeof selectedCoords !== 'undefined') selectedCoords[coordKey] = { lat: m.lat, lon: m.lon };
                         hidePlaceMatches(inputId);
                         if (typeof updateTripPreview === 'function') updateTripPreview();
                         if (typeof calculateRouteDistance === 'function') calculateRouteDistance();
@@ -1549,17 +1577,12 @@
                     box.appendChild(row);
                 });
             } finally {
-                if (btnEl) {
-                    btnEl.disabled = false;
-                    btnEl.textContent = prevLabel;
-                }
+                if (btnEl) { btnEl.disabled = false; btnEl.textContent = prevLabel; }
             }
         }
 
         document.querySelectorAll('button[data-lookup-target]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                runPlaceLookup(btn.dataset.lookupTarget, btn.dataset.coordKey, btn);
-            });
+            btn.addEventListener('click', () => runPlaceLookup(btn.dataset.lookupTarget, btn.dataset.coordKey, btn));
         });
 
         document.addEventListener('click', e => {
@@ -1572,22 +1595,13 @@
         async function openTripRouteMap(trip) {
             const coords = Array.isArray(trip.routeCoords) ? trip.routeCoords : [];
             const isExactGps = coords.length > 2;
-
             $('routeMapTitle').textContent = `${trip.date} • ${trip.start} → ${trip.destination}`;
             $('routeMapModal').classList.remove('hidden');
             $('routeMapCanvas').innerHTML = '';
-
             setTimeout(async () => {
-                if (routeMapInstance) {
-                    routeMapInstance.remove();
-                    routeMapInstance = null;
-                }
+                if (routeMapInstance) { routeMapInstance.remove(); routeMapInstance = null; }
                 routeMapInstance = L.map('routeMapCanvas');
-                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap'
-                }).addTo(routeMapInstance);
-
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(routeMapInstance);
                 if (isExactGps) {
                     const line = L.polyline(coords, { color: '#009c82', weight: 4 }).addTo(routeMapInstance);
                     L.marker(coords[0]).addTo(routeMapInstance).bindPopup('Start (GPS)');
@@ -1595,24 +1609,18 @@
                     routeMapInstance.fitBounds(line.getBounds(), { padding: [24, 24] });
                     return;
                 }
-
                 const startC = coords.length === 2 ? { lat: coords[0][0], lon: coords[0][1] } : await geocodeWithFallback(trip.start);
                 const destC = coords.length === 2 ? { lat: coords[1][0], lon: coords[1][1] } : await geocodeWithFallback(trip.destination);
-
                 if (startC && destC) {
                     const pts = [[startC.lat, startC.lon], [destC.lat, destC.lon]];
-                    const line = L.polyline(pts, { color: '#1f2a60', weight: 3, dashArray: '8, 8' }).addTo(routeMapInstance);
+                    const line = L.polyline(pts, { color: '#38bdf8', weight: 3, dashArray: '8, 8' }).addTo(routeMapInstance);
                     L.marker(pts[0]).addTo(routeMapInstance).bindPopup('Start (approx)');
                     L.marker(pts[1]).addTo(routeMapInstance).bindPopup('Destination (approx)');
                     routeMapInstance.fitBounds(line.getBounds(), { padding: [32, 32] });
-                    if (coords.length !== 2) {
-                        trip.routeCoords = pts;
-                        saveTrips();
-                    }
+                    if (coords.length !== 2) { trip.routeCoords = pts; saveTrips(); }
                 } else {
-                    routeMapInstance.remove();
-                    routeMapInstance = null;
-                    $('routeMapCanvas').innerHTML = '<div class="h-full flex items-center justify-center text-xs text-slate-500 p-6 text-center">Could not locate one or both addresses to draw a point-to-point line.</div>';
+                    routeMapInstance.remove(); routeMapInstance = null;
+                    $('routeMapCanvas').innerHTML = '<div class="h-full flex items-center justify-center text-xs text-slate-400 p-6 text-center">Could not locate one or both addresses to draw a point-to-point line.</div>';
                 }
             }, 50);
         }
@@ -1646,20 +1654,23 @@
             if (!filtered.length) { $('tripEmptyState').classList.remove('hidden'); $('tripFooterMiles').textContent = '0.0'; return; }
             $('tripEmptyState').classList.add('hidden');
             let sumM = 0;
-            const badgeMap = { Business: 'bg-emerald-50 text-emerald-700 border-emerald-200', Medical: 'bg-sky-50 text-sky-700 border-sky-200', Charity: 'bg-violet-50 text-violet-700 border-violet-200', Personal: 'bg-slate-100 text-slate-600 border-slate-200' };
+            const badgeMap = {
+                Business: 'bg-emerald-950/60 text-emerald-300 border-emerald-800/60',
+                Medical: 'bg-sky-950/60 text-sky-300 border-sky-800/60',
+                Charity: 'bg-violet-950/60 text-violet-300 border-violet-800/60',
+                Personal: 'bg-slate-800 text-slate-300 border-slate-700'
+            };
             filtered.forEach(t => {
                 const m = Number(t.miles) || 0; sumM += m;
                 const hasRoute = Array.isArray(t.routeCoords) && t.routeCoords.length > 2;
-                const mapBtnClass = hasRoute
-                    ? 'text-[#009c82] hover:bg-emerald-50'
-                    : 'text-slate-300 hover:text-slate-600 hover:bg-slate-100';
-                const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50/80 transition';
+                const mapBtnClass = hasRoute ? 'text-emerald-400 hover:bg-emerald-950/60' : 'text-slate-500 hover:text-slate-200 hover:bg-slate-800';
+                const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-800/60 transition';
                 tr.innerHTML = `
-                    <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-700">${escapeHtml(t.date)}</td>
-                    <td class="py-3 px-4"><div class="font-semibold text-slate-900 text-xs sm:text-sm">${escapeHtml(t.start)} <span class="text-slate-400 font-normal">→</span> ${escapeHtml(t.destination)}</div><div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.purpose)} • <span class="text-slate-400">${escapeHtml(t.vehicle)}</span></div></td>
+                    <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-300">${escapeHtml(t.date)}</td>
+                    <td class="py-3 px-4"><div class="font-semibold text-slate-100 text-xs sm:text-sm">${escapeHtml(t.start)} <span class="text-slate-500 font-normal">→</span> ${escapeHtml(t.destination)}</div><div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t.purpose)} • <span class="text-slate-500">${escapeHtml(t.vehicle)}</span></div></td>
                     <td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeMap[t.category]||badgeMap.Personal}">${escapeHtml(t.category)}</span></td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right font-semibold text-slate-900">${m.toFixed(1)}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-center"><div class="inline-flex items-center gap-1"><button type="button" data-trip-action="map" data-id="${t.id}" title="${hasRoute ? 'View GPS route map' : 'View point-to-point fallback map'}" class="p-1.5 rounded-lg cursor-pointer ${mapBtnClass}"><i data-lucide="map" class="w-3.5 h-3.5"></i></button><button type="button" data-trip-action="edit" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-trip-action="delete" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></td>`;
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-semibold text-white">${m.toFixed(1)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-center"><div class="inline-flex items-center gap-1"><button type="button" data-trip-action="map" data-id="${t.id}" title="${hasRoute ? 'View GPS route map' : 'View point-to-point fallback map'}" class="p-1.5 rounded-lg cursor-pointer ${mapBtnClass}"><i data-lucide="map" class="w-3.5 h-3.5"></i></button><button type="button" data-trip-action="edit" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-trip-action="delete" data-id="${t.id}" class="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/60 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></td>`;
                 tbody.appendChild(tr);
             });
             $('tripFooterMiles').textContent = sumM.toFixed(1);
@@ -1703,13 +1714,13 @@
             const container = $('mpgChartContainer');
             const pts = fuelLogs.slice().sort((a,b) => (Number(a.odo)||0)-(Number(b.odo)||0))
                 .map(e => ({ date: e.date, odo: e.odo, mpg: metrics.byId.get(e.id)?.mpg })).filter(p => p.mpg > 0).slice(-12);
-            if (pts.length < 2) { $('mpgChartLegend').textContent = ''; container.innerHTML = '<p class="text-xs text-slate-400">Log at least 2 full-tank fill-ups to visualize your MPG trend.</p>'; return; }
+            if (pts.length < 2) { $('mpgChartLegend').textContent = ''; container.innerHTML = '<p class="text-xs text-slate-500">Log at least 2 full-tank fill-ups to visualize your MPG trend.</p>'; return; }
             const maxMpg = Math.max(...pts.map(p => p.mpg)) * 1.15;
             $('mpgChartLegend').textContent = `Last ${pts.length} tanks • Best: ${Math.max(...pts.map(p=>p.mpg)).toFixed(1)} MPG`;
             container.innerHTML = `<div class="w-full h-full flex items-end justify-between gap-2 sm:gap-3 pt-4 pb-1 px-1">${pts.map(p => {
                 const pct = Math.max(12, Math.round((p.mpg / maxMpg) * 100));
                 const color = p.mpg >= 22 ? 'bg-[#009c82]' : p.mpg >= 16 ? 'bg-sky-500' : 'bg-[#f7941d]';
-                return `<div class="flex-1 h-full flex flex-col items-center justify-end min-w-0"><span class="text-[10px] sm:text-xs font-bold text-slate-700 mb-1 tabular-nums">${p.mpg.toFixed(1)}</span><div class="w-full max-w-[44px] ${color} rounded-t-lg" style="height:${pct}%"></div><span class="text-[9px] sm:text-[10px] text-slate-400 mt-1.5 truncate">${(p.date||'').slice(5)}</span></div>`;
+                return `<div class="flex-1 h-full flex flex-col items-center justify-end min-w-0"><span class="text-[10px] sm:text-xs font-bold text-slate-200 mb-1 tabular-nums">${p.mpg.toFixed(1)}</span><div class="w-full max-w-[44px] ${color} rounded-t-lg" style="height:${pct}%"></div><span class="text-[9px] sm:text-[10px] text-slate-500 mt-1.5 truncate">${(p.date||'').slice(5)}</span></div>`;
             }).join('')}</div>`;
         }
 
@@ -1735,16 +1746,16 @@
             filtered.forEach(e => {
                 const gal = Number(e.gallons)||0, cost = Number(e.totalCost)||0; fGal += gal; fSpend += cost;
                 const m = metrics.byId.get(e.id) || {};
-                const mpgBadge = m.mpg ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">${m.mpg.toFixed(1)}</span>` : '<span class="text-[11px] text-slate-400">—</span>';
-                const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50/80 transition';
+                const mpgBadge = m.mpg ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-950/60 text-emerald-300 border border-emerald-800/60">${m.mpg.toFixed(1)}</span>` : '<span class="text-[11px] text-slate-500">—</span>';
+                const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-800/60 transition';
                 tr.innerHTML = `
-                    <td class="py-3 px-4 whitespace-nowrap"><div class="text-xs font-semibold text-slate-800">${escapeHtml(e.date)}</div><div class="text-[11px] text-slate-500 font-mono">${Number(e.odo).toLocaleString()} mi</div></td>
-                    <td class="py-3 px-4"><div class="text-xs font-medium text-slate-800">${escapeHtml(e.station || 'Fuel Stop')}</div><div class="text-[11px] text-slate-400">${escapeHtml(e.fuelType)}</div></td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-semibold text-slate-800">${gal.toFixed(3)}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-bold text-slate-900">${formatCurrency(cost)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap"><div class="text-xs font-semibold text-slate-200">${escapeHtml(e.date)}</div><div class="text-[11px] text-slate-400 font-mono">${Number(e.odo).toLocaleString()} mi</div></td>
+                    <td class="py-3 px-4"><div class="text-xs font-medium text-slate-200">${escapeHtml(e.station || 'Fuel Stop')}</div><div class="text-[11px] text-slate-500">${escapeHtml(e.fuelType)}</div></td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-semibold text-slate-200">${gal.toFixed(3)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-bold text-white">${formatCurrency(cost)}</td>
                     <td class="py-3 px-4 whitespace-nowrap text-center">${mpgBadge}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-medium text-slate-600">${m.cpm ? '$'+m.cpm.toFixed(2) : '—'}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-center"><div class="inline-flex items-center gap-1"><button type="button" data-fuel-action="edit" data-id="${e.id}" class="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-fuel-action="delete" data-id="${e.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></td>`;
+                    <td class="py-3 px-4 whitespace-nowrap text-right text-xs font-medium text-slate-300">${m.cpm ? '$'+m.cpm.toFixed(2) : '—'}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-center"><div class="inline-flex items-center gap-1"><button type="button" data-fuel-action="edit" data-id="${e.id}" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-fuel-action="delete" data-id="${e.id}" class="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/60 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></td>`;
                 tbody.appendChild(tr);
             });
             $('fuelFooterGallons').textContent = fGal.toFixed(3); $('fuelFooterSpend').textContent = formatCurrency(fSpend);
@@ -1818,13 +1829,13 @@
         document.querySelectorAll('.main-tab-btn').forEach(btn => btn.addEventListener('click', () => switchMainTab(btn.dataset.mainTab)));
         $('tabManual').addEventListener('click', () => {
             $('gpsPanel').classList.add('hidden');
-            $('tabManual').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-slate-900 shadow-sm border border-slate-200/60 cursor-pointer';
-            $('tabGps').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900 cursor-pointer';
+            $('tabManual').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-slate-800 text-white shadow-sm border border-slate-700 cursor-pointer';
+            $('tabGps').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white cursor-pointer';
         });
         $('tabGps').addEventListener('click', () => {
             $('gpsPanel').classList.remove('hidden');
-            $('tabGps').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-slate-900 shadow-sm border border-slate-200/60 cursor-pointer';
-            $('tabManual').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900 cursor-pointer';
+            $('tabGps').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-slate-800 text-white shadow-sm border border-slate-700 cursor-pointer';
+            $('tabManual').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white cursor-pointer';
             safeIcons();
         });
         $('modeDirectBtn').addEventListener('click', () => setMileageMode('direct'));
@@ -1833,10 +1844,10 @@
         $('gpsStartBtn').addEventListener('click', startGps);
         $('gpsPauseBtn').addEventListener('click', pauseGps);
         $('gpsStopBtn').addEventListener('click', stopGps);
+        $('gpsClearBtn').addEventListener('click', () => clearGpsSession(false));
         $('cancelTripEditBtn').addEventListener('click', resetTripForm);
-        $('clearTripFormBtn').addEventListener('click', () => { resetTripForm(); showToast('Trip entry cleared'); });
+        $('clearTripFormBtn').addEventListener('click', () => { clearGpsSession(true); resetTripForm(); showToast('Trip entry cleared'); });
         $('useCurrentGpsStartBtn').addEventListener('click', useCurrentGpsForStart);
-        $('roundTripToggle').addEventListener('change', () => applyRouteMiles());
         $('recalcRouteBtn').addEventListener('click', calculateRouteDistance);
 
         $('tripForm').addEventListener('submit', e => {
@@ -1916,6 +1927,7 @@
             saveFuel(); resetFuelForm(); renderFuelSection(); showToast(id ? 'Fill-up updated' : 'Fill-up logged!');
         });
         $('cancelFuelEditBtn').addEventListener('click', resetFuelForm);
+        $('clearFuelFormBtn').addEventListener('click', () => { resetFuelForm(); showToast('Fill-up entry cleared'); });
         $('fuelTableBody').addEventListener('click', e => {
             const btn = e.target.closest('button[data-fuel-action]'); if (!btn) return;
             const id = btn.dataset.id;
@@ -1942,7 +1954,7 @@
         $('restorePreloadedBtn').addEventListener('click', restorePreloadedTrips);
         $('importDriversnoteInput').addEventListener('change', e => { handleDriversnoteCsvImport(e.target.files[0]); e.target.value = ''; });
         $('importDriversnoteInlineInput').addEventListener('change', e => { handleDriversnoteCsvImport(e.target.files[0]); e.target.value = ''; });
-        $('clearAllBtn').addEventListener('click', () => showConfirmModal('Clear All Data?', 'Erase all trips and fuel fill-ups on this device?', () => { trips = []; fuelLogs = []; saveTrips(); saveFuel(); renderMileageSection(); renderFuelSection(); }));
+        $('clearAllBtn').addEventListener('click', () => showConfirmModal('Warning: Clear All Data?', 'This will permanently erase ALL logged trips and fuel fill-ups on this device (and sync the empty log if connected). Consider exporting a Backup JSON or CSV first.', () => { trips = []; fuelLogs = []; saveTrips(); saveFuel(); renderMileageSection(); renderFuelSection(); showToast('All data cleared'); }, true));
 
         // Google Sheets Sync
         const GOOGLE_SHEET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbygXSQ5QJ1XYRZRfT3miBuAmd8oL7mikJdFrsG4CLHp7bDuhHbxeaCtgkk8IdTBuGRdXg/exec';
@@ -1950,7 +1962,7 @@
         function setSyncBadge(state, label) {
             const badge = $('cloudSyncBadge'), dot = $('cloudSyncDot'), text = $('cloudSyncText');
             text.textContent = label;
-            badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${state==='synced'?'bg-emerald-50 text-emerald-700 border-emerald-200':state==='error'?'bg-rose-50 text-rose-700 border-rose-200':'bg-slate-100 text-slate-600 border-slate-200'}`;
+            badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${state==='synced'?'bg-emerald-950/60 text-emerald-300 border-emerald-800/60':state==='error'?'bg-rose-950/60 text-rose-300 border-rose-800/60':'bg-slate-800 text-slate-300 border-slate-700'}`;
             dot.className = `w-2 h-2 rounded-full ${state==='synced'?'bg-[#009c82]':state==='error'?'bg-[#ed2939]':'bg-slate-400'}`;
         }
         window.pushCloudSync = async function () {
