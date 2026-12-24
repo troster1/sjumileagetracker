@@ -221,6 +221,14 @@
                                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Clear
                                     </button>
                                 </div>
+                                <label class="mt-2 inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-emerald-200 cursor-pointer select-none">
+                                    <input type="checkbox" id="gpsAutoStartToggle" class="rounded border-white/30 bg-slate-900/60 text-[#009c82] focus:ring-[#009c82]">
+                                    <span>Auto-Start at 5 mph (while app is open)</span>
+                                </label>
+                                <label class="mt-1.5 inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-emerald-200 cursor-pointer select-none">
+                                    <input type="checkbox" id="gpsWakeLockToggle" checked class="rounded border-white/30 bg-slate-900/60 text-[#009c82] focus:ring-[#009c82]">
+                                    <span>Keep screen awake while tracking</span>
+                                </label>
                                 <p id="gpsAccuracy" class="text-[10px] text-slate-300 mt-1.5 leading-tight">Uses device GPS. Keep screen open while driving.</p>
                                 <p id="gpsWakeIndicator" class="hidden text-[10px] text-emerald-300 font-semibold mt-0.5 leading-tight">Screen kept awake while tracking</p>
                             </div>
@@ -786,7 +794,13 @@
             trips: 'milevault_2026_trips_v2',
             fuel: 'milevault_2026_fuel_v2',
             vehicles: 'milevault_2026_vehicles_v2',
-            bizMonitor: 'milevault_2026_biz_monitor_v1'
+            bizMonitor: 'milevault_2026_biz_monitor_v1',
+            autoStart: 'milevault_2026_gps_autostart_v1',
+            keepAwake: 'milevault_2026_gps_keepawake_v1',
+            mainTab: 'milevault_2026_main_tab_v1',
+            entryTab: 'milevault_2026_entry_tab_v1',
+            mileageMode: 'milevault_2026_mileage_mode_v1',
+            fuelFullTank: 'milevault_2026_fuel_fulltank_v1'
         };
         const DEFAULT_VEHICLE = '2026 GMC Sierra 1500 Denali (3.0L Duramax)';
         let activeTaxYear = '2026';
@@ -828,6 +842,7 @@
 
         // GPS state
         let gpsWatchId = null;
+        let gpsAutoWatchId = null;
         let gpsWakeLock = null;
         let gpsLastCoords = null;
         let gpsTotalMiles = 0;
@@ -1180,6 +1195,7 @@
         }
 
         function switchMainTab(tab) {
+            localStorage.setItem(KEYS.mainTab, tab);
             document.querySelectorAll('.main-tab-btn').forEach(btn => {
                 const active = btn.dataset.mainTab === tab;
                 const isMobile = btn.classList.contains('flex-1');
@@ -1190,8 +1206,22 @@
             if (tab === 'fuel') renderFuelSection(); else renderMileageSection();
         }
 
+        function setEntryTab(tab) {
+            const isGps = tab !== 'manual';
+            localStorage.setItem(KEYS.entryTab, isGps ? 'gps' : 'manual');
+            $('gpsPanel').classList.toggle('hidden', !isGps);
+            $('tabGps').className = isGps
+                ? 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-slate-800 text-white shadow-sm border border-slate-700 cursor-pointer'
+                : 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white cursor-pointer';
+            $('tabManual').className = !isGps
+                ? 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-slate-800 text-white shadow-sm border border-slate-700 cursor-pointer'
+                : 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white cursor-pointer';
+            safeIcons();
+        }
+
         function setMileageMode(mode) {
             mileageInputMode = mode;
+            localStorage.setItem(KEYS.mileageMode, mode);
             $('directMilesWrap').classList.toggle('hidden', mode !== 'direct');
             $('odometerWrap').classList.toggle('hidden', mode !== 'odometer');
             $('modeDirectBtn').className = mode === 'direct' ? 'px-2.5 py-1 rounded-md bg-slate-700 text-white shadow-sm cursor-pointer' : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white cursor-pointer';
@@ -1222,11 +1252,16 @@
             $('tripDestSuggestions')?.classList.add('hidden');
             hidePlaceMatches('tripStart');
             hidePlaceMatches('tripDest');
-            setMileageMode('direct'); updateTripPreview();
+            const savedMileageMode = localStorage.getItem(KEYS.mileageMode) === 'odometer' ? 'odometer' : 'direct';
+            setMileageMode(savedMileageMode); updateTripPreview();
         }
 
         // GPS Tracking + Wake Lock + Auto Reverse Geocoding
         async function requestGpsWakeLock() {
+            if ($('gpsWakeLockToggle') && !$('gpsWakeLockToggle').checked) {
+                await releaseGpsWakeLock();
+                return;
+            }
             try {
                 if ('wakeLock' in navigator && document.visibilityState === 'visible') {
                     gpsWakeLock = await navigator.wakeLock.request('screen');
@@ -1262,9 +1297,40 @@
             if (gpsTimerInterval) { clearInterval(gpsTimerInterval); gpsTimerInterval = null; }
         }
 
+        function stopAutoStartWatcher() {
+            if (gpsAutoWatchId !== null) {
+                navigator.geolocation.clearWatch(gpsAutoWatchId);
+                gpsAutoWatchId = null;
+            }
+        }
+
+        function startAutoStartWatcher() {
+            stopAutoStartWatcher();
+            if (!$('gpsAutoStartToggle')?.checked) return;
+            if (gpsWatchId !== null || gpsPaused) return;
+            if (!window.isSecureContext || !navigator.geolocation) return;
+
+            $('gpsStatusText').textContent = 'Armed (5 mph)';
+            $('gpsAccuracy').textContent = 'Waiting for ≥ 5 mph to auto-start tracking...';
+
+            gpsAutoWatchId = navigator.geolocation.watchPosition(pos => {
+                if (gpsWatchId !== null || gpsPaused || !$('gpsAutoStartToggle')?.checked) return;
+                const speedMps = pos.coords.speed; // meters/sec (may be null on some devices)
+                if (speedMps !== null && !isNaN(speedMps)) {
+                    const mph = speedMps * 2.23694;
+                    if (mph >= 5) {
+                        stopAutoStartWatcher();
+                        showToast(`Auto-started at ${mph.toFixed(1)} mph!`);
+                        startGps();
+                    }
+                }
+            }, () => {}, { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 });
+        }
+
         async function startGps() {
             if (gpsStarting) return;
             gpsStarting = true;
+            stopAutoStartWatcher();
             try {
                 if (!window.isSecureContext || !navigator.geolocation) {
                     $('gpsStatusText').textContent = 'GPS Unavailable';
@@ -1432,6 +1498,7 @@
             $('gpsStopBtn').classList.add('hidden');
             safeIcons();
             if (!silent) showToast('GPS session cleared');
+            if ($('gpsAutoStartToggle')?.checked) startAutoStartWatcher();
         }
 
         let routeMapInstance = null;
@@ -1708,7 +1775,8 @@
 
         function resetFuelForm() {
             $('editingFuelId').value = ''; $('fuelForm').reset(); $('fuelDate').value = getTodayIso();
-            $('fuelType').value = 'Diesel'; $('fuelVehicle').value = vehicles[0]; $('fuelFullTank').checked = true;
+            $('fuelType').value = 'Diesel'; $('fuelVehicle').value = vehicles[0];
+            $('fuelFullTank').checked = localStorage.getItem(KEYS.fuelFullTank) !== '0';
             $('fuelEditBanner').classList.add('hidden'); $('saveFuelBtnText').textContent = 'Log Fill-Up';
         }
 
@@ -1829,75 +1897,42 @@
 
         // Event Wiring
         document.querySelectorAll('.main-tab-btn').forEach(btn => btn.addEventListener('click', () => switchMainTab(btn.dataset.mainTab)));
-        $('tabManual').addEventListener('click', () => {
-            $('gpsPanel').classList.add('hidden');
-            $('tabManual').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-slate-800 text-white shadow-sm border border-slate-700 cursor-pointer';
-            $('tabGps').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white cursor-pointer';
-        });
-        $('tabGps').addEventListener('click', () => {
-            $('gpsPanel').classList.remove('hidden');
-            $('tabGps').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition bg-slate-800 text-white shadow-sm border border-slate-700 cursor-pointer';
-            $('tabManual').className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white cursor-pointer';
-            safeIcons();
-        });
+        $('tabManual').addEventListener('click', () => setEntryTab('manual'));
+        $('tabGps').addEventListener('click', () => setEntryTab('gps'));
         $('modeDirectBtn').addEventListener('click', () => setMileageMode('direct'));
         $('modeOdoBtn').addEventListener('click', () => setMileageMode('odometer'));
+        $('fuelFullTank').addEventListener('change', e => {
+            localStorage.setItem(KEYS.fuelFullTank, e.target.checked ? '1' : '0');
+        });
         ['tripDate','tripCategory','tripMiles','odoStart','odoEnd'].forEach(id => $(id).addEventListener('input', updateTripPreview));
         $('gpsStartBtn').addEventListener('click', startGps);
         $('gpsPauseBtn').addEventListener('click', pauseGps);
         $('gpsStopBtn').addEventListener('click', stopGps);
         $('gpsClearBtn').addEventListener('click', () => clearGpsSession(false));
-        $('cancelTripEditBtn').addEventListener('click', resetTripForm);
-        $('clearTripFormBtn').addEventListener('click', () => { clearGpsSession(true); resetTripForm(); showToast('Trip entry cleared'); });
-        $('useCurrentGpsStartBtn').addEventListener('click', useCurrentGpsForStart);
-        $('recalcRouteBtn').addEventListener('click', calculateRouteDistance);
-
-        $('tripForm').addEventListener('submit', e => {
-            e.preventDefault();
-            const miles = getTripCalculatedMiles();
-            if (miles <= 0) return showToast('Enter valid miles greater than 0.');
-            const id = $('editingTripId').value;
-            const existingTrip = id ? trips.find(t => t.id === id) : null;
-            const savedRouteCoords = gpsRoutePoints.length >= 2
-                ? gpsRoutePoints.slice()
-                : (Array.isArray(existingTrip?.routeCoords) ? existingTrip.routeCoords : []);
-            const obj = {
-                id: id || `t_${Date.now()}`,
-                date: $('tripDate').value,
-                category: $('tripCategory').value,
-                start: $('tripStart').value.trim(),
-                destination: $('tripDest').value.trim(),
-                purpose: $('tripPurpose').value.trim(),
-                vehicle: $('tripVehicle').value,
-                miles,
-                odoStart: mileageInputMode === 'odometer' ? $('odoStart').value : '',
-                odoEnd: mileageInputMode === 'odometer' ? $('odoEnd').value : '',
-                routeCoords: savedRouteCoords,
-                createdAt: existingTrip?.createdAt || Date.now()
-            };
-            trips = id ? trips.map(t => t.id === id ? obj : t) : [...trips, obj];
-            saveTrips();
-            gpsRoutePoints = [];
-            resetTripForm();
-            renderMileageSection();
-            showToast(id ? 'Trip updated' : 'Trip logged!');
-        });
-
-        $('tripTableBody').addEventListener('click', e => {
-            const btn = e.target.closest('button[data-trip-action]'); if (!btn) return;
-            const id = btn.dataset.id;
-            const action = btn.dataset.tripAction;
-            if (action === 'map') {
-                const t = trips.find(x => x.id === id);
-                if (t) openTripRouteMap(t);
-                return;
-            }
-            if (action === 'delete') {
-                showConfirmModal('Delete Trip?', 'This trip will be permanently removed.', () => { trips = trips.filter(t => t.id !== id); saveTrips(); renderMileageSection(); showToast('Trip deleted'); });
+        $('gpsAutoStartToggle').addEventListener('change', e => {
+            const on = !!e.target.checked;
+            localStorage.setItem(KEYS.autoStart, on ? '1' : '0');
+            if (on) {
+                startAutoStartWatcher();
+                showToast('Auto-Start at 5 mph enabled');
             } else {
-                const t = trips.find(x => x.id === id); if (!t) return;
-                $('editingTripId').value = t.id; $('tripDate').value = t.date; $('tripCategory').value = t.category; $('tripStart').value = t.start; $('tripDest').value = t.destination; $('tripPurpose').value = t.purpose; $('tripVehicle').value = t.vehicle;
-                setMileageMode('direct'); $('tripMiles').value = t.miles; $('tripEditBanner').classList.remove('hidden'); $('saveTripBtnText').textContent = 'Update Trip';
+                stopAutoStartWatcher();
+                if (gpsWatchId === null && !gpsPaused) {
+                    $('gpsStatusText').textContent = 'Ready to track';
+                    $('gpsAccuracy').textContent = 'Uses device GPS. Keep screen open while driving.';
+                }
+                showToast('Auto-Start disabled');
+            }
+        });
+        $('gpsWakeLockToggle').addEventListener('change', async e => {
+            const on = !!e.target.checked;
+            localStorage.setItem(KEYS.keepAwake, on ? '1' : '0');
+            if (on) {
+                if (gpsWatchId !== null && !gpsPaused) await requestGpsWakeLock();
+                showToast('Screen will stay awake while tracking');
+            } else {
+                await releaseGpsWakeLock();
+                showToast('Screen allowed to sleep (GPS may pause in background)');
             }
         });
 
@@ -1997,6 +2032,21 @@
             loadAll(); resetTripForm(); resetFuelForm();
             attachAutocomplete('tripStart', 'tripStartSuggestions', 'start');
             attachAutocomplete('tripDest', 'tripDestSuggestions', 'dest');
+            if (localStorage.getItem(KEYS.autoStart) === '1') {
+                $('gpsAutoStartToggle').checked = true;
+                startAutoStartWatcher();
+            }
+            if (localStorage.getItem(KEYS.keepAwake) === '0') {
+                $('gpsWakeLockToggle').checked = false;
+            }
+            const savedMainTab = localStorage.getItem(KEYS.mainTab);
+            if (savedMainTab === 'fuel' || savedMainTab === 'mileage') {
+                switchMainTab(savedMainTab);
+            }
+            const savedEntryTab = localStorage.getItem(KEYS.entryTab);
+            if (savedEntryTab === 'manual' || savedEntryTab === 'gps') {
+                setEntryTab(savedEntryTab);
+            }
             renderMileageSection(); renderFuelSection(); pullGoogleSheetSync(); safeIcons();
         });
     </script>
