@@ -1951,6 +1951,74 @@
             const g = parseFloat($('fuelGallons').value), p = parseFloat($('fuelPricePerGal').value);
             if (!isNaN(g) && !isNaN(p) && g > 0 && p > 0) $('fuelTotalCost').value = (g * p).toFixed(2);
         }));
+        $('tripForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const miles = getTripCalculatedMiles();
+            if (miles <= 0) return showToast('Enter miles greater than 0.');
+            const id = $('editingTripId').value;
+            const startVal = $('tripStart').value.trim();
+            const destVal = $('tripDest').value.trim();
+            if (!startVal || !destVal) return showToast('Enter start and destination.');
+
+            const entry = {
+                id: id || `t_${Date.now()}`,
+                date: $('tripDate').value,
+                category: $('tripCategory').value,
+                start: startVal,
+                destination: destVal,
+                purpose: $('tripPurpose').value.trim(),
+                vehicle: $('tripVehicle').value,
+                miles,
+                odoStart: mileageInputMode === 'odometer' ? parseFloat($('odoStart').value) || null : null,
+                odoEnd: mileageInputMode === 'odometer' ? parseFloat($('odoEnd').value) || null : null,
+                routeCoords: gpsRoutePoints.length > 2
+                    ? gpsRoutePoints.slice()
+                    : (selectedCoords.start && selectedCoords.dest
+                        ? [[selectedCoords.start.lat, selectedCoords.start.lon], [selectedCoords.dest.lat, selectedCoords.dest.lon]]
+                        : undefined),
+                createdAt: Date.now()
+            };
+
+            trips = id ? trips.map(t => t.id === id ? { ...t, ...entry } : t) : [...trips, entry];
+            saveTrips();
+            resetTripForm();
+            renderMileageSection();
+            showToast(id ? 'Trip updated' : 'Trip logged!');
+        });
+
+        $('clearTripFormBtn').addEventListener('click', () => { resetTripForm(); showToast('Trip form cleared'); });
+        $('cancelTripEditBtn').addEventListener('click', resetTripForm);
+        $('useCurrentGpsStartBtn').addEventListener('click', useCurrentGpsForStart);
+        $('recalcRouteBtn').addEventListener('click', calculateRouteDistance);
+
+        $('tripTableBody').addEventListener('click', e => {
+            const btn = e.target.closest('button[data-trip-action]');
+            if (!btn) return;
+            const id = btn.dataset.id;
+            const t = trips.find(x => x.id === id);
+            if (!t) return;
+            if (btn.dataset.tripAction === 'delete') {
+                showConfirmModal('Delete Trip?', 'Remove this trip from your log?', () => {
+                    trips = trips.filter(x => x.id !== id);
+                    saveTrips();
+                    renderMileageSection();
+                });
+            } else if (btn.dataset.tripAction === 'map') {
+                openTripRouteMap(t);
+            } else if (btn.dataset.tripAction === 'edit') {
+                $('editingTripId').value = t.id;
+                $('tripDate').value = t.date;
+                $('tripCategory').value = t.category;
+                $('tripStart').value = t.start;
+                $('tripDest').value = t.destination;
+                $('tripPurpose').value = t.purpose;
+                $('tripVehicle').value = t.vehicle;
+                setMileageMode('direct');
+                $('tripMiles').value = t.miles;
+                $('tripEditBanner').classList.remove('hidden');
+                $('saveTripBtnText').textContent = 'Update Trip';
+            }
+        });
         $('fuelForm').addEventListener('submit', e => {
             e.preventDefault();
             const gal = parseFloat($('fuelGallons').value), odo = parseFloat($('fuelOdo').value);
@@ -2004,11 +2072,24 @@
         }
         window.pushCloudSync = async function () {
             if (!GOOGLE_SHEET_SYNC_URL || syncInProgress) return;
-            syncInProgress = true; setSyncBadge('syncing', 'Syncing...');
+            syncInProgress = true;
+            setSyncBadge('syncing', 'Syncing...');
             try {
-                await fetch(GOOGLE_SHEET_SYNC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ trips, fuelLogs, vehicles, bizMonitor, activeTaxYear, updatedAt: Date.now() }) });
+                const res = await fetch(GOOGLE_SHEET_SYNC_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ trips, fuelLogs, vehicles, bizMonitor, activeTaxYear, updatedAt: Date.now() })
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const text = await res.text();
+                if (text && /error|exception/i.test(text)) throw new Error(text.slice(0, 120));
                 setSyncBadge('synced', 'Synced to Google Sheet');
-            } catch { setSyncBadge('error', 'Sync offline (saved locally)'); } finally { syncInProgress = false; }
+            } catch (err) {
+                console.error('Google Sheet sync push failed:', err);
+                setSyncBadge('error', 'Sync offline (saved locally)');
+            } finally {
+                syncInProgress = false;
+            }
         };
         async function pullGoogleSheetSync() {
             if (!GOOGLE_SHEET_SYNC_URL) return setSyncBadge('local', 'Local only');
