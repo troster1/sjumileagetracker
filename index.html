@@ -7,9 +7,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#0f172a">
     <title>St. John's United Personal Use Mileage Tracker</title>
-    <!-- Favicon & Mobile Icon (Cache-busted PNG) -->
-    <link rel="icon" type="image/png" sizes="512x512" href="./mileage-tracker-icon.png?v=3">
-    <link rel="apple-touch-icon" href="./mileage-tracker-icon.png?v=3">
+    <!-- Favicon & Mobile Icon (Inline SVG Emblem) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%23ffffff'/%3E%3Cpath d='M38 30L14 54l24 24' fill='none' stroke='%23009c82' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M60 28l26 26-26 26-20-20' fill='none' stroke='%23ed2939' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M82 30l24 24-24 24' fill='none' stroke='%23f7941d' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M60 44v24M51 53h18' stroke='%231f2a60' stroke-width='7' stroke-linecap='round'/%3E%3Ctext x='60' y='102' font-family='Inter,Arial,sans-serif' font-size='11' font-weight='800' text-anchor='middle' fill='%231f2a60' letter-spacing='0.5'%3EMILEAGE%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%23ffffff'/%3E%3Cpath d='M38 30L14 54l24 24' fill='none' stroke='%23009c82' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M60 28l26 26-26 26-20-20' fill='none' stroke='%23ed2939' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M82 30l24 24-24 24' fill='none' stroke='%23f7941d' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M60 44v24M51 53h18' stroke='%231f2a60' stroke-width='7' stroke-linecap='round'/%3E%3Ctext x='60' y='102' font-family='Inter,Arial,sans-serif' font-size='11' font-weight='800' text-anchor='middle' fill='%231f2a60' letter-spacing='0.5'%3EMILEAGE%3C/text%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Inter Font -->
@@ -59,7 +59,15 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
             <!-- Brand -->
             <div class="flex items-center space-x-2.5 shrink-0">
-                <img src="./mileage-tracker-icon.png?v=3" alt="Mileage Tracker logo" class="w-10 h-10 rounded-xl shadow-sm object-cover bg-white shrink-0">
+                <div class="w-10 h-10 p-1 bg-white rounded-xl shadow-sm flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Mileage Tracker Logo">
+                        <path d="M38 28L14 52l24 24" fill="none" stroke="#009c82" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M60 26l26 26-26 26-20-20" fill="none" stroke="#ed2939" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M82 28l24 24-24 24" fill="none" stroke="#f7941d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M60 42v24M51 51h18" stroke="#1f2a60" stroke-width="7" stroke-linecap="round"/>
+                        <text x="60" y="98" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="800" text-anchor="middle" fill="#1f2a60" letter-spacing="0.4">MILEAGE TRACKER</text>
+                    </svg>
+                </div>
                 <div>
                     <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">St. John's United</h1>
                     <p class="text-[10px] sm:text-[11px] text-emerald-300 font-semibold leading-none mt-0.5">Mileage Tracker</p>
@@ -282,7 +290,7 @@
                                 </div>
                             </div>
 
-                            <!-- Route Status -->
+                            <!-- Route Status & Round-Trip Toggle -->
                             <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-950/40 border border-emerald-800/60 rounded-xl px-3 py-2 text-[11px]">
                                 <div class="flex items-center gap-1.5 text-emerald-300 font-medium">
                                     <i data-lucide="route" class="w-3.5 h-3.5 text-[#009c82] shrink-0"></i>
@@ -294,8 +302,8 @@
                             </div>
 
                             <div>
-                                <label for="tripPurpose" class="block text-xs font-semibold text-slate-300 mb-1">Business Purpose <span class="text-slate-500 font-normal">(optional for quick GPS save)</span></label>
-                                <input type="text" id="tripPurpose" placeholder="e.g., Client walkthrough, supply run" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
+                                <label for="tripPurpose" class="block text-xs font-semibold text-slate-300 mb-1">Business Purpose <span class="text-slate-500 font-normal">(IRS required)</span></label>
+                                <input type="text" id="tripPurpose" placeholder="e.g., Client walkthrough, supply run" required class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#009c82]">
                             </div>
 
                             <div>
@@ -845,6 +853,50 @@
         let gpsGotStartAddress = false;
         let gpsStarting = false;
         let gpsRoutePoints = [];
+        const GPS_DRAFT_KEY = 'milevault_2026_gps_draft_v1';
+
+        function saveGpsDraft() {
+            try {
+                const activeElapsed = gpsElapsedMs + (gpsRunStart && !gpsPaused && gpsWatchId !== null ? Date.now() - gpsRunStart : 0);
+                if (gpsTotalMiles > 0 || gpsPaused || gpsWatchId !== null) {
+                    localStorage.setItem(GPS_DRAFT_KEY, JSON.stringify({
+                        totalMiles: gpsTotalMiles,
+                        elapsedMs: activeElapsed,
+                        paused: gpsPaused || gpsWatchId !== null,
+                        routePoints: gpsRoutePoints,
+                        startAddress: $('tripStart').value || '',
+                        startCoords: selectedCoords.start || null
+                    }));
+                } else {
+                    localStorage.removeItem(GPS_DRAFT_KEY);
+                }
+            } catch {}
+        }
+
+        function restoreGpsDraft() {
+            try {
+                const raw = localStorage.getItem(GPS_DRAFT_KEY);
+                if (!raw) return;
+                const d = JSON.parse(raw);
+                if (!d || !(Number(d.totalMiles) > 0)) return;
+                gpsTotalMiles = Number(d.totalMiles);
+                gpsElapsedMs = Number(d.elapsedMs) || 0;
+                gpsRoutePoints = Array.isArray(d.routePoints) ? d.routePoints : [];
+                gpsPaused = true;
+                if (d.startAddress && !$('tripStart').value) $('tripStart').value = d.startAddress;
+                if (d.startCoords) selectedCoords.start = d.startCoords;
+                $('gpsLiveMiles').textContent = gpsTotalMiles.toFixed(2);
+                $('gpsTimer').textContent = formatElapsed(gpsElapsedMs);
+                $('gpsStatusText').textContent = 'Paused (Recovered)';
+                $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-[#f7941d]';
+                $('gpsStartBtn').innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current"></i> Resume';
+                $('gpsStartBtn').classList.remove('hidden');
+                $('gpsPauseBtn').disabled = true;
+                $('gpsStopBtn').classList.remove('hidden');
+                safeIcons();
+                showToast(`Recovered paused GPS trip (${gpsTotalMiles.toFixed(2)} mi)`);
+            } catch {}
+        }
 
         function getBreadcrumbStepMiles(totalMiles) {
             if (totalMiles > 100) return 0.50;
@@ -1307,7 +1359,7 @@
 
             gpsAutoWatchId = navigator.geolocation.watchPosition(pos => {
                 if (gpsWatchId !== null || gpsPaused || !$('gpsAutoStartToggle')?.checked) return;
-                const speedMps = pos.coords.speed;
+                const speedMps = pos.coords.speed; // meters/sec (may be null on some devices)
                 if (speedMps !== null && !isNaN(speedMps)) {
                     const mph = speedMps * 2.23694;
                     if (mph >= 5) {
@@ -1358,6 +1410,7 @@
                 $('gpsPauseBtn').disabled = false;
                 $('gpsStopBtn').classList.remove('hidden');
 
+                // Immediately fetch the starting GPS address on Start
                 if (!gpsGotStartAddress) {
                     navigator.geolocation.getCurrentPosition(async pos => {
                         if (gpsGotStartAddress) return;
@@ -1379,10 +1432,6 @@
                 gpsWatchId = navigator.geolocation.watchPosition(async pos => {
                     const { latitude, longitude, accuracy } = pos.coords;
                     $('gpsStatusText').textContent = 'Tracking Active';
-                    if (accuracy > 250) {
-                        $('gpsAccuracy').textContent = `Weak signal (±${Math.round(accuracy * 3.281)} ft) — waiting for lock`;
-                        return;
-                    }
                     $('gpsAccuracy').textContent = `GPS Accuracy: ±${Math.round(accuracy * 3.281)} ft`;
                     if (!gpsGotStartAddress) {
                         gpsGotStartAddress = true;
@@ -1392,6 +1441,7 @@
                         $('tripStart').value = addr;
                         showToast('Start GPS address added!');
                     }
+                    if (gpsLastCoords && accuracy > 100) return;
                     if (gpsLastCoords) {
                         const delta = haversineMiles(gpsLastCoords.latitude, gpsLastCoords.longitude, latitude, longitude);
                         if (delta > 0.003) {
@@ -1399,10 +1449,12 @@
                             $('gpsLiveMiles').textContent = gpsTotalMiles.toFixed(2);
                             maybeRecordRoutePoint(latitude, longitude, gpsTotalMiles);
                             gpsLastCoords = { latitude, longitude };
+                            saveGpsDraft();
                         }
                     } else {
                         gpsLastCoords = { latitude, longitude };
                         maybeRecordRoutePoint(latitude, longitude, gpsTotalMiles);
+                        saveGpsDraft();
                     }
                 }, err => {
                     clearGpsWatchers();
@@ -1424,6 +1476,7 @@
             clearGpsWatchers();
             if (gpsRunStart) gpsElapsedMs += Date.now() - gpsRunStart;
             gpsPaused = true; gpsLastCoords = null;
+            saveGpsDraft();
             releaseGpsWakeLock();
             $('gpsStatusText').textContent = 'Paused';
             $('gpsIndicator').className = 'relative inline-block w-2.5 h-2.5 rounded-full bg-[#f7941d]';
@@ -1436,6 +1489,7 @@
         async function stopGps() {
             clearGpsWatchers();
             await releaseGpsWakeLock();
+            localStorage.removeItem(GPS_DRAFT_KEY);
             const lastKnown = gpsLastCoords;
             gpsPaused = false; gpsElapsedMs = 0; gpsRunStart = null; gpsLastCoords = null;
             $('gpsStatusText').textContent = 'Finalizing end address…';
@@ -1457,14 +1511,14 @@
                 }
                 const addr = await reverseGeocodeAddress(lat, lon);
                 $('tripDest').value = addr;
-                $('gpsStatusText').textContent = 'Stopped — Review & Tap Log Trip';
-                showToast(`Captured ${rounded.toFixed(1)} mi — tap Log Trip to save!`);
+                $('gpsStatusText').textContent = 'Stopped — Review & Save';
+                showToast(`Captured ${rounded.toFixed(1)} mi & ending GPS address!`);
             };
             navigator.geolocation.getCurrentPosition(
                 pos => finalizeDest(pos.coords.latitude, pos.coords.longitude),
                 async () => {
                     if (lastKnown) await finalizeDest(lastKnown.latitude, lastKnown.longitude);
-                    else { $('gpsStatusText').textContent = 'Stopped — Review & Tap Log Trip'; showToast(`Captured ${rounded.toFixed(1)} mi — tap Log Trip to save!`); }
+                    else { $('gpsStatusText').textContent = 'Stopped — Review & Save'; showToast(`Captured ${rounded.toFixed(1)} mi from GPS`); }
                 },
                 { enableHighAccuracy: true, timeout: 10000 }
             );
@@ -1474,6 +1528,7 @@
         function clearGpsSession(silent = false) {
             clearGpsWatchers();
             releaseGpsWakeLock();
+            localStorage.removeItem(GPS_DRAFT_KEY);
             gpsPaused = false;
             gpsTotalMiles = 0;
             gpsElapsedMs = 0;
@@ -1902,7 +1957,13 @@
         $('gpsStartBtn').addEventListener('click', startGps);
         $('gpsPauseBtn').addEventListener('click', pauseGps);
         $('gpsStopBtn').addEventListener('click', stopGps);
-        $('gpsClearBtn').addEventListener('click', () => clearGpsSession(false));
+        $('gpsClearBtn').addEventListener('click', () => {
+            if (gpsTotalMiles > 0 || gpsPaused || gpsWatchId !== null) {
+                showConfirmModal('Clear GPS Session?', 'This will discard your current unlogged GPS distance and route.', () => clearGpsSession(false));
+            } else {
+                clearGpsSession(false);
+            }
+        });
         $('gpsAutoStartToggle').addEventListener('change', e => {
             const on = !!e.target.checked;
             localStorage.setItem(KEYS.autoStart, on ? '1' : '0');
@@ -1945,8 +2006,6 @@
             const g = parseFloat($('fuelGallons').value), p = parseFloat($('fuelPricePerGal').value);
             if (!isNaN(g) && !isNaN(p) && g > 0 && p > 0) $('fuelTotalCost').value = (g * p).toFixed(2);
         }));
-
-        // Trip Form & Table Handlers (Previously missing!)
         $('tripForm').addEventListener('submit', e => {
             e.preventDefault();
             const miles = getTripCalculatedMiles();
@@ -2015,7 +2074,6 @@
                 $('saveTripBtnText').textContent = 'Update Trip';
             }
         });
-
         $('fuelForm').addEventListener('submit', e => {
             e.preventDefault();
             const gal = parseFloat($('fuelGallons').value), odo = parseFloat($('fuelOdo').value);
@@ -2077,7 +2135,7 @@
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({ trips, fuelLogs, vehicles, bizMonitor, activeTaxYear, updatedAt: Date.now() })
                 });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
                 const text = await res.text();
                 if (text && /error|exception/i.test(text)) throw new Error(text.slice(0, 120));
                 setSyncBadge('synced', 'Synced to Google Sheet');
@@ -2107,10 +2165,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
-            }
-            loadAll(); resetTripForm(); resetFuelForm();
+            loadAll(); resetTripForm(); restoreGpsDraft();
             attachAutocomplete('tripStart', 'tripStartSuggestions', 'start');
             attachAutocomplete('tripDest', 'tripDestSuggestions', 'dest');
             if (localStorage.getItem(KEYS.autoStart) === '1') {
