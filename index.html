@@ -2186,5 +2186,182 @@
             renderMileageSection(); renderFuelSection(); pullGoogleSheetSync(); safeIcons();
         });
     </script>
+    <script>
+(function () {
+  if (typeof KEYS === 'undefined' || typeof window.pushCloudSync !== 'function') return;
+
+  KEYS.deletedIds = KEYS.deletedIds || 'milevault_2026_deleted_ids_v1';
+
+  let deletedIds = { trips: {}, fuel: {} };
+  let hasInitialPullCompleted = false;
+  let pendingSyncAfterPull = false;
+  let metaUpdatedAt = Date.now();
+
+  function loadDeletedIds() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(KEYS.deletedIds));
+      if (parsed && typeof parsed === 'object') {
+        deletedIds = { trips: parsed.trips || {}, fuel: parsed.fuel || {} };
+      }
+    } catch {}
+  }
+
+  function saveDeletedIds() {
+    localStorage.setItem(KEYS.deletedIds, JSON.stringify(deletedIds));
+  }
+
+  function stampRecords(list) {
+    const now = Date.now();
+    return (Array.isArray(list) ? list : []).map(item => ({
+      ...item,
+      updatedAt: Number(item.updatedAt) || now
+    }));
+  }
+
+  function mergeArrayById(remoteArr, localArr, tombs) {
+    const map = new Map();
+    const tMap = tombs || {};
+    (Array.isArray(remoteArr) ? remoteArr : []).forEach(item => {
+      if (!item || !item.id) return;
+      map.set(item.id, { ...item, updatedAt: Number(item.updatedAt) || 0 });
+    });
+    (Array.isArray(localArr) ? localArr : []).forEach(item => {
+      if (!item || !item.id) return;
+      const rec = { ...item, updatedAt: Number(item.updatedAt) || 0 };
+      const prev = map.get(rec.id);
+      if (!prev || rec.updatedAt >= prev.updatedAt) map.set(rec.id, rec);
+    });
+    Object.keys(tMap).forEach(id => {
+      const delTs = Number(tMap[id]) || 0;
+      const prev = map.get(id);
+      if (prev && (Number(prev.updatedAt) || 0) <= delTs) map.delete(id);
+    });
+    return Array.from(map.values());
+  }
+
+  function mergeTombstones(a, b) {
+    const out = { ...(a || {}) };
+    Object.keys(b || {}).forEach(id => {
+      const ts = Number(b[id]) || 0;
+      if (ts > (Number(out[id]) || 0)) out[id] = ts;
+    });
+    return out;
+  }
+
+  function applyCanonicalState(data) {
+    if (!data || typeof data !== 'object') return;
+    deletedIds = {
+      trips: mergeTombstones(deletedIds.trips, data.deletedIds?.trips),
+      fuel: mergeTombstones(deletedIds.fuel, data.deletedIds?.fuel)
+    };
+    if (Array.isArray(data.trips)) trips = mergeArrayById(data.trips, trips, deletedIds.trips);
+    if (Array.isArray(data.fuelLogs)) fuelLogs = mergeArrayById(data.fuelLogs, fuelLogs, deletedIds.fuel);
+    if (Array.isArray(data.vehicles) && data.vehicles.length) vehicles = data.vehicles;
+    if (data.bizMonitor && typeof data.bizMonitor === 'object') bizMonitor = data.bizMonitor;
+    if (data.activeTaxYear) activeTaxYear = String(data.activeTaxYear);
+
+    localStorage.setItem(KEYS.trips, JSON.stringify(trips));
+    localStorage.setItem(KEYS.fuel, JSON.stringify(fuelLogs));
+    localStorage.setItem(KEYS.vehicles, JSON.stringify(vehicles));
+    localStorage.setItem(KEYS.bizMonitor, JSON.stringify(bizMonitor));
+    saveDeletedIds();
+    if (typeof syncYearMonitorInputs === 'function') syncYearMonitorInputs();
+    if (typeof renderVehicles === 'function') renderVehicles();
+    if (typeof renderMileageSection === 'function') renderMileageSection();
+    if (typeof renderFuelSection === 'function') renderFuelSection();
+  }
+
+  loadDeletedIds();
+
+  // Stamp updatedAt on trip saves/edits
+  const tripForm = document.getElementById('tripForm');
+  if (tripForm) {
+    tripForm.addEventListener('submit', () => {
+      setTimeout(() => {
+        trips = stampRecords(trips);
+        localStorage.setItem(KEYS.trips, JSON.stringify(trips));
+      }, 0);
+    }, true);
+  }
+
+  // Record tombstones on individual trip/fuel deletes (capture phase)
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-delete-trip], [data-delete-fuel]');
+    if (!btn) return;
+    const tripId = btn.getAttribute('data-delete-trip');
+    const fuelId = btn.getAttribute('data-delete-fuel');
+    if (tripId) { deletedIds.trips[tripId] = Date.now(); saveDeletedIds(); }
+    if (fuelId) { deletedIds.fuel[fuelId] = Date.now(); saveDeletedIds(); }
+  }, true);
+
+  // Record tombstones on Clear All
+  const clearAllBtn = document.getElementById('clearAllBtn');
+  if (clearAllBtn) {
+    clearAllBtn.addEventListener('click', () => {
+      const nowTs = Date.now();
+      (trips || []).forEach(t => { if (t?.id) deletedIds.trips[t.id] = nowTs; });
+      (fuelLogs || []).forEach(f => { if (f?.id) deletedIds.fuel[f.id] = nowTs; });
+      saveDeletedIds();
+    }, true);
+  }
+
+  // Gate pushes until initial pull completes, and merge canonical response from doPost
+  const rawPush = window.pushCloudSync.bind(window);
+  window.pushCloudSync = async function () {
+    if (!hasInitialPullCompleted) {
+      pendingSyncAfterPull = true;
+      return;
+    }
+    trips = stampRecords(trips);
+    fuelLogs = stampRecords(fuelLogs);
+    metaUpdatedAt = Date.now();
+    const origFetch = window.fetch.bind(window);
+    window.fetch = async (url, opts = {}) => {
+      if (typeof GOOGLE_SHEET_SYNC_URL !== 'undefined' && String(url).startsWith(GOOGLE_SHEET_SYNC_URL) && opts.method === 'POST') {
+        const bodyObj = JSON.parse(opts.body || '{}');
+        bodyObj.trips = stampRecords(trips);
+        bodyObj.fuelLogs = stampRecords(fuelLogs);
+        bodyObj.deletedIds = deletedIds;
+        bodyObj.metaUpdatedAt = metaUpdatedAt;
+        opts = { ...opts, body: JSON.stringify(bodyObj) };
+        const res = await origFetch(url, opts);
+        const clone = res.clone();
+        try {
+          const parsed = JSON.parse(await clone.text());
+          if (parsed?.ok) applyCanonicalState(parsed);
+        } catch {}
+        return res;
+      }
+      return origFetch(url, opts);
+    };
+    try {
+      return await rawPush();
+    } finally {
+      window.fetch = origFetch;
+    }
+  };
+
+  if (typeof pullGoogleSheetSync === 'function') {
+    const rawPull = pullGoogleSheetSync;
+    pullGoogleSheetSync = async function () {
+      const res = await rawPull();
+      hasInitialPullCompleted = true;
+      applyCanonicalState({
+        trips,
+        fuelLogs,
+        vehicles,
+        bizMonitor,
+        deletedIds,
+        activeTaxYear
+      });
+      if (pendingSyncAfterPull) {
+        pendingSyncAfterPull = false;
+        await window.pushCloudSync();
+      }
+      return res;
+    };
+  }
+})();
+</script>
 </body>
 </html>
