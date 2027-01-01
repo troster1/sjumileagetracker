@@ -290,7 +290,7 @@
     const ACTIVE_GPS_KEY = 'sju_mt_v3_active_gps';
     const FUEL_STORAGE_KEY = 'sju_mt_v3_fuel';
     const SYNC_URL_STORAGE_KEY = 'sju_mt_v3_sync_url';
-    const TRIPS_SHEET_NAME = 'trips';
+    const TRIPS_SHEET_NAME = 'Trips';
     const FUEL_SHEET_NAME = 'Fuel';
     const ALV = 17042.25;
     const DEFAULT_APPS_SCRIPT_URL = '';
@@ -329,9 +329,28 @@
     }
     function saveJson(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 
+    function parseLocalDate(raw) {
+      if (!raw) return '';
+      if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+        const y = raw.getFullYear();
+        const m = String(raw.getMonth() + 1).padStart(2, '0');
+        const d = String(raw.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      const s = String(raw).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const parsed = new Date(s);
+      if (!Number.isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = String(parsed.getMonth() + 1).padStart(2, '0');
+        const d = String(parsed.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      return '';
+    }
+
     function normalizeTripRow(row, i = 0) {
-      const dateRaw = row.date ?? row.Date ?? '';
-      const date = dateRaw instanceof Date ? dateRaw.toISOString().slice(0, 10) : String(dateRaw).slice(0, 10);
+      const date = parseLocalDate(row.date ?? row.Date ?? '');
       const category = String(row.category ?? row.type ?? row.Type ?? 'Business').trim() || 'Business';
       const startAddress = String(row.start ?? row.startAddress ?? row.Start ?? '').trim();
       const endAddress = String(row.destination ?? row.endAddress ?? row.Destination ?? '').trim();
@@ -493,15 +512,8 @@
 
       const trip = normalizeTripRow({
         id: String(Date.now()),
-        date: document.getElementById('tripDate').value || new Date().toISOString().slice(0, 10),
-        category,
-        type: category,
-        start: startAddress,
-        startAddress,
-        destination: endAddress,
-        endAddress,
-        purpose: notes,
-        notes,
+        date: document.getElementById('tripDate').value || parseLocalDate(new Date()),
+        category, type: category, start: startAddress, startAddress, destination: endAddress, endAddress, purpose: notes, notes,
         vehicle: document.getElementById('vehicleInput').value.trim() || '2026 GMC Sierra 1500 Denali (3.0L Duramax)',
         startOdo, endOdo, miles, pauseCount: activeGps.pauseCount, pausedMs: activeGps.pausedMs, routePoints: activeGps.routePoints, source: 'gps',
         updatedAt: Date.now()
@@ -543,15 +555,8 @@
 
       const trip = normalizeTripRow({
         id: String(Date.now()),
-        date: document.getElementById('tripDate').value || new Date().toISOString().slice(0, 10),
-        category,
-        type: category,
-        start: startAddress,
-        startAddress,
-        destination: endAddress,
-        endAddress,
-        purpose: notes,
-        notes,
+        date: document.getElementById('tripDate').value || parseLocalDate(new Date()),
+        category, type: category, start: startAddress, startAddress, destination: endAddress, endAddress, purpose: notes, notes,
         vehicle: document.getElementById('vehicleInput').value.trim(),
         startOdo, endOdo: endRaw === '' ? null : parseFloat(endRaw), miles: Number.isFinite(miles) ? Number(miles.toFixed(2)) : 0, routePoints: [], source: 'manual',
         updatedAt: Date.now()
@@ -730,19 +735,10 @@
 
       trips[idx] = normalizeTripRow({
         ...trips[idx],
-        date: document.getElementById('editDate').value,
-        category,
-        type: category,
-        start: startAddress,
-        startAddress,
-        destination: endAddress,
-        endAddress,
-        purpose: notes,
-        notes,
-        startOdo: startRaw === '' ? null : parseFloat(startRaw),
-        endOdo: endRaw === '' ? null : parseFloat(endRaw),
-        miles: Number((parseFloat(document.getElementById('editMiles').value) || 0).toFixed(2)),
-        updatedAt: Date.now()
+        date: document.getElementById('editDate').value, category, type: category,
+        start: startAddress, startAddress, destination: endAddress, endAddress, purpose: notes, notes,
+        startOdo: startRaw === '' ? null : parseFloat(startRaw), endOdo: endRaw === '' ? null : parseFloat(endRaw),
+        miles: Number((parseFloat(document.getElementById('editMiles').value) || 0).toFixed(2)), updatedAt: Date.now()
       });
       saveTrips(trips); renderTrips(); updateSummaryCards(); syncTripToSheets(trips[idx]); closeEditTripModal();
     }
@@ -751,7 +747,7 @@
       const form = document.getElementById('fuelLogForm');
       form.classList.toggle('hidden'); form.classList.toggle('grid');
       if (!form.classList.contains('hidden')) {
-        document.getElementById('fuelDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('fuelDate').value = parseLocalDate(new Date());
         const entries = loadFuelEntries();
         const lastOdo = entries.length ? Math.max(...entries.map(e => Number(e.odo) || 0)) : loadMeta().lastOdo;
         if (lastOdo) document.getElementById('fuelOdo').value = lastOdo;
@@ -870,16 +866,20 @@
     }
 
     function normalizeFuelRow(row, i) {
-      const dateRaw = row.date ?? row.Date ?? '';
-      const date = dateRaw instanceof Date ? dateRaw.toISOString().slice(0, 10) : String(dateRaw).slice(0, 10);
+      const date = parseLocalDate(row.date ?? row.Date ?? row.id ?? '');
       const odo = Number(row.odo ?? row.Odometer ?? row.odometer);
       const gallons = Number(row.gallons ?? row.Gallons ?? row.gal);
-      const costRaw = row.cost ?? row.TotalCost ?? row['Total Cost'] ?? row.totalCost ?? '';
+      const costRaw = row.totalCost ?? row.cost ?? row.TotalCost ?? row['Total Cost'] ?? '';
       const cost = costRaw === '' || costRaw === null || costRaw === undefined ? null : Number(costRaw);
       return {
-        id: String(row.id ?? row.ID ?? `${date}-${odo}-${i}`), date,
-        odo: Number.isFinite(odo) ? odo : NaN, gallons: Number.isFinite(gallons) ? gallons : NaN,
+        id: String(row.id ?? row.ID ?? `${date}-${odo}-${i}`),
+        date,
+        odo: Number.isFinite(odo) ? odo : NaN,
+        gallons: Number.isFinite(gallons) ? gallons : NaN,
         cost: cost !== null && Number.isFinite(cost) ? cost : null,
+        fuelType: String(row.fuelType ?? row.vehicle ?? 'Diesel'),
+        station: String(row.station ?? ''),
+        fullTank: Boolean(row.fullTank),
         vehicle: String(row.vehicle ?? row.Vehicle ?? '2026 GMC Sierra 1500 Denali (3.0L Duramax)')
       };
     }
@@ -888,7 +888,7 @@
       const url = getAppsScriptUrl();
       if (!url) return false;
       try {
-        const res = await fetch(`${url}?sheet=${encodeURIComponent(TRIPS_SHEET_NAME)}`);
+        const res = await fetch(`${url}?sheet=${encodeURIComponent(TRIPS_SHEET_NAME)}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!data.ok || !Array.isArray(data.rows)) throw new Error(data.error || 'Bad trips response');
@@ -897,15 +897,11 @@
         const merged = data.rows.map((r, i) => {
           const norm = normalizeTripRow(r, i);
           const existing = localById.get(String(norm.id));
-          if (!norm.routePoints.length && existing?.routePoints?.length) {
-            norm.routePoints = existing.routePoints;
-          }
+          if (!norm.routePoints.length && existing?.routePoints?.length) norm.routePoints = existing.routePoints;
           return norm;
         }).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
 
-        saveTrips(merged);
-        renderTrips();
-        updateSummaryCards();
+        saveTrips(merged); renderTrips(); updateSummaryCards();
         return true;
       } catch (err) {
         console.warn('Trips pull failed, using local cache:', err);
@@ -920,11 +916,13 @@
         return false;
       }
       try {
-        const res = await fetch(`${url}?sheet=${encodeURIComponent(FUEL_SHEET_NAME)}`);
+        const res = await fetch(`${url}?sheet=${encodeURIComponent(FUEL_SHEET_NAME)}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!data.ok || !Array.isArray(data.rows)) throw new Error(data.error || 'Bad fuel response');
-        const cleaned = data.rows.map(normalizeFuelRow).filter(r => r.date && Number.isFinite(r.odo) && Number.isFinite(r.gallons) && r.gallons > 0);
+        const cleaned = data.rows
+          .map(normalizeFuelRow)
+          .filter(r => Number.isFinite(r.odo) && Number.isFinite(r.gallons) && r.gallons > 0);
         saveFuelEntries(cleaned); renderMpgAnalyzer();
         return true;
       } catch (err) {
@@ -978,14 +976,14 @@
     function exportCsv() {
       const trips = loadTrips();
       downloadCsv(
-        `sju-mileage-${new Date().toISOString().slice(0, 10)}.csv`,
+        `sju-mileage-${parseLocalDate(new Date())}.csv`,
         ['id', 'date', 'category', 'start', 'destination', 'purpose', 'vehicle', 'miles', 'updatedAt'],
         trips.map(t => [t.id, t.date, t.category || t.type, t.startAddress || t.start, t.endAddress || t.destination, t.notes || t.purpose, t.vehicle || '', t.miles, t.updatedAt || ''])
       );
     }
     function exportFuelCsv() {
       const fuel = loadFuelEntries();
-      downloadCsv(`sju-fuel-${new Date().toISOString().slice(0, 10)}.csv`, ['Date', 'Odometer', 'Gallons', 'TotalCost', 'Vehicle'], fuel.map(f => [f.date, f.odo, f.gallons, f.cost ?? '', f.vehicle ?? '']));
+      downloadCsv(`sju-fuel-${parseLocalDate(new Date())}.csv`, ['Date', 'Odometer', 'Gallons', 'TotalCost', 'Vehicle'], fuel.map(f => [f.date, f.odo, f.gallons, f.cost ?? '', f.vehicle ?? '']));
     }
 
     function resetCache() {
@@ -1000,7 +998,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('tripDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('tripDate').value = parseLocalDate(new Date());
       const meta = loadMeta();
       if (typeof meta.lastOdo === 'number') document.getElementById('startOdoInput').value = meta.lastOdo;
       renderTrips(); updateSummaryCards(); renderMpgAnalyzer(); syncGpsControlsUI();
