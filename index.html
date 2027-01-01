@@ -312,6 +312,15 @@
       background: #090f1d;
     }
 
+    .route-modal-map {
+      height: 300px;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #090f1d;
+    }
+
     .btn-save {
       width: 100%;
       min-height: clamp(48px, 6.6dvh, 56px);
@@ -329,9 +338,18 @@
       color: #e2e8f0;
     }
 
+    .btn-map-sm {
+      min-height: 36px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      background: #0c2d3d;
+      border-color: #0284c7;
+      color: #7dd3fc;
+    }
+
     .btn-edit-sm {
       min-height: 36px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       font-size: 0.82rem;
       background: #172554;
       border-color: #1d4ed8;
@@ -340,7 +358,7 @@
 
     .btn-danger-sm {
       min-height: 36px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       font-size: 0.82rem;
       background: #2a1215;
       border-color: #7f1d1d;
@@ -411,6 +429,7 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       font-size: 0.9rem;
+      flex-wrap: wrap;
     }
 
     .log-right {
@@ -456,7 +475,7 @@
 
     .modal-card {
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
       max-height: 90dvh;
       overflow-y: auto;
       background: var(--surface);
@@ -494,6 +513,7 @@
       .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .row-2, .row-3, .row-3-equal, .kpis { grid-template-columns: 1fr; }
       .map-box { height: 190px; }
+      .route-modal-map { height: 240px; }
     }
   </style>
 </head>
@@ -502,7 +522,7 @@
     <div class="header">
       <div class="title">
         <h1>David's Mileage Tracker</h1>
-        <p id="cacheStatus">Local cache ready (13 trips)</p>
+        <p id="cacheStatus">Local cache ready (15 trips)</p>
       </div>
       <button id="actionsBtn" class="btn-actions" type="button"
         aria-label="Open menu" aria-expanded="false" aria-controls="actionsMenu">
@@ -524,8 +544,8 @@
 
     <div class="tabs" role="tablist">
       <button class="tab active" role="tab" data-view="home" type="button">Home</button>
-      <button class="tab" role="tab" data-view="log" id="logTabBtn" type="button">Mileage Log (13)</button>
-      <button class="tab" role="tab" data-view="mpg" id="mpgTabBtn" type="button">MPG (0)</button>
+      <button class="tab" role="tab" data-view="log" id="logTabBtn" type="button">Mileage Log (15)</button>
+      <button class="tab" role="tab" data-view="mpg" id="mpgTabBtn" type="button">MPG (2)</button>
       <button class="tab" role="tab" data-view="fringe" type="button">Fringe</button>
     </div>
 
@@ -748,6 +768,7 @@
     </section>
   </div>
 
+  <!-- Edit Modal (Trips & Fuel) -->
   <div id="editModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
     <form id="editForm" class="modal-card">
       <div class="card-header">
@@ -759,6 +780,20 @@
         <button class="btn-save" type="submit" style="min-height:44px;">Save Changes</button>
       </div>
     </form>
+  </div>
+
+  <!-- Route History Map Modal -->
+  <div id="routeModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="routeModalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <div>
+          <h2 id="routeModalTitle" style="margin:0;">Trip Route History</h2>
+          <p id="routeModalMeta" class="status" style="margin:4px 0 0;"></p>
+        </div>
+        <button id="closeRouteBtn" class="btn-secondary" type="button" style="min-height:38px; padding:4px 12px;">Close</button>
+      </div>
+      <div id="routeHistoryMap" class="route-modal-map"></div>
+    </div>
   </div>
 
   <div id="toast" class="toast" hidden></div>
@@ -785,11 +820,10 @@
     const coordsCache = { start: null, dest: null };
     let routePoints = [];
 
-    // Leaflet map setup (centered on Billings, MT)
-    let map = null;
-    let startMarker = null;
-    let destMarker = null;
-    let routeLayer = null;
+    // Main Home map
+    let map = null, startMarker = null, destMarker = null, routeLayer = null;
+    // Modal route history map
+    let historyMap = null, historyLayer = null, historyStart = null, historyEnd = null;
 
     function initMap() {
       if (map || typeof L === "undefined") return;
@@ -811,7 +845,6 @@
         if (!destMarker) destMarker = L.circleMarker(coordsCache.dest, { radius: 7, color: "#f59e0b", fillOpacity: 0.9 }).addTo(map);
         else destMarker.setLatLng(coordsCache.dest);
       }
-
       if (routePoints.length > 1) {
         routeLayer.setLatLngs(routePoints);
         map.fitBounds(routeLayer.getBounds(), { padding: [24, 24] });
@@ -823,31 +856,48 @@
       }
     }
 
+    async function geocodeAddress(query) {
+      const res = await fetch(
+        `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1&lat=45.7833&lon=-108.5007`
+      );
+      if (!res.ok) return null;
+      const data = await res.json();
+      const feat = data.features && data.features[0];
+      if (!feat || !feat.geometry || !Array.isArray(feat.geometry.coordinates)) return null;
+      const [lon, lat] = feat.geometry.coordinates;
+      return [lat, lon];
+    }
+
+    async function fetchOsrmBetween(a, b) {
+      const [lat1, lon1] = a;
+      const [lat2, lon2] = b;
+      const url = `https://router.project-osrm.org/route/v1/driving/${lon1},${lat1};${lon2},${lat2}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const r = data.routes && data.routes[0];
+      if (!r) return null;
+      return {
+        coords: r.geometry.coordinates.map(([lon, lat]) => [lat, lon]),
+        miles: r.distance / 1609.344
+      };
+    }
+
     async function fetchOsrmRoute() {
       if (!coordsCache.start || !coordsCache.dest) return;
-      const [lat1, lon1] = coordsCache.start;
-      const [lat2, lon2] = coordsCache.dest;
       try {
-        const url = `https://router.project-osrm.org/route/v1/driving/${lon1},${lat1};${lon2},${lat2}?overview=full&geometries=geojson`;
-        const res = await fetch(url);
-        if (!res.ok) return;
-        const data = await res.json();
-        const r = data.routes && data.routes[0];
+        const r = await fetchOsrmBetween(coordsCache.start, coordsCache.dest);
         if (!r) return;
-        routePoints = r.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
-        const miles = r.distance / 1609.344;
+        routePoints = r.coords;
         const milesInput = document.getElementById("tripMiles");
-        if (!milesInput.value) milesInput.value = miles.toFixed(1);
+        if (!milesInput.value) milesInput.value = r.miles.toFixed(1);
         updateMapOverlay();
       } catch (_) {}
     }
 
     async function reverseGeocode(lat, lon) {
       try {
-        const res = await fetch(
-          `https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`,
-          { headers: { Accept: "application/json" } }
-        );
+        const res = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);
         if (res.ok) {
           const data = await res.json();
           const p = data.features && data.features[0] && data.features[0].properties;
@@ -868,33 +918,22 @@
       input.addEventListener("input", () => {
         clearTimeout(timer);
         const q = input.value.trim();
-        if (q.length < 3) {
-          box.hidden = true;
-          return;
-        }
+        if (q.length < 3) { box.hidden = true; return; }
         timer = setTimeout(async () => {
           try {
-            const res = await fetch(
-              `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=45.7833&lon=-108.5007`
-            );
+            const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=45.7833&lon=-108.5007`);
             if (!res.ok) return;
             const data = await res.json();
             const feats = data.features || [];
-            if (!feats.length) {
-              box.hidden = true;
-              return;
-            }
+            if (!feats.length) { box.hidden = true; return; }
             box.innerHTML = feats.map((f, idx) => {
               const p = f.properties || {};
-              const label = [p.name, p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.city, p.state]
-                .filter(Boolean).join(", ") || q;
+              const label = [p.name, p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.city, p.state].filter(Boolean).join(", ") || q;
               const [lon, lat] = f.geometry.coordinates;
               return `<button type="button" class="suggestion-item" data-idx="${idx}" data-lat="${lat}" data-lon="${lon}" data-label="${label.replace(/"/g, "&quot;")}">${label}</button>`;
             }).join("");
             box.hidden = false;
-          } catch (_) {
-            box.hidden = true;
-          }
+          } catch (_) { box.hidden = true; }
         }, 280);
       });
 
@@ -909,11 +948,83 @@
       });
 
       document.addEventListener("click", (e) => {
-        if (!e.target.closest(`#${inputId}`) && !e.target.closest(`#${listId}`)) {
-          box.hidden = true;
-        }
+        if (!e.target.closest(`#${inputId}`) && !e.target.closest(`#${listId}`)) box.hidden = true;
       });
     }
+
+    function parseTripRoute(trip) {
+      if (Array.isArray(trip.routePoints) && trip.routePoints.length) return trip.routePoints;
+      if (typeof trip.routeJson === "string" && trip.routeJson.trim()) {
+        try {
+          const parsed = JSON.parse(trip.routeJson);
+          if (Array.isArray(parsed)) return parsed.map(p => Array.isArray(p) ? p : [p.lat, p.lon]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+        } catch (_) {}
+      }
+      return [];
+    }
+
+    async function openRouteHistoryModal(id) {
+      const trip = state.trips.find((t) => String(t.id) === String(id));
+      if (!trip) return;
+
+      const modal = document.getElementById("routeModal");
+      const titleEl = document.getElementById("routeModalTitle");
+      const metaEl = document.getElementById("routeModalMeta");
+      titleEl.textContent = `${trip.date || "Trip"} • ${(Number(trip.miles) || 0).toFixed(1)} mi`;
+      metaEl.textContent = trip.purpose || trip.start || trip.destination || trip.vehicle || "";
+      modal.hidden = false;
+
+      if (!historyMap && typeof L !== "undefined") {
+        historyMap = L.map("routeHistoryMap").setView([45.7833, -108.5007], 11);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(historyMap);
+        historyLayer = L.polyline([], { color: "#34d399", weight: 4 }).addTo(historyMap);
+      }
+      setTimeout(() => historyMap && historyMap.invalidateSize(), 60);
+
+      if (historyStart) { historyMap.removeLayer(historyStart); historyStart = null; }
+      if (historyEnd) { historyMap.removeLayer(historyEnd); historyEnd = null; }
+      historyLayer.setLatLngs([]);
+
+      let pts = parseTripRoute(trip);
+      if (pts.length < 2) {
+        const startQuery = trip.start || (trip.purpose && trip.purpose.includes("Billings") ? trip.purpose : "");
+        const destQuery = trip.dest || trip.destination || "Billings, MT";
+        if (startQuery) {
+          metaEl.textContent = "Estimating driving route from addresses…";
+          const a = await geocodeAddress(startQuery);
+          const b = await geocodeAddress(destQuery);
+          if (a && b) {
+            const routed = await fetchOsrmBetween(a, b);
+            pts = routed ? routed.coords : [a, b];
+          } else if (a || b) {
+            pts = [a || b];
+          }
+        }
+      }
+
+      if (pts.length === 1) {
+        historyStart = L.circleMarker(pts[0], { radius: 8, color: "#10b981", fillOpacity: 0.9 }).addTo(historyMap);
+        historyMap.setView(pts[0], 13);
+        metaEl.textContent = `${trip.purpose || trip.start || "Location"} (single pin)`;
+      } else if (pts.length >= 2) {
+        historyLayer.setLatLngs(pts);
+        historyStart = L.circleMarker(pts[0], { radius: 7, color: "#10b981", fillOpacity: 0.95 }).addTo(historyMap);
+        historyEnd = L.circleMarker(pts[pts.length - 1], { radius: 7, color: "#f59e0b", fillOpacity: 0.95 }).addTo(historyMap);
+        historyMap.fitBounds(historyLayer.getBounds(), { padding: [24, 24] });
+      } else {
+        metaEl.textContent = "No GPS track or geocodable address saved for this trip.";
+      }
+    }
+
+    document.getElementById("closeRouteBtn").addEventListener("click", () => {
+      document.getElementById("routeModal").hidden = true;
+    });
+    document.getElementById("routeModal").addEventListener("click", (e) => {
+      if (e.target.id === "routeModal") e.target.hidden = true;
+    });
 
     function normalizeFuelEntry(item, idx = 0) {
       const gallons = Number(item.gallons ?? item.gal ?? item.fuelGallons ?? 0) || 0;
@@ -950,7 +1061,7 @@
         }
       } catch (_) {}
       return {
-        trips: Array.from({ length: 13 }, (_, i) => ({
+        trips: Array.from({ length: 15 }, (_, i) => ({
           id: i + 1,
           date: "2027-01-01",
           type: i % 3 === 0 ? "Personal" : "Business",
@@ -990,8 +1101,8 @@
         action: "syncTrips",
         reason,
         replaceMissing: true,
-        allowEmptyTrips: false,
-        allowEmptyFuel: false,
+        allowEmptyTrips: state.trips.length === 0,
+        allowEmptyFuel: state.fuelLogs.length === 0,
         vehicle: "2026 GMC Sierra 1500 Denali (3.0L Duramax)",
         year: state.year,
         valuation: state.valuation,
@@ -1005,7 +1116,6 @@
         if (a.odo && b.odo && a.odo !== b.odo) return a.odo - b.odo;
         return a.date.localeCompare(b.date);
       });
-
       const mpgById = new Map();
       const series = [];
       let totalGallons = 0, totalCost = 0, totalDeltaMiles = 0, totalDeltaGallons = 0;
@@ -1014,28 +1124,15 @@
         const entry = asc[i];
         totalGallons += entry.gallons || 0;
         totalCost += entry.cost || 0;
-
         let mpg = null;
         if (i > 0 && entry.odo > 0 && asc[i - 1].odo > 0 && entry.gallons > 0) {
           const deltaMi = entry.odo - asc[i - 1].odo;
-          if (deltaMi > 0) {
-            mpg = deltaMi / entry.gallons;
-            totalDeltaMiles += deltaMi;
-            totalDeltaGallons += entry.gallons;
-          }
-        } else if (entry.explicitMpg > 0) {
-          mpg = entry.explicitMpg;
-        }
-
-        if (mpg && Number.isFinite(mpg)) {
-          mpgById.set(entry.id, mpg);
-          series.push({ date: entry.date, mpg, odo: entry.odo });
-        }
+          if (deltaMi > 0) { mpg = deltaMi / entry.gallons; totalDeltaMiles += deltaMi; totalDeltaGallons += entry.gallons; }
+        } else if (entry.explicitMpg > 0) mpg = entry.explicitMpg;
+        if (mpg && Number.isFinite(mpg)) { mpgById.set(entry.id, mpg); series.push({ date: entry.date, mpg, odo: entry.odo }); }
       }
 
-      const avgMpg = totalDeltaGallons > 0
-        ? totalDeltaMiles / totalDeltaGallons
-        : series.length ? series.reduce((s, x) => s + x.mpg, 0) / series.length : null;
+      const avgMpg = totalDeltaGallons > 0 ? totalDeltaMiles / totalDeltaGallons : series.length ? series.reduce((s, x) => s + x.mpg, 0) / series.length : null;
       const latestMpg = series.length ? series[series.length - 1].mpg : null;
       const desc = [...asc].reverse().map((entry) => ({ ...entry, mpg: mpgById.get(entry.id) ?? null }));
       return { desc, series, totalGallons, totalCost, avgMpg, latestMpg };
@@ -1050,25 +1147,20 @@
       const W = 600, H = 150, padL = 44, padR = 24, padT = 18, padB = 28;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const vals = series.map((d) => d.mpg);
-      const minV = Math.floor(Math.min(...vals) - 1);
-      const maxV = Math.ceil(Math.max(...vals) + 1);
+      const minV = Math.floor(Math.min(...vals) - 1), maxV = Math.ceil(Math.max(...vals) + 1);
       const span = Math.max(1, maxV - minV);
-
       const pts = series.map((d, i) => ({
         x: series.length === 1 ? padL + plotW / 2 : padL + (i / (series.length - 1)) * plotW,
         y: padT + plotH - ((d.mpg - minV) / span) * plotH,
         d
       }));
-
       const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
       const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
       const dots = pts.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#34d399" stroke="#070b14" stroke-width="1.5" />`).join("");
-      const firstLabel = series[0].date.slice(5);
-      const lastLabel = series[series.length - 1].date.slice(5);
+      const firstLabel = series[0].date.slice(5), lastLabel = series[series.length - 1].date.slice(5);
       const xAxisText = series.length === 1
         ? `<text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#94a3b8" font-size="11">${firstLabel} (${series[0].mpg.toFixed(1)} MPG)</text>`
         : `<text x="${padL}" y="${H - 6}" fill="#94a3b8" font-size="11">${firstLabel}</text><text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="#94a3b8" font-size="11">${lastLabel}</text>`;
-
       svg.innerHTML = `
         <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#1e293b" stroke-dasharray="3 3" />
         <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#334155" />
@@ -1099,8 +1191,7 @@
     });
     document.addEventListener("click", (e) => {
       if (!actionsMenu.hidden && !e.target.closest(".header")) {
-        actionsMenu.hidden = true;
-        actionsBtn.setAttribute("aria-expanded", "false");
+        actionsMenu.hidden = true; actionsBtn.setAttribute("aria-expanded", "false");
       }
     });
 
@@ -1176,8 +1267,7 @@
     }, 60000);
 
     async function updateFromSheet({ silent = false } = {}) {
-      actionsMenu.hidden = true;
-      actionsBtn.setAttribute("aria-expanded", "false");
+      actionsMenu.hidden = true; actionsBtn.setAttribute("aria-expanded", "false");
       if (!silent) showToast("Updating from Google Sheets…");
       try {
         const res = await fetch(`${SHEET_URL}?action=getData`, { cache: "no-store" });
@@ -1214,28 +1304,18 @@
       document.getElementById("exportCsvBtn").click();
     });
 
-    const yearEl = document.getElementById("periodYear");
-    const startEl = document.getElementById("periodStart");
-    const endEl = document.getElementById("periodEnd");
-    const startOdoPeriodEl = document.getElementById("periodStartOdo");
-    const fmvEl = document.getElementById("vehicleFmv");
-    const alvEl = document.getElementById("annualLeaseValue");
-    const fuelEl = document.getElementById("fuelIncluded");
+    const yearEl = document.getElementById("periodYear"), startEl = document.getElementById("periodStart"), endEl = document.getElementById("periodEnd");
+    const startOdoPeriodEl = document.getElementById("periodStartOdo"), fmvEl = document.getElementById("vehicleFmv"), alvEl = document.getElementById("annualLeaseValue"), fuelEl = document.getElementById("fuelIncluded");
 
     function syncPeriodInputs() {
-      const y = state.year || "2027";
-      const p = state.periods[y] || PERIOD_DEFAULTS[2027];
+      const y = state.year || "2027", p = state.periods[y] || PERIOD_DEFAULTS[2027];
       yearEl.value = y; startEl.value = p.start; endEl.value = p.end; startOdoPeriodEl.value = p.odo;
       document.getElementById("startOdoInput").value = p.odo;
-      fmvEl.value = state.valuation.fmv || ""; alvEl.value = state.valuation.alv || "";
-      fuelEl.value = state.valuation.fuelIncluded || "no";
+      fmvEl.value = state.valuation.fmv || ""; alvEl.value = state.valuation.alv || ""; fuelEl.value = state.valuation.fuelIncluded || "no";
     }
 
     yearEl.addEventListener("change", () => { state.year = yearEl.value; syncPeriodInputs(); saveState(); render(); });
-    fmvEl.addEventListener("input", () => {
-      const autoAlv = lookupAlvFromFmv(fmvEl.value);
-      if (autoAlv && !alvEl.dataset.manual) alvEl.value = autoAlv;
-    });
+    fmvEl.addEventListener("input", () => { const autoAlv = lookupAlvFromFmv(fmvEl.value); if (autoAlv && !alvEl.dataset.manual) alvEl.value = autoAlv; });
     alvEl.addEventListener("input", () => { alvEl.dataset.manual = "1"; });
     document.getElementById("saveFringeBtn").addEventListener("click", () => {
       const y = yearEl.value;
@@ -1247,14 +1327,8 @@
 
     // GPS tracking
     let gpsWatchId = null, gpsPaused = false, gpsPoints = 0, gpsMiles = 0, lastCoord = null;
-    const gpsStatusEl = document.getElementById("gpsStatus");
-    const startGpsBtn = document.getElementById("startGpsBtn");
-    const pauseGpsBtn = document.getElementById("pauseGpsBtn");
-
-    function updateGpsStatus(label) {
-      gpsStatusEl.textContent = `${label} • ${gpsPoints}p • ${gpsMiles.toFixed(1)}m`;
-    }
-
+    const gpsStatusEl = document.getElementById("gpsStatus"), startGpsBtn = document.getElementById("startGpsBtn"), pauseGpsBtn = document.getElementById("pauseGpsBtn");
+    function updateGpsStatus(label) { gpsStatusEl.textContent = `${label} • ${gpsPoints}p • ${gpsMiles.toFixed(1)}m`; }
     function haversineMiles(a, b) {
       const R = 3958.8, toRad = (d) => (d * Math.PI) / 180;
       const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
@@ -1264,8 +1338,7 @@
 
     startGpsBtn.addEventListener("click", () => {
       if (gpsWatchId !== null) {
-        navigator.geolocation.clearWatch(gpsWatchId);
-        gpsWatchId = null; gpsPaused = false;
+        navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; gpsPaused = false;
         startGpsBtn.textContent = "Start GPS"; pauseGpsBtn.textContent = "Pause";
         document.getElementById("tripMiles").value = gpsMiles.toFixed(1);
         const startOdo = Number(document.getElementById("startOdoInput").value);
@@ -1275,27 +1348,18 @@
         return;
       }
       if (!navigator.geolocation) return showToast("Geolocation unavailable");
-      routePoints = [];
-      gpsPaused = false;
-      startGpsBtn.textContent = "Stop GPS";
-      updateGpsStatus("Tracking");
+      routePoints = []; gpsPaused = false; startGpsBtn.textContent = "Stop GPS"; updateGpsStatus("Tracking");
       gpsWatchId = navigator.geolocation.watchPosition(
         async (pos) => {
           if (gpsPaused) return;
-          const lat = pos.coords.latitude, lon = pos.coords.longitude;
-          const coord = { lat, lon };
+          const lat = pos.coords.latitude, lon = pos.coords.longitude, coord = { lat, lon };
           if (!lastCoord) {
             coordsCache.start = [lat, lon];
             const startInput = document.getElementById("startAddr");
             if (!startInput.value) startInput.value = await reverseGeocode(lat, lon);
-          } else {
-            gpsMiles += haversineMiles(lastCoord, coord);
-          }
-          lastCoord = coord;
-          routePoints.push([lat, lon]);
-          gpsPoints += 1;
-          updateGpsStatus("Tracking");
-          updateMapOverlay();
+          } else gpsMiles += haversineMiles(lastCoord, coord);
+          lastCoord = coord; routePoints.push([lat, lon]); gpsPoints += 1;
+          updateGpsStatus("Tracking"); updateMapOverlay();
         },
         () => showToast("GPS error"),
         { enableHighAccuracy: true }
@@ -1304,41 +1368,31 @@
 
     pauseGpsBtn.addEventListener("click", () => {
       if (gpsWatchId === null) return;
-      gpsPaused = !gpsPaused;
-      pauseGpsBtn.textContent = gpsPaused ? "Resume" : "Pause";
+      gpsPaused = !gpsPaused; pauseGpsBtn.textContent = gpsPaused ? "Resume" : "Pause";
       updateGpsStatus(gpsPaused ? "Paused" : "Tracking");
     });
 
     document.querySelectorAll(".btn-inline-gps").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const targetId = btn.dataset.target;
-        const input = document.getElementById(targetId);
+        const targetId = btn.dataset.target, input = document.getElementById(targetId);
         if (!navigator.geolocation) return showToast("Geolocation unavailable");
         showToast("Locating address…");
-        navigator.geolocation.getCurrentPosition(
-          async (pos) => {
-            const lat = pos.coords.latitude, lon = pos.coords.longitude;
-            const key = targetId === "startAddr" ? "start" : "dest";
-            coordsCache[key] = [lat, lon];
-            input.value = await reverseGeocode(lat, lon);
-            updateMapOverlay();
-            fetchOsrmRoute();
-            showToast("Address auto-filled");
-          },
-          () => showToast("Location permission denied"),
-          { enableHighAccuracy: true }
-        );
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+          const lat = pos.coords.latitude, lon = pos.coords.longitude;
+          coordsCache[targetId === "startAddr" ? "start" : "dest"] = [lat, lon];
+          input.value = await reverseGeocode(lat, lon);
+          updateMapOverlay(); fetchOsrmRoute(); showToast("Address auto-filled");
+        }, () => showToast("Location permission denied"), { enableHighAccuracy: true });
       });
     });
 
     wireAutocomplete("startAddr", "startSuggestions", "start");
     wireAutocomplete("destAddr", "destSuggestions", "dest");
 
-    // Save Trip
     document.getElementById("tripForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const miles = parseFloat(document.getElementById("tripMiles").value) || 0;
-      const trip = {
+      state.trips.unshift({
         id: Date.now(),
         date: document.getElementById("tripDate").value,
         type: document.getElementById("tripType").value,
@@ -1349,25 +1403,19 @@
         miles,
         routePoints: routePoints.slice(-60),
         updatedAt: Date.now()
-      };
-      state.trips.unshift(trip);
+      });
       gpsPoints = 0; gpsMiles = 0; lastCoord = null; routePoints = [];
       coordsCache.start = null; coordsCache.dest = null;
       if (routeLayer) routeLayer.setLatLngs([]);
-      updateGpsStatus("Idle");
-      e.target.reset();
+      updateGpsStatus("Idle"); e.target.reset();
       document.getElementById("tripDate").value = "2027-01-01";
       document.getElementById("tripVehicle").value = "2026 GMC Sierra 1500 Denali (3.0L Duramax)";
-      syncPeriodInputs();
-      scheduleAutoSync("save_trip");
+      syncPeriodInputs(); scheduleAutoSync("save_trip");
       showToast("Trip saved • auto-syncing");
     });
 
-    // Edit Modal (Trips & Fuel)
-    const editModal = document.getElementById("editModal");
-    const editForm = document.getElementById("editForm");
-    const editFields = document.getElementById("editFields");
-    const editModalTitle = document.getElementById("editModalTitle");
+    // Edit Modal
+    const editModal = document.getElementById("editModal"), editForm = document.getElementById("editForm"), editFields = document.getElementById("editFields"), editModalTitle = document.getElementById("editModalTitle");
     let editingTarget = null;
 
     function openTripEditor(id) {
@@ -1379,12 +1427,7 @@
       editFields.innerHTML = `
         <div class="row-2">
           <div><span class="field-label">Date</span><input name="date" type="date" value="${trip.date || ""}" required /></div>
-          <div>
-            <span class="field-label">Category</span>
-            <select name="type">
-              ${["Business", "Personal", "Medical", "Charity"].map(o => `<option ${o === cat ? "selected" : ""}>${o}</option>`).join("")}
-            </select>
-          </div>
+          <div><span class="field-label">Category</span><select name="type">${["Business", "Personal", "Medical", "Charity"].map(o => `<option ${o === cat ? "selected" : ""}>${o}</option>`).join("")}</select></div>
         </div>
         <div><span class="field-label">Purpose</span><input name="purpose" type="text" value="${(trip.purpose || "").replace(/"/g, "&quot;")}" /></div>
         <div class="row-2">
@@ -1425,8 +1468,17 @@
     editModal.addEventListener("click", (e) => { if (e.target === editModal) { editModal.hidden = true; editingTarget = null; } });
 
     document.getElementById("logList").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-edit-trip]");
-      if (btn) openTripEditor(btn.dataset.editTrip);
+      const mapBtn = e.target.closest("[data-map-trip]");
+      if (mapBtn) return openRouteHistoryModal(mapBtn.dataset.mapTrip);
+      const editBtn = e.target.closest("[data-edit-trip]");
+      if (editBtn) return openTripEditor(editBtn.dataset.editTrip);
+      const delBtn = e.target.closest("[data-delete-trip]");
+      if (delBtn) {
+        const id = String(delBtn.dataset.deleteTrip);
+        state.trips = state.trips.filter((t) => String(t.id) !== id);
+        scheduleAutoSync("delete_trip");
+        showToast("Trip deleted • syncing");
+      }
     });
 
     document.getElementById("fuelLogList").addEventListener("click", (e) => {
@@ -1445,111 +1497,77 @@
       e.preventDefault();
       if (!editingTarget) return;
       const fd = new FormData(editForm);
-
       if (editingTarget.kind === "trip") {
         const idx = state.trips.findIndex((t) => String(t.id) === editingTarget.id);
         if (idx !== -1) {
           state.trips[idx] = {
             ...state.trips[idx],
-            date: fd.get("date"),
-            type: fd.get("type"),
-            category: fd.get("type"),
+            date: fd.get("date"), type: fd.get("type"), category: fd.get("type"),
             purpose: String(fd.get("purpose") || "").trim(),
             start: String(fd.get("start") || "").trim(),
-            dest: String(fd.get("dest") || "").trim(),
-            destination: String(fd.get("dest") || "").trim(),
+            dest: String(fd.get("dest") || "").trim(), destination: String(fd.get("dest") || "").trim(),
             miles: parseFloat(fd.get("miles")) || 0,
             startOdo: fd.get("startOdo") === "" ? "" : Number(fd.get("startOdo")),
             endOdo: fd.get("endOdo") === "" ? "" : Number(fd.get("endOdo")),
-            vehicle: String(fd.get("vehicle") || "").trim(),
-            updatedAt: Date.now()
+            vehicle: String(fd.get("vehicle") || "").trim(), updatedAt: Date.now()
           };
-          scheduleAutoSync("edit_trip");
-          showToast("Trip updated • syncing");
+          scheduleAutoSync("edit_trip"); showToast("Trip updated • syncing");
         }
       } else {
         const idx = state.fuelLogs.findIndex((f) => String(f.id) === editingTarget.id);
         if (idx !== -1) {
-          const gallons = parseFloat(fd.get("gallons")) || 0;
-          const pricePerGal = parseFloat(fd.get("pricePerGal")) || 0;
+          const gallons = parseFloat(fd.get("gallons")) || 0, pricePerGal = parseFloat(fd.get("pricePerGal")) || 0;
           const cost = parseFloat(fd.get("cost")) || (gallons * pricePerGal);
           state.fuelLogs[idx] = normalizeFuelEntry({
-            ...state.fuelLogs[idx],
-            date: fd.get("date"),
-            odo: parseFloat(fd.get("odo")) || 0,
-            gallons,
-            pricePerGal: pricePerGal || (gallons > 0 && cost > 0 ? cost / gallons : 0),
-            cost,
-            notes: String(fd.get("notes") || "").trim(),
-            updatedAt: Date.now()
+            ...state.fuelLogs[idx], date: fd.get("date"), odo: parseFloat(fd.get("odo")) || 0,
+            gallons, pricePerGal: pricePerGal || (gallons > 0 && cost > 0 ? cost / gallons : 0),
+            cost, notes: String(fd.get("notes") || "").trim(), updatedAt: Date.now()
           });
-          scheduleAutoSync("edit_fuel");
-          showToast("Fuel entry updated • syncing");
+          scheduleAutoSync("edit_fuel"); showToast("Fuel entry updated • syncing");
         }
       }
-      editModal.hidden = true;
-      editingTarget = null;
+      editModal.hidden = true; editingTarget = null;
     });
 
-    // Fuel form
-    const fuelGalEl = document.getElementById("fuelGallons");
-    const fuelPriceEl = document.getElementById("fuelPrice");
-    const fuelCostEl = document.getElementById("fuelCost");
-
+    const fuelGalEl = document.getElementById("fuelGallons"), fuelPriceEl = document.getElementById("fuelPrice"), fuelCostEl = document.getElementById("fuelCost");
     function syncFuelCostCalc() {
       const g = parseFloat(fuelGalEl.value), p = parseFloat(fuelPriceEl.value), c = parseFloat(fuelCostEl.value);
       if (g > 0 && p > 0 && !fuelCostEl.dataset.manual) fuelCostEl.value = (g * p).toFixed(2);
       else if (g > 0 && c > 0 && !fuelPriceEl.dataset.manual) fuelPriceEl.value = (c / g).toFixed(3);
     }
-
     fuelGalEl.addEventListener("input", syncFuelCostCalc);
     fuelPriceEl.addEventListener("input", () => { fuelCostEl.dataset.manual = ""; syncFuelCostCalc(); });
     fuelCostEl.addEventListener("input", () => { fuelCostEl.dataset.manual = "1"; syncFuelCostCalc(); });
 
     document.getElementById("fuelForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const gallons = parseFloat(fuelGalEl.value) || 0;
-      const odo = parseFloat(document.getElementById("fuelOdo").value) || 0;
-      const pricePerGal = parseFloat(fuelPriceEl.value) || 0;
+      const gallons = parseFloat(fuelGalEl.value) || 0, odo = parseFloat(document.getElementById("fuelOdo").value) || 0, pricePerGal = parseFloat(fuelPriceEl.value) || 0;
       const cost = parseFloat(fuelCostEl.value) || (gallons * pricePerGal);
       state.fuelLogs.push(normalizeFuelEntry({
-        id: Date.now(), date: document.getElementById("fuelDate").value,
-        odo, gallons, pricePerGal, cost, notes: document.getElementById("fuelNotes").value.trim(),
-        updatedAt: Date.now()
+        id: Date.now(), date: document.getElementById("fuelDate").value, odo, gallons, pricePerGal, cost,
+        notes: document.getElementById("fuelNotes").value.trim(), updatedAt: Date.now()
       }));
-      delete fuelCostEl.dataset.manual;
-      e.target.reset();
-      document.getElementById("fuelDate").value = "2027-01-01";
-      scheduleAutoSync("save_fuel");
-      showToast("Fuel entry saved • auto-syncing");
+      delete fuelCostEl.dataset.manual; e.target.reset(); document.getElementById("fuelDate").value = "2027-01-01";
+      scheduleAutoSync("save_fuel"); showToast("Fuel entry saved • auto-syncing");
     });
 
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      const rows = [
-        "date,type,miles,purpose,vehicle",
-        ...state.trips.map((t) => [t.date, t.type || t.category || "Business", t.miles, `"${(t.purpose || "").replace(/"/g, '""')}"`, `"${(t.vehicle || "").replace(/"/g, '""')}"`].join(","))
-      ];
+      const rows = ["date,type,miles,purpose,vehicle", ...state.trips.map((t) => [t.date, t.type || t.category || "Business", t.miles, `"${(t.purpose || "").replace(/"/g, '""')}"`, `"${(t.vehicle || "").replace(/"/g, '""')}"`].join(","))];
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
-      a.download = "davids-mileage-tracker.csv";
-      a.click();
+      a.download = "davids-mileage-tracker.csv"; a.click();
     });
 
     document.getElementById("exportFuelCsvBtn").addEventListener("click", () => {
       const { desc } = computeFuelAnalytics();
-      const rows = [
-        "date,odo,gallons,price_per_gal,cost,mpg,notes",
-        ...desc.map((f) => [f.date, f.odo, f.gallons, (f.pricePerGal || 0).toFixed(3), (f.cost || 0).toFixed(2), f.mpg ? f.mpg.toFixed(1) : "", `"${(f.notes || "").replace(/"/g, '""')}"`].join(","))
-      ];
+      const rows = ["date,odo,gallons,price_per_gal,cost,mpg,notes", ...desc.map((f) => [f.date, f.odo, f.gallons, (f.pricePerGal || 0).toFixed(3), (f.cost || 0).toFixed(2), f.mpg ? f.mpg.toFixed(1) : "", `"${(f.notes || "").replace(/"/g, '""')}"`].join(","))];
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
-      a.download = "davids-fuel-mpg.csv";
-      a.click();
+      a.download = "davids-fuel-mpg.csv"; a.click();
     });
 
     function render() {
-      const count = state.trips.length;
-      const fuelCount = state.fuelLogs.length;
+      const count = state.trips.length, fuelCount = state.fuelLogs.length;
       const syncState = !navigator.onLine ? " • offline" : isSyncing ? " • syncing…" : syncPending ? " • queued" : state.lastSync ? ` • synced ${new Date(state.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "";
       document.getElementById("cacheStatus").textContent = `Local cache ready (${count} trips)${syncState}`;
       document.getElementById("logTabBtn").textContent = `Mileage Log (${count})`;
@@ -1566,7 +1584,7 @@
       document.getElementById("kpiFringe").textContent = `$${fringeEst.toFixed(2)}`;
       document.getElementById("periodSummary").textContent = `${state.year}: 365d • ${(businessMi + personalMi).toFixed(1)} mi logged`;
 
-      document.getElementById("logList").innerHTML = state.trips.slice(0, 25).map((t) => `
+      document.getElementById("logList").innerHTML = state.trips.slice(0, 50).map((t) => `
         <div class="log-item">
           <div>
             <strong>${t.date}</strong> • ${t.type || t.category || "Business"}<br />
@@ -1575,7 +1593,9 @@
           <div class="log-right">
             <strong>${(Number(t.miles) || 0).toFixed(1)} mi</strong>
             <div class="log-actions">
+              <button class="btn-map-sm" type="button" data-map-trip="${t.id}">Map</button>
               <button class="btn-edit-sm" type="button" data-edit-trip="${t.id}">Edit</button>
+              <button class="btn-danger-sm" type="button" data-delete-trip="${t.id}">Delete</button>
             </div>
           </div>
         </div>
@@ -1587,7 +1607,6 @@
       document.getElementById("kpiFuelSpend").textContent = `$${fuel.totalCost.toFixed(2)}`;
       document.getElementById("mpgTrendMeta").textContent = `${fuelCount} fill-ups • ${fuel.totalGallons.toFixed(1)} gal`;
       document.getElementById("fuelLogMeta").textContent = `${fuelCount} entries`;
-
       renderMpgChart(fuel.series);
 
       document.getElementById("fuelLogList").innerHTML = fuelCount
