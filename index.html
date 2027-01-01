@@ -898,6 +898,7 @@
       document.getElementById('milesInput').value = '';
       document.getElementById('currentOdoInput').value = '';
 
+      hideLiveMiniMap();
       syncGpsControlsUI(); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions(); syncTripToSheets(trip);
     }
 
@@ -1019,7 +1020,13 @@
       liveFollowUser = true;
       if (activeGps.routePoints.length) renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', activeGps.routePoints, `${activeGps.status === 'recording' ? 'Live GPS' : 'GPS Route'} • ${activeGps.distanceMiles.toFixed(1)} mi`, { isLive: true, follow: true, forceFit: true });
     }
-    function hideLiveMiniMap() { document.getElementById('liveMiniMapWrap').classList.add('hidden'); }
+    function hideLiveMiniMap() {
+      document.getElementById('liveMiniMapWrap').classList.add('hidden');
+      if (liveMap && liveLayers.length) {
+        liveLayers.forEach(layer => liveMap.removeLayer(layer));
+        liveLayers = [];
+      }
+    }
 
     function renderSegmentedMap(which, wrapId, mapId, labelId, points, label, opts = {}) {
       const wrap = document.getElementById(wrapId);
