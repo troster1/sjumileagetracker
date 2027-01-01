@@ -71,13 +71,12 @@
           <div class="flex items-baseline gap-2 min-w-0">
             <h2 class="text-sm font-semibold text-white sm:text-base shrink-0">Log Trip</h2>
             <span id="gpsStatusLine" class="truncate text-[11px] text-slate-400">
-              Idle • <span id="gpsPtCount">0</span> pts • <span id="gpsDistMiles">0.0</span> mi
+              Idle • <span id="gpsPtCount">0</span>p • <span id="gpsDistMiles">0.0</span>m
             </span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btnStartGps" type="button" onclick="startGpsTrip()" class="rounded-lg bg-violet-600 px-2 py-1 text-xs font-semibold text-white hover:bg-violet-500 sm:px-3 sm:py-1.5 sm:text-sm">Start GPS</button>
+            <button id="btnStartGps" type="button" onclick="handleStartOrStopGps()" class="rounded-lg bg-violet-600 px-2 py-1 text-xs font-semibold text-white hover:bg-violet-500 sm:px-3 sm:py-1.5 sm:text-sm">Start GPS</button>
             <button id="btnPauseGps" type="button" onclick="togglePauseGpsTrip()" disabled class="rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-40 sm:px-3 sm:py-1.5 sm:text-sm">Pause</button>
-            <button id="btnFinishGps" type="button" onclick="finishGpsTrip()" disabled class="rounded-lg bg-sky-500 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40 sm:px-3 sm:py-1.5 sm:text-sm">Save GPS</button>
           </div>
         </div>
 
@@ -377,6 +376,7 @@
 
     let activeTab = 'home';
     let addressLookupTimer = null;
+    let pendingGpsMeta = null;
 
     function switchTab(tab) {
       activeTab = tab;
@@ -695,10 +695,19 @@
       if (event.key === 'Escape') { closeHeaderMenu(); closeEditTripModal(); }
     });
 
+    function handleStartOrStopGps() {
+      if (activeGps.status === 'idle') {
+        startGpsTrip();
+      } else {
+        stopGpsTrip();
+      }
+    }
+
     function startGpsTrip() {
       const meta = loadMeta();
       const rawOdo = parseFloat(document.getElementById('startOdoInput').value);
       const startOdo = Number.isFinite(rawOdo) ? rawOdo : (meta.lastOdo ?? 9);
+      pendingGpsMeta = null;
       activeGps = { status: 'recording', startedAt: Date.now(), pausedAt: null, pausedMs: 0, pauseCount: 0, startOdo, distanceMiles: 0, routePoints: [] };
       liveFollowUser = true;
       saveMeta({ lastOdo: startOdo });
@@ -729,6 +738,49 @@
       activeGps.status = 'recording'; activeGps.pausedAt = null;
       if (activeGps.routePoints.length > 0) activeGps.routePoints[activeGps.routePoints.length - 1].segmentEnd = true;
       saveJson(ACTIVE_GPS_KEY, activeGps); attachGeolocationWatcher(); requestScreenWakeLock(); syncGpsControlsUI();
+    }
+
+    async function stopGpsTrip() {
+      detachGeolocationWatcher();
+      releaseScreenWakeLock();
+
+      const pts = [...(activeGps.routePoints || [])];
+      const lastPt = pts[pts.length - 1] || null;
+      const miles = Number((activeGps.distanceMiles || 0).toFixed(2));
+
+      const startRaw = parseFloat(document.getElementById('startOdoInput').value);
+      const startOdo = Number.isFinite(startRaw)
+        ? startRaw
+        : (typeof activeGps.startOdo === 'number' ? activeGps.startOdo : loadMeta().lastOdo);
+
+      const milesEl = document.getElementById('milesInput');
+      const currOdoEl = document.getElementById('currentOdoInput');
+      if (milesEl) milesEl.value = miles.toFixed(2);
+      if (currOdoEl && Number.isFinite(startOdo)) {
+        currOdoEl.value = (startOdo + miles).toFixed(1);
+      }
+
+      const endEl = document.getElementById('endAddress');
+      if (endEl && !endEl.value.trim() && lastPt) {
+        endEl.value = formatCoords(lastPt.lat, lastPt.lng);
+        const resolvedEnd = await reverseGeocodeOrCoords(lastPt, '');
+        if (resolvedEnd) endEl.value = resolvedEnd;
+      }
+
+      pendingGpsMeta = {
+        routePoints: pts,
+        pauseCount: activeGps.pauseCount || 0,
+        pausedMs: activeGps.pausedMs || 0
+      };
+
+      activeGps.status = 'idle';
+      activeGps.pausedAt = null;
+      saveJson(ACTIVE_GPS_KEY, activeGps);
+      syncGpsControlsUI();
+
+      if (pts.length > 0) {
+        renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', pts, `Stopped • ${miles.toFixed(1)} mi`);
+      }
     }
 
     function attachGeolocationWatcher() {
@@ -780,62 +832,22 @@
       if (wakeLockSentinel) { try { await wakeLockSentinel.release(); } catch {} wakeLockSentinel = null; }
     }
 
-    async function finishGpsTrip() {
-      detachGeolocationWatcher(); releaseScreenWakeLock();
-      const finishBtn = document.getElementById('btnFinishGps');
-      if (finishBtn) { finishBtn.disabled = true; finishBtn.textContent = 'Resolving…'; }
-
-      const pts = activeGps.routePoints || [];
-      const firstPt = pts[0] || null;
-      const lastPt = pts[pts.length - 1] || null;
-
-      let startAddress = document.getElementById('startAddress').value.trim();
-      let endAddress = document.getElementById('endAddress').value.trim();
-
-      const [resolvedStart, resolvedEnd] = await Promise.all([
-        startAddress ? Promise.resolve(startAddress) : reverseGeocodeOrCoords(firstPt),
-        endAddress ? Promise.resolve(endAddress) : reverseGeocodeOrCoords(lastPt)
-      ]);
-
-      startAddress = resolvedStart || 'GPS Start';
-      endAddress = resolvedEnd || 'GPS End';
-
-      const miles = Number(activeGps.distanceMiles.toFixed(2));
-      const startOdo = typeof activeGps.startOdo === 'number' ? activeGps.startOdo : 9;
-      const endOdo = Number((startOdo + miles).toFixed(1));
-      const category = document.getElementById('tripType').value || 'Business';
-      const notes = document.getElementById('purposeInput').value.trim() || 'GPS Trip';
-
-      const trip = normalizeTripRow({
-        id: String(Date.now()),
-        date: document.getElementById('tripDate').value || parseLocalDate(new Date()),
-        category, type: category, start: startAddress, startAddress, destination: endAddress, endAddress, purpose: notes, notes,
-        vehicle: document.getElementById('vehicleInput').value.trim() || '2026 GMC Sierra 1500 Denali (3.0L Duramax)',
-        startOdo, endOdo, miles, pauseCount: activeGps.pauseCount, pausedMs: activeGps.pausedMs, routePoints: pts, source: 'gps',
-        updatedAt: Date.now()
-      });
-
-      const trips = loadTrips(); trips.unshift(trip); saveTrips(trips); saveMeta({ lastOdo: endOdo });
-      activeGps = { status: 'idle', startedAt: null, pausedAt: null, pausedMs: 0, pauseCount: 0, startOdo: endOdo, distanceMiles: 0, routePoints: [] };
-      localStorage.removeItem(ACTIVE_GPS_KEY);
-
-      document.getElementById('startOdoInput').value = endOdo;
-      document.getElementById('startAddress').value = '';
-      document.getElementById('endAddress').value = '';
-      document.getElementById('purposeInput').value = '';
-      if (finishBtn) finishBtn.textContent = 'Save GPS';
-
-      syncGpsControlsUI(); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions();
-      renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', trip.routePoints, `${trip.date} • ${trip.miles} mi`);
-      syncTripToSheets(trip);
-    }
-
     function syncGpsControlsUI() {
       const isIdle = activeGps.status === 'idle', isPaused = activeGps.status === 'paused', isRecording = activeGps.status === 'recording';
-      document.getElementById('btnStartGps').disabled = !isIdle;
-      document.getElementById('btnPauseGps').disabled = isIdle;
-      document.getElementById('btnFinishGps').disabled = isIdle;
-      document.getElementById('btnPauseGps').textContent = isPaused ? 'Resume' : 'Pause';
+      const startStopBtn = document.getElementById('btnStartGps');
+      startStopBtn.disabled = false;
+      if (isIdle) {
+        startStopBtn.textContent = 'Start GPS';
+        startStopBtn.className = 'rounded-lg bg-violet-600 px-2 py-1 text-xs font-semibold text-white hover:bg-violet-500 sm:px-3 sm:py-1.5 sm:text-sm';
+      } else {
+        startStopBtn.textContent = 'Stop';
+        startStopBtn.className = 'rounded-lg bg-rose-600 px-2 py-1 text-xs font-semibold text-white hover:bg-rose-500 sm:px-3 sm:py-1.5 sm:text-sm';
+      }
+      const pauseBtn = document.getElementById('btnPauseGps');
+      if (pauseBtn) {
+        pauseBtn.disabled = isIdle;
+        pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+      }
       const stateLabel = isRecording ? 'Rec' : isPaused ? 'Paused' : 'Idle';
       const pauseInfo = activeGps.pauseCount > 0 ? ` • ${activeGps.pauseCount}p` : '';
       document.getElementById('gpsStatusLine').innerHTML = `${stateLabel} • <span id="gpsPtCount">${activeGps.routePoints.length}</span>p • <span id="gpsDistMiles">${Number(activeGps.distanceMiles || 0).toFixed(1)}</span>m${pauseInfo}`;
@@ -855,17 +867,30 @@
       const endAddress = document.getElementById('endAddress').value.trim();
       const notes = document.getElementById('purposeInput').value.trim();
 
+      const hasGpsSnapshot = Boolean(pendingGpsMeta && Array.isArray(pendingGpsMeta.routePoints) && pendingGpsMeta.routePoints.length > 0);
+      const routePoints = hasGpsSnapshot ? pendingGpsMeta.routePoints : [];
+      const pauseCount = hasGpsSnapshot ? pendingGpsMeta.pauseCount : 0;
+      const pausedMs = hasGpsSnapshot ? pendingGpsMeta.pausedMs : 0;
+
       const trip = normalizeTripRow({
         id: String(Date.now()),
         date: document.getElementById('tripDate').value || parseLocalDate(new Date()),
         category, type: category, start: startAddress, startAddress, destination: endAddress, endAddress, purpose: notes, notes,
         vehicle: document.getElementById('vehicleInput').value.trim(),
-        startOdo, endOdo: endRaw === '' ? null : parseFloat(endRaw), miles: Number.isFinite(miles) ? Number(miles.toFixed(2)) : 0, routePoints: [], source: 'manual',
+        startOdo, endOdo: endRaw === '' ? null : parseFloat(endRaw), miles: Number.isFinite(miles) ? Number(miles.toFixed(2)) : 0,
+        pauseCount, pausedMs, routePoints, source: hasGpsSnapshot ? 'gps' : 'manual',
         updatedAt: Date.now()
       });
 
+      pendingGpsMeta = null;
+      activeGps = { status: 'idle', startedAt: null, pausedAt: null, pausedMs: 0, pauseCount: 0, startOdo: trip.endOdo ?? loadMeta().lastOdo, distanceMiles: 0, routePoints: [] };
+      localStorage.removeItem(ACTIVE_GPS_KEY);
+
       const trips = loadTrips(); trips.unshift(trip); saveTrips(trips);
-      if (trip.endOdo !== null && Number.isFinite(trip.endOdo)) saveMeta({ lastOdo: trip.endOdo });
+      if (trip.endOdo !== null && Number.isFinite(trip.endOdo)) {
+        saveMeta({ lastOdo: trip.endOdo });
+        document.getElementById('startOdoInput').value = trip.endOdo;
+      }
 
       document.getElementById('startAddress').value = '';
       document.getElementById('endAddress').value = '';
@@ -873,7 +898,7 @@
       document.getElementById('milesInput').value = '';
       document.getElementById('currentOdoInput').value = '';
 
-      renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions(); syncTripToSheets(trip);
+      syncGpsControlsUI(); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions(); syncTripToSheets(trip);
     }
 
     function formatRouteLabel(t) {
@@ -1336,6 +1361,7 @@
     function resetCache() {
       if (!confirm('Clear local trip cache and active GPS state?')) return;
       localStorage.removeItem(TRIPS_STORAGE_KEY); localStorage.removeItem(ACTIVE_GPS_KEY);
+      pendingGpsMeta = null;
       activeGps.status = 'idle'; activeGps.routePoints = []; activeGps.distanceMiles = 0;
       detachGeolocationWatcher(); releaseScreenWakeLock(); syncGpsControlsUI(); renderTrips(); updateSummaryCards();
     }
