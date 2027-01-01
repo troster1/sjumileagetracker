@@ -522,7 +522,7 @@
     <div class="header">
       <div class="title">
         <h1>David's Mileage Tracker</h1>
-        <p id="cacheStatus">Local cache ready (15 trips)</p>
+        <p id="cacheStatus">Local cache ready (14 trips)</p>
       </div>
       <button id="actionsBtn" class="btn-actions" type="button"
         aria-label="Open menu" aria-expanded="false" aria-controls="actionsMenu">
@@ -544,7 +544,7 @@
 
     <div class="tabs" role="tablist">
       <button class="tab active" role="tab" data-view="home" type="button">Home</button>
-      <button class="tab" role="tab" data-view="log" id="logTabBtn" type="button">Mileage Log (15)</button>
+      <button class="tab" role="tab" data-view="log" id="logTabBtn" type="button">Mileage Log (14)</button>
       <button class="tab" role="tab" data-view="mpg" id="mpgTabBtn" type="button">MPG (2)</button>
       <button class="tab" role="tab" data-view="fringe" type="button">Fringe</button>
     </div>
@@ -608,8 +608,29 @@
     <section id="view-log" class="view" hidden>
       <div class="card">
         <div class="card-header">
-          <h2>Mileage Log</h2>
-          <button id="exportCsvBtn" class="btn-secondary" type="button">Export CSV</button>
+          <div class="card-title">
+            <h2>Mileage Log</h2>
+            <span class="status" id="logFilterMeta"></span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="logYearFilter" aria-label="Filter mileage log by year" style="width:auto; min-width:108px;">
+              <option value="all" selected>All Years</option>
+              <option value="2027">2027</option>
+              <option value="2026">2026</option>
+            </select>
+            <select id="logCategoryFilter" aria-label="Filter mileage log by category" style="width:auto; min-width:132px;">
+              <option value="all" selected>All Categories</option>
+              <option value="Business">Business</option>
+              <option value="Personal">Personal</option>
+              <option value="Medical">Medical</option>
+              <option value="Charity">Charity</option>
+            </select>
+            <button id="clearLogFiltersBtn" class="btn-secondary" type="button" hidden>Clear Filters</button>
+            <button id="exportCsvBtn" class="btn-secondary" type="button">Export CSV</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input id="logSearchInput" type="search" placeholder="Search purpose, start, or destination…" aria-label="Search mileage log" />
         </div>
         <div id="logList" class="log-list"></div>
       </div>
@@ -706,7 +727,7 @@
           <div class="kpi-val green" id="kpiBusiness">0.0</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Personal (Est.)</div>
+          <div class="kpi-label">Non-Business Mi</div>
           <div class="kpi-val blue" id="kpiPersonal">0.0</div>
         </div>
         <div class="kpi">
@@ -719,7 +740,7 @@
         <div class="period-top">
           <div>
             <h2 style="margin:0; font-size:1.02rem;">Fringe Benefit Period</h2>
-            <p class="status" id="periodSummary" style="margin:4px 0 0;">2027: 365d • 0.0 mi logged</p>
+            <p class="status" id="periodSummary" style="margin:4px 0 0;">2027: 0 trips • 0.0 mi (0.0 non-bus • fuel self-paid)</p>
           </div>
           <select id="periodYear">
             <option>2026</option>
@@ -756,14 +777,56 @@
           </div>
           <div>
             <span class="field-label">Fuel Included</span>
-            <select id="fuelIncluded">
-              <option value="no" selected>No (ALV only)</option>
-              <option value="yes">Yes (+5.5¢/mi)</option>
+            <select id="fuelIncluded" disabled>
+              <option value="no" selected>No (Self-paid fuel)</option>
             </select>
           </div>
         </div>
 
         <button id="saveFringeBtn" class="btn-secondary" type="button">Save Valuation &amp; Recalculate</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 style="margin:0; font-size:1.02rem;">Non-Business Share &amp; IRS Reference</h2>
+          <span class="status" id="fringeShareBadge">0.0% non-business</span>
+        </div>
+
+        <div class="row-3-equal">
+          <div>
+            <span class="field-label">Non-Business %</span>
+            <strong id="fringeNonBusPct" style="font-size:1.05rem;">0.0%</strong>
+          </div>
+          <div>
+            <span class="field-label">IRS Business Ref.</span>
+            <strong id="fringeIrsRef" style="font-size:1.05rem;">$0.00</strong>
+          </div>
+          <div>
+            <span class="field-label">ALV Share (No Fuel)</span>
+            <strong id="fringeAlvRef" style="font-size:1.05rem;">$0.00</strong>
+          </div>
+        </div>
+
+        <div class="row-2" style="margin-top:4px;">
+          <div class="log-item" style="padding:10px 12px;">
+            <div>
+              <strong>Medical</strong><br />
+              <span class="status" id="medicalSubMeta">0.0 mi @ 22.5¢/mi</span>
+            </div>
+            <strong id="medicalIrsVal">$0.00</strong>
+          </div>
+          <div class="log-item" style="padding:10px 12px;">
+            <div>
+              <strong>Charity</strong><br />
+              <span class="status" id="charitySubMeta">0.0 mi @ 14.0¢/mi</span>
+            </div>
+            <strong id="charityIrsVal">$0.00</strong>
+          </div>
+        </div>
+
+        <p class="status" id="fringeRateNote" style="margin:0;">
+          2027 IRS ref: 76.5¢/mi business, 22.5¢/mi medical, 14.0¢/mi charity • Self-paid fuel (no +5.5¢/mi)
+        </p>
       </div>
     </section>
   </div>
@@ -804,6 +867,8 @@
     const SHEET_URL =
       "https://script.google.com/macros/s/AKfycbygXSQ5QJ1XYRZRfT3miBuAmd8oL7mikJdFrsG4CLHp7bDuhHbxeaCtgkk8IdTBuGRdXg/exec";
 
+    const TRIP_CATEGORIES = ["Business", "Personal", "Medical", "Charity"];
+
     const PERIOD_DEFAULTS = {
       2026: { start: "2026-01-01", end: "2026-12-31", odo: 2137 },
       2027: { start: "2027-01-01", end: "2027-12-31", odo: 2137 },
@@ -820,10 +885,28 @@
     const coordsCache = { start: null, dest: null };
     let routePoints = [];
 
-    // Main Home map
     let map = null, startMarker = null, destMarker = null, routeLayer = null;
-    // Modal route history map
     let historyMap = null, historyLayer = null, historyStart = null, historyEnd = null;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeRegExp(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function highlightMatch(text, query) {
+      const safeText = escapeHtml(text);
+      const trimmed = String(query || "").trim();
+      if (!trimmed) return safeText;
+      const re = new RegExp(`(${escapeRegExp(trimmed)})`, "gi");
+      return safeText.replace(re, "<strong>$1</strong>");
+    }
 
     function initMap() {
       if (map || typeof L === "undefined") return;
@@ -930,7 +1013,7 @@
               const p = f.properties || {};
               const label = [p.name, p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.city, p.state].filter(Boolean).join(", ") || q;
               const [lon, lat] = f.geometry.coordinates;
-              return `<button type="button" class="suggestion-item" data-idx="${idx}" data-lat="${lat}" data-lon="${lon}" data-label="${label.replace(/"/g, "&quot;")}">${label}</button>`;
+              return `<button type="button" class="suggestion-item" data-idx="${idx}" data-lat="${lat}" data-lon="${lon}" data-label="${escapeHtml(label)}">${escapeHtml(label)}</button>`;
             }).join("");
             box.hidden = false;
           } catch (_) { box.hidden = true; }
@@ -990,12 +1073,12 @@
 
       let pts = parseTripRoute(trip);
       if (pts.length < 2) {
-        const startQuery = trip.start || (trip.purpose && trip.purpose.includes("Billings") ? trip.purpose : "");
-        const destQuery = trip.dest || trip.destination || "Billings, MT";
-        if (startQuery) {
+        const startQuery = trip.start || trip.startAddress || "";
+        const destQuery = trip.dest || trip.destination || trip.endAddress || "";
+        if (startQuery || destQuery) {
           metaEl.textContent = "Estimating driving route from addresses…";
-          const a = await geocodeAddress(startQuery);
-          const b = await geocodeAddress(destQuery);
+          const a = startQuery ? await geocodeAddress(startQuery) : null;
+          const b = destQuery ? await geocodeAddress(destQuery) : null;
           if (a && b) {
             const routed = await fetchOsrmBetween(a, b);
             pts = routed ? routed.coords : [a, b];
@@ -1054,14 +1137,17 @@
             trips: Array.isArray(parsed.trips) ? parsed.trips : [],
             fuelLogs: Array.isArray(parsed.fuelLogs) ? parsed.fuelLogs.map(normalizeFuelEntry) : [],
             year: parsed.year || "2027",
+            logYear: parsed.logYear || "all",
+            logCategory: parsed.logCategory || "all",
+            logSearch: parsed.logSearch || "",
             periods: parsed.periods || PERIOD_DEFAULTS,
-            valuation: parsed.valuation || { fmv: "", alv: "", fuelIncluded: "no" },
+            valuation: { ...(parsed.valuation || { fmv: "", alv: "" }), fuelIncluded: "no" },
             lastSync: parsed.lastSync || null
           };
         }
       } catch (_) {}
       return {
-        trips: Array.from({ length: 15 }, (_, i) => ({
+        trips: Array.from({ length: 14 }, (_, i) => ({
           id: i + 1,
           date: "2027-01-01",
           type: i % 3 === 0 ? "Personal" : "Business",
@@ -1071,6 +1157,9 @@
         })),
         fuelLogs: [],
         year: "2027",
+        logYear: "all",
+        logCategory: "all",
+        logSearch: "",
         periods: PERIOD_DEFAULTS,
         valuation: { fmv: "", alv: "", fuelIncluded: "no" },
         lastSync: null
@@ -1105,7 +1194,7 @@
         allowEmptyFuel: state.fuelLogs.length === 0,
         vehicle: "2026 GMC Sierra 1500 Denali (3.0L Duramax)",
         year: state.year,
-        valuation: state.valuation,
+        valuation: { ...state.valuation, fuelIncluded: "no" },
         trips: state.trips,
         fuelLogs: state.fuelLogs
       });
@@ -1215,7 +1304,7 @@
             const incomingFuel = Array.isArray(data.fuelLogs) ? data.fuelLogs : Array.isArray(data.fuel) ? data.fuel : null;
             if (Array.isArray(data.trips)) state.trips = data.trips;
             if (incomingFuel) state.fuelLogs = incomingFuel.map(normalizeFuelEntry);
-            if (data.valuation) state.valuation = { ...state.valuation, ...data.valuation };
+            if (data.valuation) state.valuation = { ...state.valuation, ...data.valuation, fuelIncluded: "no" };
             syncPeriodInputs();
           }
         }
@@ -1277,7 +1366,7 @@
         if (Array.isArray(data.trips) || incomingFuel) {
           if (Array.isArray(data.trips)) state.trips = data.trips;
           if (incomingFuel) state.fuelLogs = incomingFuel.map(normalizeFuelEntry);
-          if (data.valuation) state.valuation = { ...state.valuation, ...data.valuation };
+          if (data.valuation) state.valuation = { ...state.valuation, ...data.valuation, fuelIncluded: "no" };
           state.lastSync = new Date().toISOString();
           syncPending = false;
           saveState();
@@ -1311,7 +1400,7 @@
       const y = state.year || "2027", p = state.periods[y] || PERIOD_DEFAULTS[2027];
       yearEl.value = y; startEl.value = p.start; endEl.value = p.end; startOdoPeriodEl.value = p.odo;
       document.getElementById("startOdoInput").value = p.odo;
-      fmvEl.value = state.valuation.fmv || ""; alvEl.value = state.valuation.alv || ""; fuelEl.value = state.valuation.fuelIncluded || "no";
+      fmvEl.value = state.valuation.fmv || ""; alvEl.value = state.valuation.alv || ""; fuelEl.value = "no";
     }
 
     yearEl.addEventListener("change", () => { state.year = yearEl.value; syncPeriodInputs(); saveState(); render(); });
@@ -1320,9 +1409,70 @@
     document.getElementById("saveFringeBtn").addEventListener("click", () => {
       const y = yearEl.value;
       state.periods[y] = { start: startEl.value, end: endEl.value, odo: Number(startOdoPeriodEl.value) || 2137 };
-      state.valuation = { fmv: fmvEl.value, alv: alvEl.value || String(lookupAlvFromFmv(fmvEl.value) || ""), fuelIncluded: fuelEl.value };
+      state.valuation = { fmv: fmvEl.value, alv: alvEl.value || String(lookupAlvFromFmv(fmvEl.value) || ""), fuelIncluded: "no" };
       scheduleAutoSync("valuation");
       showToast("Valuation saved • syncing");
+    });
+
+    // Mileage Log filters & search
+    const logYearEl = document.getElementById("logYearFilter");
+    const logCategoryEl = document.getElementById("logCategoryFilter");
+    const logSearchEl = document.getElementById("logSearchInput");
+    const clearLogFiltersBtn = document.getElementById("clearLogFiltersBtn");
+
+    function syncLogYearOptions(years) {
+      const current = state.logYear || "all";
+      const ordered = Array.from(new Set(["all", "2027", "2026", ...years])).sort((a, b) => {
+        if (a === "all") return -1;
+        if (b === "all") return 1;
+        return Number(b) - Number(a);
+      });
+      logYearEl.innerHTML = ordered
+        .map((y) => `<option value="${y}">${y === "all" ? "All Years" : y}</option>`)
+        .join("");
+      logYearEl.value = ordered.includes(current) ? current : "all";
+    }
+
+    function getFilteredTrips() {
+      const selectedYear = state.logYear || "all";
+      const selectedCategory = state.logCategory || "all";
+      const query = String(state.logSearch || "").trim().toLowerCase();
+
+      return state.trips.filter((t) => {
+        const yearMatch = selectedYear === "all" || String(t.date || "").startsWith(`${selectedYear}-`);
+        const cat = t.type || t.category || "Business";
+        const catMatch = selectedCategory === "all" || cat === selectedCategory;
+
+        if (!yearMatch || !catMatch) return false;
+        if (!query) return true;
+
+        const haystack = [
+          t.purpose,
+          t.start,
+          t.startAddress,
+          t.dest,
+          t.destination,
+          t.endAddress
+        ].filter(Boolean).join(" ").toLowerCase();
+
+        return haystack.includes(query);
+      });
+    }
+
+    logYearEl.addEventListener("change", () => { state.logYear = logYearEl.value; saveState(); render(); });
+    logCategoryEl.addEventListener("change", () => { state.logCategory = logCategoryEl.value; saveState(); render(); });
+    logSearchEl.addEventListener("input", () => { state.logSearch = logSearchEl.value; saveState(); render(); });
+
+    clearLogFiltersBtn.addEventListener("click", () => {
+      state.logYear = "all";
+      state.logCategory = "all";
+      state.logSearch = "";
+      logYearEl.value = "all";
+      logCategoryEl.value = "all";
+      logSearchEl.value = "";
+      saveState();
+      render();
+      showToast("Filters cleared");
     });
 
     // GPS tracking
@@ -1426,20 +1576,20 @@
       const cat = trip.type || trip.category || "Business";
       editFields.innerHTML = `
         <div class="row-2">
-          <div><span class="field-label">Date</span><input name="date" type="date" value="${trip.date || ""}" required /></div>
-          <div><span class="field-label">Category</span><select name="type">${["Business", "Personal", "Medical", "Charity"].map(o => `<option ${o === cat ? "selected" : ""}>${o}</option>`).join("")}</select></div>
+          <div><span class="field-label">Date</span><input name="date" type="date" value="${escapeHtml(trip.date || "")}" required /></div>
+          <div><span class="field-label">Category</span><select name="type">${TRIP_CATEGORIES.map(o => `<option ${o === cat ? "selected" : ""}>${o}</option>`).join("")}</select></div>
         </div>
-        <div><span class="field-label">Purpose</span><input name="purpose" type="text" value="${(trip.purpose || "").replace(/"/g, "&quot;")}" /></div>
+        <div><span class="field-label">Purpose</span><input name="purpose" type="text" value="${escapeHtml(trip.purpose || "")}" /></div>
         <div class="row-2">
-          <div><span class="field-label">Start</span><input name="start" type="text" value="${(trip.start || "").replace(/"/g, "&quot;")}" /></div>
-          <div><span class="field-label">Destination</span><input name="dest" type="text" value="${(trip.dest || trip.destination || "").replace(/"/g, "&quot;")}" /></div>
+          <div><span class="field-label">Start</span><input name="start" type="text" value="${escapeHtml(trip.start || trip.startAddress || "")}" /></div>
+          <div><span class="field-label">Destination</span><input name="dest" type="text" value="${escapeHtml(trip.dest || trip.destination || trip.endAddress || "")}" /></div>
         </div>
         <div class="row-3-equal">
           <div><span class="field-label">Miles</span><input name="miles" type="number" step="0.1" value="${Number(trip.miles) || 0}" required /></div>
           <div><span class="field-label">Start Odo</span><input name="startOdo" type="number" value="${trip.startOdo ?? ""}" /></div>
           <div><span class="field-label">End Odo</span><input name="endOdo" type="number" value="${trip.endOdo ?? ""}" /></div>
         </div>
-        <div><span class="field-label">Vehicle</span><input name="vehicle" type="text" value="${(trip.vehicle || "2026 GMC Sierra 1500 Denali (3.0L Duramax)").replace(/"/g, "&quot;")}" /></div>
+        <div><span class="field-label">Vehicle</span><input name="vehicle" type="text" value="${escapeHtml(trip.vehicle || "2026 GMC Sierra 1500 Denali (3.0L Duramax)")}" /></div>
       `;
       editModal.hidden = false;
     }
@@ -1451,14 +1601,14 @@
       editModalTitle.textContent = "Edit Fuel Entry";
       editFields.innerHTML = `
         <div class="row-3-equal">
-          <div><span class="field-label">Date</span><input name="date" type="date" value="${entry.date || ""}" required /></div>
+          <div><span class="field-label">Date</span><input name="date" type="date" value="${escapeHtml(entry.date || "")}" required /></div>
           <div><span class="field-label">Odometer</span><input name="odo" type="number" step="0.1" value="${entry.odo || ""}" required /></div>
           <div><span class="field-label">Gallons</span><input name="gallons" type="number" step="0.001" value="${entry.gallons || ""}" required /></div>
         </div>
         <div class="row-3-equal">
           <div><span class="field-label">Price / Gal</span><input name="pricePerGal" type="number" step="0.001" value="${entry.pricePerGal || ""}" /></div>
           <div><span class="field-label">Total Cost</span><input name="cost" type="number" step="0.01" value="${entry.cost || ""}" /></div>
-          <div><span class="field-label">Notes / Station</span><input name="notes" type="text" value="${(entry.notes || "").replace(/"/g, "&quot;")}" /></div>
+          <div><span class="field-label">Notes / Station</span><input name="notes" type="text" value="${escapeHtml(entry.notes || "")}" /></div>
         </div>
       `;
       editModal.hidden = false;
@@ -1552,10 +1702,27 @@
     });
 
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      const rows = ["date,type,miles,purpose,vehicle", ...state.trips.map((t) => [t.date, t.type || t.category || "Business", t.miles, `"${(t.purpose || "").replace(/"/g, '""')}"`, `"${(t.vehicle || "").replace(/"/g, '""')}"`].join(","))];
+      const selectedYear = state.logYear || "all";
+      const selectedCategory = state.logCategory || "all";
+      const rowsToExport = getFilteredTrips();
+      const rows = [
+        "date,type,miles,purpose,vehicle",
+        ...rowsToExport.map((t) => [
+          t.date,
+          t.type || t.category || "Business",
+          t.miles,
+          `"${(t.purpose || "").replace(/"/g, '""')}"`,
+          `"${(t.vehicle || "").replace(/"/g, '""')}"`
+        ].join(","))
+      ];
+      const suffix = [
+        selectedYear !== "all" ? selectedYear : "",
+        selectedCategory !== "all" ? selectedCategory.toLowerCase() : ""
+      ].filter(Boolean).join("-");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
-      a.download = "davids-mileage-tracker.csv"; a.click();
+      a.download = suffix ? `davids-mileage-tracker-${suffix}.csv` : "davids-mileage-tracker.csv";
+      a.click();
     });
 
     document.getElementById("exportFuelCsvBtn").addEventListener("click", () => {
@@ -1573,34 +1740,133 @@
       document.getElementById("logTabBtn").textContent = `Mileage Log (${count})`;
       document.getElementById("mpgTabBtn").textContent = `MPG (${fuelCount})`;
 
-      const businessMi = state.trips.filter((t) => (t.type || t.category) === "Business").reduce((s, t) => s + (Number(t.miles) || 0), 0);
-      const personalMi = state.trips.filter((t) => (t.type || t.category) === "Personal").reduce((s, t) => s + (Number(t.miles) || 0), 0);
+      // Fringe calculations (scoped to selected year/period, self-paid fuel)
+      const selectedYear = String(state.year || "2027");
+      const period = (state.periods && state.periods[selectedYear]) || PERIOD_DEFAULTS[selectedYear] || null;
+      const periodStart = period && period.start ? String(period.start).slice(0, 10) : `${selectedYear}-01-01`;
+      const periodEnd = period && period.end ? String(period.end).slice(0, 10) : `${selectedYear}-12-31`;
+
+      const yearTrips = state.trips.filter((t) => {
+        const d = String(t.date || "").slice(0, 10);
+        if (!d) return selectedYear === "2027";
+        if (periodStart && periodEnd) return d >= periodStart && d <= periodEnd;
+        return d.startsWith(`${selectedYear}-`);
+      });
+
+      const getCategory = (t) => t.type || t.category || "Business";
+      const businessMi = yearTrips.filter((t) => getCategory(t) === "Business").reduce((s, t) => s + (Number(t.miles) || 0), 0);
+      const medicalMi = yearTrips.filter((t) => getCategory(t) === "Medical").reduce((s, t) => s + (Number(t.miles) || 0), 0);
+      const charityMi = yearTrips.filter((t) => getCategory(t) === "Charity").reduce((s, t) => s + (Number(t.miles) || 0), 0);
+      const nonBusinessMi = yearTrips.filter((t) => getCategory(t) !== "Business").reduce((s, t) => s + (Number(t.miles) || 0), 0);
+
+      const totalLoggedMi = businessMi + nonBusinessMi;
+      const nonBusPct = totalLoggedMi > 0 ? (nonBusinessMi / totalLoggedMi) * 100 : 0;
+
       const alv = Number(state.valuation.alv) || lookupAlvFromFmv(state.valuation.fmv) || 0;
-      const fuelAdd = state.valuation.fuelIncluded === "yes" ? personalMi * 0.055 : 0;
-      const fringeEst = alv > 0 ? alv + fuelAdd : 0;
+      const alvShare = totalLoggedMi > 0 ? nonBusinessMi / totalLoggedMi : 0;
+      const fringeEst = alv > 0 ? alv * alvShare : 0;
+
+      const is2026 = Number(selectedYear) === 2026;
+      const businessRate = is2026 ? 0.76 : 0.765;
+      const medicalRate = is2026 ? 0.235 : 0.225;
+      const charityRate = 0.14;
+
+      const irsBusinessRef = businessMi * businessRate;
+      const medicalRef = medicalMi * medicalRate;
+      const charityRef = charityMi * charityRate;
 
       document.getElementById("kpiBusiness").textContent = businessMi.toFixed(1);
-      document.getElementById("kpiPersonal").textContent = personalMi.toFixed(1);
+      document.getElementById("kpiPersonal").textContent = nonBusinessMi.toFixed(1);
       document.getElementById("kpiFringe").textContent = `$${fringeEst.toFixed(2)}`;
-      document.getElementById("periodSummary").textContent = `${state.year}: 365d • ${(businessMi + personalMi).toFixed(1)} mi logged`;
+      document.getElementById("periodSummary").textContent =
+        `${selectedYear}: ${yearTrips.length} trips • ${totalLoggedMi.toFixed(1)} mi (${nonBusinessMi.toFixed(1)} non-bus • fuel self-paid)`;
 
-      document.getElementById("logList").innerHTML = state.trips.slice(0, 50).map((t) => `
-        <div class="log-item">
-          <div>
-            <strong>${t.date}</strong> • ${t.type || t.category || "Business"}<br />
-            <span class="status">${t.purpose || t.start || t.vehicle || ""}</span>
-          </div>
-          <div class="log-right">
-            <strong>${(Number(t.miles) || 0).toFixed(1)} mi</strong>
-            <div class="log-actions">
-              <button class="btn-map-sm" type="button" data-map-trip="${t.id}">Map</button>
-              <button class="btn-edit-sm" type="button" data-edit-trip="${t.id}">Edit</button>
-              <button class="btn-danger-sm" type="button" data-delete-trip="${t.id}">Delete</button>
+      document.getElementById("fringeShareBadge").textContent = `${nonBusPct.toFixed(1)}% non-business`;
+      document.getElementById("fringeNonBusPct").textContent = `${nonBusPct.toFixed(1)}%`;
+      document.getElementById("fringeIrsRef").textContent = `$${irsBusinessRef.toFixed(2)}`;
+      document.getElementById("fringeAlvRef").textContent = `$${fringeEst.toFixed(2)}`;
+      document.getElementById("medicalSubMeta").textContent = `${medicalMi.toFixed(1)} mi @ ${(medicalRate * 100).toFixed(1)}¢/mi`;
+      document.getElementById("medicalIrsVal").textContent = `$${medicalRef.toFixed(2)}`;
+      document.getElementById("charitySubMeta").textContent = `${charityMi.toFixed(1)} mi @ ${(charityRate * 100).toFixed(1)}¢/mi`;
+      document.getElementById("charityIrsVal").textContent = `$${charityRef.toFixed(2)}`;
+      document.getElementById("fringeRateNote").textContent = is2026
+        ? "2026 IRS ref: 76.0¢/mi H2 business (72.5¢ H1), 23.5¢/mi H2 medical (20.5¢ H1), 14.0¢/mi charity • Self-paid fuel"
+        : "2027 IRS ref: 76.5¢/mi business, 22.5¢/mi medical, 14.0¢/mi charity • Self-paid fuel (no +5.5¢/mi)";
+
+      // Mileage Log filters, search, and highlighting
+      const tripYears = state.trips.map((t) => String(t.date || "").slice(0, 4)).filter((y) => /^\d{4}$/.test(y));
+      syncLogYearOptions(tripYears);
+
+      const extraCategories = state.trips
+        .map((t) => t.type || t.category || "Business")
+        .filter((c) => c && !TRIP_CATEGORIES.includes(c));
+      const categoryOptions = ["all", ...TRIP_CATEGORIES, ...Array.from(new Set(extraCategories))];
+      const currentCategory = categoryOptions.includes(state.logCategory) ? state.logCategory : "all";
+      logCategoryEl.innerHTML = categoryOptions
+        .map((c) => `<option value="${c}">${c === "all" ? "All Categories" : c}</option>`)
+        .join("");
+      logCategoryEl.value = currentCategory;
+
+      const currentSearch = state.logSearch || "";
+      if (logSearchEl.value !== currentSearch) {
+        logSearchEl.value = currentSearch;
+      }
+
+      const filteredTrips = getFilteredTrips();
+      const filteredMiles = filteredTrips.reduce((s, t) => s + (Number(t.miles) || 0), 0);
+      const trimmedSearch = currentSearch.trim();
+      const hasSearchQuery = Boolean(trimmedSearch);
+
+      const filterLabel = [
+        state.logYear && state.logYear !== "all" ? state.logYear : "",
+        currentCategory !== "all" ? currentCategory : "",
+        hasSearchQuery ? `"${trimmedSearch}"` : ""
+      ].filter(Boolean).join(" • ");
+
+      const hasActiveFilter =
+        (state.logYear && state.logYear !== "all") ||
+        currentCategory !== "all" ||
+        hasSearchQuery;
+      clearLogFiltersBtn.hidden = !hasActiveFilter;
+
+      document.getElementById("logFilterMeta").textContent =
+        `${filteredTrips.length} trips • ${filteredMiles.toFixed(1)} mi`;
+
+      document.getElementById("logList").innerHTML = filteredTrips.length
+        ? filteredTrips.slice(0, 50).map((t) => {
+          const startAddr = t.start || t.startAddress || "";
+          const destAddr = t.dest || t.destination || t.endAddress || "";
+          const primaryText = t.purpose || startAddr || t.vehicle || "";
+
+          const routeParts = [
+            startAddr ? `From: ${highlightMatch(startAddr, trimmedSearch)}` : "",
+            destAddr ? `To: ${highlightMatch(destAddr, trimmedSearch)}` : ""
+          ].filter(Boolean);
+
+          const routeLine = hasSearchQuery && routeParts.length
+            ? `<br /><span class="status">${routeParts.join(" → ")}</span>`
+            : "";
+
+          return `
+            <div class="log-item">
+              <div>
+                <strong>${escapeHtml(t.date)}</strong> • ${escapeHtml(t.type || t.category || "Business")}<br />
+                <span class="status">${highlightMatch(primaryText, trimmedSearch)}</span>${routeLine}
+              </div>
+              <div class="log-right">
+                <strong>${(Number(t.miles) || 0).toFixed(1)} mi</strong>
+                <div class="log-actions">
+                  <button class="btn-map-sm" type="button" data-map-trip="${t.id}">Map</button>
+                  <button class="btn-edit-sm" type="button" data-edit-trip="${t.id}">Edit</button>
+                  <button class="btn-danger-sm" type="button" data-delete-trip="${t.id}">Delete</button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      `).join("");
+          `;
+        }).join("")
+        : `<p class="status" style="margin:0;">No trips logged${filterLabel ? ` for ${escapeHtml(filterLabel)}` : ""}.</p>`;
 
+      // Fuel & MPG
       const fuel = computeFuelAnalytics();
       document.getElementById("kpiLatestMpg").textContent = fuel.latestMpg ? fuel.latestMpg.toFixed(1) : "—";
       document.getElementById("kpiAvgMpg").textContent = fuel.avgMpg ? fuel.avgMpg.toFixed(1) : "—";
@@ -1613,8 +1879,8 @@
         ? fuel.desc.map((f) => `
           <div class="log-item">
             <div>
-              <strong>${f.date}</strong> • ${f.gallons.toFixed(2)} gal @ $${(f.pricePerGal || 0).toFixed(2)}<br />
-              <span class="status">Odo ${f.odo || "—"} • $${(f.cost || 0).toFixed(2)}${f.notes ? ` • ${f.notes}` : ""}</span>
+              <strong>${escapeHtml(f.date)}</strong> • ${f.gallons.toFixed(2)} gal @ $${(f.pricePerGal || 0).toFixed(2)}<br />
+              <span class="status">Odo ${f.odo || "—"} • $${(f.cost || 0).toFixed(2)}${f.notes ? ` • ${escapeHtml(f.notes)}` : ""}</span>
             </div>
             <div class="log-right">
               <strong>${f.mpg ? `${f.mpg.toFixed(1)} MPG` : "Baseline"}</strong>
