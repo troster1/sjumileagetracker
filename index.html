@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SJU Mileage Tracker</title>
+  <title>David's Mileage Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -19,12 +19,12 @@
   </style>
 </head>
 <body class="min-h-screen antialiased">
-  <div class="mx-auto max-w-5xl px-4 py-6 space-y-5">
+  <div class="mx-auto max-w-5xl px-4 py-6 space-y-4">
     <!-- Header with Actions Menu -->
     <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
       <div>
-        <h1 class="text-xl font-bold tracking-tight text-white">SJU Mileage Tracker</h1>
-        <p id="syncStatusText" class="text-xs text-slate-400">Local cache ready (13 trips)</p>
+        <h1 class="text-xl font-bold tracking-tight text-white">David's Mileage Tracker</h1>
+        <p id="syncStatusText" class="text-xs text-slate-400">Local cache ready (0 trips)</p>
       </div>
 
       <div class="relative">
@@ -56,151 +56,189 @@
       </div>
     </header>
 
-    <!-- Log Trip + GPS Controls -->
-    <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-base font-semibold text-white">Log Trip</h2>
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btnStartGps" type="button" onclick="startGpsTrip()" class="rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-violet-500">Start GPS</button>
-          <button id="btnPauseGps" type="button" onclick="togglePauseGpsTrip()" disabled class="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-40">Pause</button>
-          <button id="btnFinishGps" type="button" onclick="finishGpsTrip()" disabled class="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40">Save GPS Trip</button>
-        </div>
-      </div>
+    <!-- Navigation Tabs -->
+    <nav aria-label="Views" class="grid grid-cols-3 gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5">
+      <button
+        id="tabBtn-home"
+        type="button"
+        onclick="switchTab('home')"
+        class="rounded-xl px-3 py-2 text-sm font-semibold transition"
+      >
+        Home
+      </button>
+      <button
+        id="tabBtn-trips"
+        type="button"
+        onclick="switchTab('trips')"
+        class="rounded-xl px-3 py-2 text-sm font-semibold transition"
+      >
+        Mileage Logs <span id="tabTripsCount" class="ml-1 text-xs opacity-75"></span>
+      </button>
+      <button
+        id="tabBtn-fuel"
+        type="button"
+        onclick="switchTab('fuel')"
+        class="rounded-xl px-3 py-2 text-sm font-semibold transition"
+      >
+        Fuel Logs <span id="tabFuelCount" class="ml-1 text-xs opacity-75"></span>
+      </button>
+    </nav>
 
-      <p id="gpsStatusLine" class="text-xs text-slate-300">
-        Idle • <span id="gpsPtCount">0</span> pts • <span id="gpsDistMiles">0.0</span> mi
-      </p>
-
-      <!-- Live / Preview Mini Map -->
-      <div id="liveMiniMapWrap" class="hidden overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-        <div class="flex items-center justify-between border-b border-slate-800 px-3 py-1.5 text-xs text-slate-300">
-          <span id="liveMiniMapLabel">Live GPS Route</span>
-          <div class="flex items-center gap-3">
-            <button type="button" onclick="centerLiveMiniMap()" class="text-sky-400 hover:underline">Center</button>
-            <button type="button" onclick="hideLiveMiniMap()" class="text-slate-400 hover:text-white">Hide</button>
+    <!-- TAB 1: HOME (Log Trip + Summary Cards) -->
+    <div id="tabPanel-home" class="space-y-4">
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-semibold text-white">Log Trip</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnStartGps" type="button" onclick="startGpsTrip()" class="rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-violet-500">Start GPS</button>
+            <button id="btnPauseGps" type="button" onclick="togglePauseGpsTrip()" disabled class="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-40">Pause</button>
+            <button id="btnFinishGps" type="button" onclick="finishGpsTrip()" disabled class="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40">Save GPS Trip</button>
           </div>
         </div>
-        <div id="liveMiniMap" class="h-52 w-full"></div>
-      </div>
 
-      <form id="tripForm" onsubmit="handleManualTripSubmit(event)" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <input id="tripDate" type="date" required class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        <select id="tripType" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
-          <option value="Business">Business</option>
-          <option value="Personal">Personal</option>
-          <option value="Medical">Medical</option>
-          <option value="Charity">Charity</option>
-        </select>
-        <input id="startAddress" type="text" placeholder="Start address" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        <input id="endAddress" type="text" placeholder="Destination address" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        <input id="purposeInput" type="text" placeholder="Purpose (IRS)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        <input id="vehicleInput" type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        <input id="milesInput" type="number" step="0.01" min="0" placeholder="Miles" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        <div class="grid grid-cols-2 gap-2">
-          <input id="startOdoInput" type="number" step="0.1" value="9" placeholder="Start Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-          <input id="currentOdoInput" type="number" step="0.1" placeholder="Current Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        </div>
-        <div class="sm:col-span-2 flex justify-end">
-          <button type="submit" class="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 sm:w-auto">Save Trip</button>
-        </div>
-      </form>
-    </section>
+        <p id="gpsStatusLine" class="text-xs text-slate-300">
+          Idle • <span id="gpsPtCount">0</span> pts • <span id="gpsDistMiles">0.0</span> mi
+        </p>
 
-    <!-- Summary Cards -->
-    <section class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-        <div class="text-xs text-slate-400">Business Miles</div>
-        <div id="businessMilesVal" class="mt-1 text-2xl font-bold text-emerald-400">0.0</div>
-      </div>
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-        <div class="text-xs text-slate-400">Personal Miles (Est.)</div>
-        <div id="personalMilesVal" class="mt-1 text-2xl font-bold text-sky-400">0.0</div>
-      </div>
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-        <div class="text-xs text-slate-400">Est. Fringe Benefit</div>
-        <div id="fringeBenefitVal" class="mt-1 text-2xl font-bold text-amber-300">$0.00</div>
-      </div>
-    </section>
-
-    <!-- Trips Table -->
-    <section class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80">
-      <div class="overflow-x-auto">
-        <table class="min-w-full text-left text-sm">
-          <thead class="border-b border-slate-800 bg-slate-950/70 text-xs uppercase text-slate-400">
-            <tr>
-              <th class="px-4 py-3">Date</th>
-              <th class="px-4 py-3">Route</th>
-              <th class="px-4 py-3">Type</th>
-              <th class="px-4 py-3 text-right">Miles</th>
-              <th class="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="tripsTableBody" class="divide-y divide-slate-800/80"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- MPG Analyzer -->
-    <section id="mpgAnalyzerSection" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-base font-semibold text-white">MPG Analyzer</h2>
-          <p id="mpgSummarySub" class="text-xs text-slate-400">2026 GMC Sierra 1500 Denali (3.0L Duramax) • 0 fill-ups</p>
+        <!-- Live / Preview Mini Map -->
+        <div id="liveMiniMapWrap" class="hidden overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+          <div class="flex items-center justify-between border-b border-slate-800 px-3 py-1.5 text-xs text-slate-300">
+            <span id="liveMiniMapLabel">Live GPS Route</span>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="centerLiveMiniMap()" class="text-sky-400 hover:underline">Center</button>
+              <button type="button" onclick="hideLiveMiniMap()" class="text-slate-400 hover:text-white">Hide</button>
+            </div>
+          </div>
+          <div id="liveMiniMap" class="h-52 w-full"></div>
         </div>
-        <button type="button" onclick="toggleFuelForm()" class="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-sky-400">+ Log Fuel</button>
-      </div>
 
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div class="text-[11px] text-slate-400">Latest Fill MPG</div>
-          <div id="mpgLatestVal" class="mt-0.5 text-xl font-bold text-emerald-400">—</div>
-        </div>
-        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div class="text-[11px] text-slate-400">Rolling Avg MPG</div>
-          <div id="mpgRollingVal" class="mt-0.5 text-xl font-bold text-sky-400">—</div>
-        </div>
-        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div class="text-[11px] text-slate-400">Best / Worst</div>
-          <div id="mpgRangeVal" class="mt-0.5 text-sm font-semibold text-slate-200">—</div>
-        </div>
-        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div class="text-[11px] text-slate-400">Cost / Mile</div>
-          <div id="mpgCostPerMiVal" class="mt-0.5 text-xl font-bold text-amber-300">—</div>
-        </div>
-      </div>
+        <form id="tripForm" onsubmit="handleManualTripSubmit(event)" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <input id="tripDate" type="date" required class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+          <select id="tripType" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+            <option value="Business">Business</option>
+            <option value="Personal">Personal</option>
+            <option value="Medical">Medical</option>
+            <option value="Charity">Charity</option>
+          </select>
+          <input id="startAddress" type="text" placeholder="Start address" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+          <input id="endAddress" type="text" placeholder="Destination address" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+          <input id="purposeInput" type="text" placeholder="Purpose (IRS)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+          <input id="vehicleInput" type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+          <input id="milesInput" type="number" step="0.01" min="0" placeholder="Miles" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="startOdoInput" type="number" step="0.1" value="9" placeholder="Start Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input id="currentOdoInput" type="number" step="0.1" placeholder="Current Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+          </div>
+          <div class="sm:col-span-2 flex justify-end">
+            <button type="submit" class="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 sm:w-auto">Save Trip</button>
+          </div>
+        </form>
+      </section>
 
-      <div id="mpgChartWrap" class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-        <div class="mb-2 flex items-center justify-between text-xs text-slate-400">
-          <span>Fill-Up MPG Trend</span>
-          <span id="mpgChartLegend" class="text-slate-300">Waiting for 2+ fill-ups</span>
+      <!-- Summary Cards -->
+      <section class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+          <div class="text-xs text-slate-400">Business Miles</div>
+          <div id="businessMilesVal" class="mt-1 text-2xl font-bold text-emerald-400">0.0</div>
         </div>
-        <svg id="mpgTrendSvg" viewBox="0 0 600 170" class="h-40 w-full overflow-visible" role="img" aria-label="Fill-up MPG trend over time"></svg>
-      </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+          <div class="text-xs text-slate-400">Personal Miles (Est.)</div>
+          <div id="personalMilesVal" class="mt-1 text-2xl font-bold text-sky-400">0.0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+          <div class="text-xs text-slate-400">Est. Fringe Benefit</div>
+          <div id="fringeBenefitVal" class="mt-1 text-2xl font-bold text-amber-300">$0.00</div>
+        </div>
+      </section>
+    </div>
 
-      <form id="fuelLogForm" onsubmit="addFuelEntry(event)" class="hidden grid-cols-1 gap-2.5 rounded-xl border border-slate-800 bg-slate-950/80 p-3 sm:grid-cols-5">
-        <input id="fuelDate" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
-        <input id="fuelOdo" type="number" step="0.1" required placeholder="Odometer" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
-        <input id="fuelGallons" type="number" step="0.001" min="0.1" required placeholder="Gallons" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
-        <input id="fuelTotalCost" type="number" step="0.01" min="0" placeholder="Total $ (opt)" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
-        <button type="submit" class="rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">Save Fill-Up</button>
-      </form>
+    <!-- TAB 2: MILEAGE LOGS -->
+    <div id="tabPanel-trips" class="hidden space-y-4">
+      <section class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80">
+        <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+          <h2 class="text-base font-semibold text-white">Mileage Logs</h2>
+          <button type="button" onclick="switchTab('home')" class="text-xs font-semibold text-sky-400 hover:underline">+ Log Trip</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-left text-sm">
+            <thead class="border-b border-slate-800 bg-slate-950/70 text-xs uppercase text-slate-400">
+              <tr>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Route</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3 text-right">Miles</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tripsTableBody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
 
-      <div class="overflow-x-auto">
-        <table class="min-w-full text-left text-xs">
-          <thead class="border-b border-slate-800 text-slate-400 uppercase">
-            <tr>
-              <th class="py-2 pr-3">Date</th>
-              <th class="py-2 px-3 text-right">Odo</th>
-              <th class="py-2 px-3 text-right">Gal</th>
-              <th class="py-2 px-3 text-right">MPG</th>
-              <th class="py-2 px-3 text-right">$/Mi</th>
-              <th class="py-2 pl-3 text-right">Del</th>
-            </tr>
-          </thead>
-          <tbody id="fuelTableBody" class="divide-y divide-slate-800/70"></tbody>
-        </table>
-      </div>
-    </section>
+    <!-- TAB 3: FUEL LOGS & MPG ANALYZER -->
+    <div id="tabPanel-fuel" class="hidden space-y-4">
+      <section id="mpgAnalyzerSection" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">MPG Analyzer</h2>
+            <p id="mpgSummarySub" class="text-xs text-slate-400">2026 GMC Sierra 1500 Denali (3.0L Duramax) • 0 fill-ups</p>
+          </div>
+          <button type="button" onclick="toggleFuelForm()" class="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-sky-400">+ Log Fuel</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+            <div class="text-[11px] text-slate-400">Latest Fill MPG</div>
+            <div id="mpgLatestVal" class="mt-0.5 text-xl font-bold text-emerald-400">—</div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+            <div class="text-[11px] text-slate-400">Rolling Avg MPG</div>
+            <div id="mpgRollingVal" class="mt-0.5 text-xl font-bold text-sky-400">—</div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+            <div class="text-[11px] text-slate-400">Best / Worst</div>
+            <div id="mpgRangeVal" class="mt-0.5 text-sm font-semibold text-slate-200">—</div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+            <div class="text-[11px] text-slate-400">Cost / Mile</div>
+            <div id="mpgCostPerMiVal" class="mt-0.5 text-xl font-bold text-amber-300">—</div>
+          </div>
+        </div>
+
+        <div id="mpgChartWrap" class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+          <div class="mb-2 flex items-center justify-between text-xs text-slate-400">
+            <span>Fill-Up MPG Trend</span>
+            <span id="mpgChartLegend" class="text-slate-300">Waiting for 2+ fill-ups</span>
+          </div>
+          <svg id="mpgTrendSvg" viewBox="0 0 600 170" class="h-40 w-full overflow-visible" role="img" aria-label="Fill-up MPG trend over time"></svg>
+        </div>
+
+        <form id="fuelLogForm" onsubmit="addFuelEntry(event)" class="hidden grid-cols-1 gap-2.5 rounded-xl border border-slate-800 bg-slate-950/80 p-3 sm:grid-cols-5">
+          <input id="fuelDate" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
+          <input id="fuelOdo" type="number" step="0.1" required placeholder="Odometer" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
+          <input id="fuelGallons" type="number" step="0.001" min="0.1" required placeholder="Gallons" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
+          <input id="fuelTotalCost" type="number" step="0.01" min="0" placeholder="Total $ (opt)" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
+          <button type="submit" class="rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">Save Fill-Up</button>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-left text-xs">
+            <thead class="border-b border-slate-800 text-slate-400 uppercase">
+              <tr>
+                <th class="py-2 pr-3">Date</th>
+                <th class="py-2 px-3 text-right">Odo</th>
+                <th class="py-2 px-3 text-right">Gal</th>
+                <th class="py-2 px-3 text-right">MPG</th>
+                <th class="py-2 px-3 text-right">$/Mi</th>
+                <th class="py-2 pl-3 text-right">Del</th>
+              </tr>
+            </thead>
+            <tbody id="fuelTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </div>
 
   <!-- Inline Edit Trip Modal -->
@@ -295,6 +333,26 @@
     const ALV = 17042.25;
     const DEFAULT_APPS_SCRIPT_URL = '';
 
+    let activeTab = 'home';
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['home', 'trips', 'fuel'].forEach(name => {
+        const panel = document.getElementById(`tabPanel-${name}`);
+        const btn = document.getElementById(`tabBtn-${name}`);
+        const isActive = name === tab;
+        if (panel) panel.classList.toggle('hidden', !isActive);
+        if (btn) {
+          btn.className = isActive
+            ? 'rounded-xl bg-sky-500 px-3 py-2 text-sm font-semibold text-slate-950 shadow'
+            : 'rounded-xl px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white';
+        }
+      });
+      if (tab === 'home' && liveMap) {
+        requestAnimationFrame(() => liveMap.invalidateSize());
+      }
+    }
+
     function getAppsScriptUrl() {
       const saved = (localStorage.getItem(SYNC_URL_STORAGE_KEY) || '').trim();
       return saved || DEFAULT_APPS_SCRIPT_URL;
@@ -347,6 +405,36 @@
         return `${y}-${m}-${d}`;
       }
       return '';
+    }
+
+    function formatCoords(lat, lng) {
+      return `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+    }
+
+    async function reverseGeocodeOrCoords(point) {
+      if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return '';
+      const coordFallback = formatCoords(point.lat, point.lng);
+      if (!navigator.onLine) return coordFallback;
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4500);
+        const res = await fetch(
+          `https://photon.komoot.io/reverse?lat=${encodeURIComponent(point.lat)}&lon=${encodeURIComponent(point.lng)}`,
+          { signal: controller.signal }
+        );
+        clearTimeout(timer);
+        if (!res.ok) return coordFallback;
+        const data = await res.json();
+        const props = data?.features?.[0]?.properties;
+        if (!props) return coordFallback;
+        const street = [props.housenumber, props.street].filter(Boolean).join(' ');
+        const label = [props.name, street, props.city, props.state, props.postcode]
+          .filter((v, i, arr) => v && arr.indexOf(v) === i)
+          .join(', ');
+        return label || coordFallback;
+      } catch {
+        return coordFallback;
+      }
     }
 
     function normalizeTripRow(row, i = 0) {
@@ -481,8 +569,21 @@
           const legMiles = haversineMiles(prev, { lat, lng });
           if (legMiles >= 0.005 && legMiles / dtHours <= 130) activeGps.distanceMiles += legMiles;
         }
-        pts.push({ lat, lng, ts: now, segmentEnd: false });
+        const isFirstPoint = pts.length === 0;
+        const pt = { lat, lng, ts: now, segmentEnd: false };
+        pts.push(pt);
         saveJson(ACTIVE_GPS_KEY, activeGps); syncGpsControlsUI();
+
+        if (isFirstPoint) {
+          const startEl = document.getElementById('startAddress');
+          if (startEl && !startEl.value.trim()) {
+            startEl.value = formatCoords(lat, lng);
+            reverseGeocodeOrCoords(pt).then(addr => {
+              if (addr && startEl.value === formatCoords(lat, lng)) startEl.value = addr;
+            });
+          }
+        }
+
         renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', pts, `Live GPS • ${activeGps.distanceMiles.toFixed(1)} mi`, { isLive: true, follow: liveFollowUser });
       }, err => {
         console.warn('GPS error:', err.message);
@@ -500,14 +601,30 @@
       if (wakeLockSentinel) { try { await wakeLockSentinel.release(); } catch {} wakeLockSentinel = null; }
     }
 
-    function finishGpsTrip() {
+    async function finishGpsTrip() {
       detachGeolocationWatcher(); releaseScreenWakeLock();
+      const finishBtn = document.getElementById('btnFinishGps');
+      if (finishBtn) { finishBtn.disabled = true; finishBtn.textContent = 'Resolving…'; }
+
+      const pts = activeGps.routePoints || [];
+      const firstPt = pts[0] || null;
+      const lastPt = pts[pts.length - 1] || null;
+
+      let startAddress = document.getElementById('startAddress').value.trim();
+      let endAddress = document.getElementById('endAddress').value.trim();
+
+      const [resolvedStart, resolvedEnd] = await Promise.all([
+        startAddress ? Promise.resolve(startAddress) : reverseGeocodeOrCoords(firstPt),
+        endAddress ? Promise.resolve(endAddress) : reverseGeocodeOrCoords(lastPt)
+      ]);
+
+      startAddress = resolvedStart || 'GPS Start';
+      endAddress = resolvedEnd || 'GPS End';
+
       const miles = Number(activeGps.distanceMiles.toFixed(2));
       const startOdo = typeof activeGps.startOdo === 'number' ? activeGps.startOdo : 9;
       const endOdo = Number((startOdo + miles).toFixed(1));
       const category = document.getElementById('tripType').value || 'Business';
-      const startAddress = document.getElementById('startAddress').value.trim() || 'GPS Start';
-      const endAddress = document.getElementById('endAddress').value.trim() || 'GPS End';
       const notes = document.getElementById('purposeInput').value.trim() || 'GPS Trip';
 
       const trip = normalizeTripRow({
@@ -515,14 +632,20 @@
         date: document.getElementById('tripDate').value || parseLocalDate(new Date()),
         category, type: category, start: startAddress, startAddress, destination: endAddress, endAddress, purpose: notes, notes,
         vehicle: document.getElementById('vehicleInput').value.trim() || '2026 GMC Sierra 1500 Denali (3.0L Duramax)',
-        startOdo, endOdo, miles, pauseCount: activeGps.pauseCount, pausedMs: activeGps.pausedMs, routePoints: activeGps.routePoints, source: 'gps',
+        startOdo, endOdo, miles, pauseCount: activeGps.pauseCount, pausedMs: activeGps.pausedMs, routePoints: pts, source: 'gps',
         updatedAt: Date.now()
       });
 
       const trips = loadTrips(); trips.unshift(trip); saveTrips(trips); saveMeta({ lastOdo: endOdo });
       activeGps = { status: 'idle', startedAt: null, pausedAt: null, pausedMs: 0, pauseCount: 0, startOdo: endOdo, distanceMiles: 0, routePoints: [] };
       localStorage.removeItem(ACTIVE_GPS_KEY);
+
       document.getElementById('startOdoInput').value = endOdo;
+      document.getElementById('startAddress').value = '';
+      document.getElementById('endAddress').value = '';
+      document.getElementById('purposeInput').value = '';
+      if (finishBtn) finishBtn.textContent = 'Save GPS Trip';
+
       syncGpsControlsUI(); renderTrips(); updateSummaryCards();
       renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', trip.routePoints, `${trip.date} • ${trip.miles} mi`);
       syncTripToSheets(trip);
@@ -585,6 +708,8 @@
 
     function renderTrips() {
       const tbody = document.getElementById('tripsTableBody'), trips = loadTrips();
+      const countEl = document.getElementById('tabTripsCount');
+      if (countEl) countEl.textContent = `(${trips.length})`;
       document.getElementById('syncStatusText').textContent = `Local cache ready (${trips.length} trips)`;
       if (!trips.length) { tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No trips logged yet.</td></tr>`; return; }
       tbody.innerHTML = trips.map(t => {
@@ -657,7 +782,9 @@
 
     function previewTripMap(tripId) {
       const trip = loadTrips().find(t => String(t.id) === String(tripId));
-      if (trip) renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', trip.routePoints, `${trip.date} • ${trip.miles} mi`);
+      if (!trip) return;
+      switchTab('home');
+      renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', trip.routePoints, `${trip.date} • ${trip.miles} mi`);
     }
     function centerLiveMiniMap() {
       liveFollowUser = true;
@@ -801,6 +928,8 @@
 
     function renderMpgAnalyzer() {
       const entries = loadFuelEntries(), stats = computeFuelAnalytics(entries);
+      const countEl = document.getElementById('tabFuelCount');
+      if (countEl) countEl.textContent = `(${stats.count})`;
       document.getElementById('mpgSummarySub').textContent = `2026 GMC Sierra 1500 Denali (3.0L Duramax) • ${stats.count} fill-up(s)`;
       document.getElementById('mpgLatestVal').textContent = stats.latestMpg ? `${stats.latestMpg.toFixed(1)} mpg` : '—';
       document.getElementById('mpgRollingVal').textContent = stats.rollingMpg ? `${stats.rollingMpg.toFixed(1)} mpg` : '—';
@@ -1001,6 +1130,7 @@
       document.getElementById('tripDate').value = parseLocalDate(new Date());
       const meta = loadMeta();
       if (typeof meta.lastOdo === 'number') document.getElementById('startOdoInput').value = meta.lastOdo;
+      switchTab('home');
       renderTrips(); updateSummaryCards(); renderMpgAnalyzer(); syncGpsControlsUI();
       if (activeGps.status !== 'idle' && activeGps.routePoints.length > 0) {
         renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', activeGps.routePoints, activeGps.status === 'paused' ? 'Paused GPS Route' : 'Live GPS Route', { isLive: true, follow: true });
