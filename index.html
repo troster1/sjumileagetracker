@@ -19,15 +19,15 @@
   </style>
 </head>
 <body class="min-h-screen antialiased overflow-x-clip">
-  <div class="mx-auto max-w-5xl px-4 py-6 space-y-4">
-    <!-- Header with Actions Menu -->
-    <header class="relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
-      <div>
-        <h1 class="text-xl font-bold tracking-tight text-white">David's Mileage Tracker</h1>
-        <p id="syncStatusText" class="text-xs text-slate-400">Local cache ready (0 trips)</p>
+  <div class="mx-auto max-w-5xl px-3 py-3 sm:px-4 sm:py-6 space-y-2.5 sm:space-y-4">
+    <!-- Compact Single-Row Header -->
+    <header class="relative flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2.5 sm:rounded-2xl sm:p-4">
+      <div class="min-w-0">
+        <h1 class="truncate text-base font-bold tracking-tight text-white sm:text-xl">David's Mileage Tracker</h1>
+        <p id="syncStatusText" class="truncate text-[11px] text-slate-400 sm:text-xs">Local cache ready (0 trips)</p>
       </div>
 
-      <div class="relative">
+      <div class="relative shrink-0">
         <button
           id="headerMenuBtn"
           type="button"
@@ -35,7 +35,7 @@
           aria-expanded="false"
           aria-controls="headerMenu"
           onclick="toggleHeaderMenu(event)"
-          class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:bg-slate-700"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700 sm:px-3 sm:text-sm"
         >
           <span>Actions</span>
           <span aria-hidden="true">▾</span>
@@ -44,7 +44,7 @@
         <div
           id="headerMenu"
           role="menu"
-          class="hidden fixed right-4 z-40 mt-2 w-48 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-xl sm:absolute sm:right-0 sm:w-52"
+          class="hidden fixed right-3 z-40 mt-1.5 w-48 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-xl sm:absolute sm:right-0 sm:mt-2 sm:w-52"
         >
           <button type="button" role="menuitem" onclick="syncNow(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-emerald-400 hover:bg-slate-800">Sync Now</button>
           <button type="button" role="menuitem" onclick="configureSyncUrl(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-amber-300 hover:bg-slate-800">Set Sheets URL</button>
@@ -56,29 +56,30 @@
       </div>
     </header>
 
-    <!-- Navigation Tabs -->
-    <nav aria-label="Views" class="grid grid-cols-3 gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5">
-      <button id="tabBtn-home" type="button" onclick="switchTab('home')" class="rounded-xl px-3 py-2 text-sm font-semibold transition">Home</button>
-      <button id="tabBtn-trips" type="button" onclick="switchTab('trips')" class="rounded-xl px-3 py-2 text-sm font-semibold transition">Mileage Logs <span id="tabTripsCount" class="ml-1 text-xs opacity-75"></span></button>
-      <button id="tabBtn-fuel" type="button" onclick="switchTab('fuel')" class="rounded-xl px-3 py-2 text-sm font-semibold transition">MGP <span id="tabFuelCount" class="ml-1 text-xs opacity-75"></span></button>
+    <!-- Compact Navigation Tabs -->
+    <nav aria-label="Views" class="grid grid-cols-3 gap-1 rounded-xl border border-slate-800 bg-slate-900/70 p-1 sm:gap-2 sm:rounded-2xl sm:p-1.5">
+      <button id="tabBtn-home" type="button" onclick="switchTab('home')" class="rounded-lg px-2 py-1.5 text-xs font-semibold transition sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm">Home</button>
+      <button id="tabBtn-trips" type="button" onclick="switchTab('trips')" class="rounded-lg px-2 py-1.5 text-xs font-semibold transition sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm">Mileage Log <span id="tabTripsCount" class="text-[11px] opacity-80"></span></button>
+      <button id="tabBtn-fuel" type="button" onclick="switchTab('fuel')" class="rounded-lg px-2 py-1.5 text-xs font-semibold transition sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm">MPG <span id="tabFuelCount" class="text-[11px] opacity-80"></span></button>
     </nav>
 
     <!-- TAB 1: HOME -->
-    <div id="tabPanel-home" class="space-y-4">
+    <div id="tabPanel-home" class="space-y-2.5 sm:space-y-4">
       <!-- Log Trip + GPS Controls -->
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-base font-semibold text-white">Log Trip</h2>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnStartGps" type="button" onclick="startGpsTrip()" class="rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-violet-500">Start GPS</button>
-            <button id="btnPauseGps" type="button" onclick="togglePauseGpsTrip()" disabled class="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-40">Pause</button>
-            <button id="btnFinishGps" type="button" onclick="finishGpsTrip()" disabled class="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40">Save GPS Trip</button>
+      <section class="rounded-xl border border-slate-800 bg-slate-900/80 p-3 sm:rounded-2xl sm:p-4 space-y-2.5 sm:space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-baseline gap-2 min-w-0">
+            <h2 class="text-sm font-semibold text-white sm:text-base shrink-0">Log Trip</h2>
+            <span id="gpsStatusLine" class="truncate text-[11px] text-slate-400">
+              Idle • <span id="gpsPtCount">0</span> pts • <span id="gpsDistMiles">0.0</span> mi
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnStartGps" type="button" onclick="startGpsTrip()" class="rounded-lg bg-violet-600 px-2 py-1 text-xs font-semibold text-white hover:bg-violet-500 sm:px-3 sm:py-1.5 sm:text-sm">Start GPS</button>
+            <button id="btnPauseGps" type="button" onclick="togglePauseGpsTrip()" disabled class="rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-40 sm:px-3 sm:py-1.5 sm:text-sm">Pause</button>
+            <button id="btnFinishGps" type="button" onclick="finishGpsTrip()" disabled class="rounded-lg bg-sky-500 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40 sm:px-3 sm:py-1.5 sm:text-sm">Save GPS</button>
           </div>
         </div>
-
-        <p id="gpsStatusLine" class="text-xs text-slate-300">
-          Idle • <span id="gpsPtCount">0</span> pts • <span id="gpsDistMiles">0.0</span> mi
-        </p>
 
         <!-- Live / Preview Mini Map -->
         <div id="liveMiniMapWrap" class="hidden overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
@@ -89,49 +90,65 @@
               <button type="button" onclick="hideLiveMiniMap()" class="text-slate-400 hover:text-white">Hide</button>
             </div>
           </div>
-          <div id="liveMiniMap" class="h-52 w-full"></div>
+          <div id="liveMiniMap" class="h-44 w-full sm:h-52"></div>
         </div>
 
-        <form id="tripForm" onsubmit="handleManualTripSubmit(event)" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <input id="tripDate" type="date" required class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-          <select id="tripType" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+        <form id="tripForm" onsubmit="handleManualTripSubmit(event)" class="grid grid-cols-2 gap-2 sm:gap-3">
+          <input id="tripDate" type="date" required class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
+          <select id="tripType" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm">
             <option value="Business">Business</option>
             <option value="Personal">Personal</option>
             <option value="Medical">Medical</option>
             <option value="Charity">Charity</option>
           </select>
 
-          <div class="relative flex gap-1.5">
-            <input id="startAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" placeholder="Start address" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-            <button type="button" onclick="fillInputWithCurrentGps('startAddress')" title="Use current GPS" class="shrink-0 rounded-xl border border-slate-700 bg-slate-800 px-2.5 text-xs font-semibold text-sky-400 hover:bg-slate-700">GPS</button>
+          <div class="col-span-2 sm:col-span-1 flex gap-1.5">
+            <input id="startAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" placeholder="Start address" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
+            <button type="button" onclick="fillInputWithCurrentGps('startAddress')" title="Use current GPS" class="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[11px] font-semibold text-sky-400 hover:bg-slate-700 sm:rounded-xl sm:px-2.5 sm:text-xs">GPS</button>
           </div>
-          <div class="relative flex gap-1.5">
-            <input id="endAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" placeholder="Destination address" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-            <button type="button" onclick="fillInputWithCurrentGps('endAddress')" title="Use current GPS" class="shrink-0 rounded-xl border border-slate-700 bg-slate-800 px-2.5 text-xs font-semibold text-sky-400 hover:bg-slate-700">GPS</button>
+          <div class="col-span-2 sm:col-span-1 flex gap-1.5">
+            <input id="endAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" placeholder="Destination address" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
+            <button type="button" onclick="fillInputWithCurrentGps('endAddress')" title="Use current GPS" class="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[11px] font-semibold text-sky-400 hover:bg-slate-700 sm:rounded-xl sm:px-2.5 sm:text-xs">GPS</button>
           </div>
           <datalist id="savedAddressesList"></datalist>
 
-          <input id="purposeInput" type="text" placeholder="Purpose (IRS)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-          <input id="vehicleInput" type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-          <input id="milesInput" type="number" step="0.01" min="0" placeholder="Miles" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="startOdoInput" type="number" step="0.1" placeholder="Start Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-            <input id="currentOdoInput" type="number" step="0.1" placeholder="Current Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+          <input id="purposeInput" type="text" placeholder="Purpose (IRS)" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
+          <input id="vehicleInput" type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
+          <input id="milesInput" type="number" step="0.01" min="0" placeholder="Miles" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
+          <div class="grid grid-cols-2 gap-1.5 sm:gap-2">
+            <input id="startOdoInput" type="number" step="0.1" placeholder="Start Odo" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
+            <input id="currentOdoInput" type="number" step="0.1" placeholder="Curr Odo" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
           </div>
-          <div class="sm:col-span-2 flex justify-end">
-            <button type="submit" class="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 sm:w-auto">Save Trip</button>
+          <div class="col-span-2 flex justify-end">
+            <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 sm:w-auto sm:rounded-xl sm:py-2.5 sm:text-sm">Save Trip</button>
           </div>
         </form>
       </section>
 
+      <!-- Summary Cards -->
+      <section class="grid grid-cols-3 gap-2 sm:gap-3">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 sm:rounded-2xl sm:p-4">
+          <div class="text-[10px] text-slate-400 sm:text-xs">Business Mi</div>
+          <div id="businessMilesVal" class="mt-0.5 text-lg font-bold text-emerald-400 sm:mt-1 sm:text-2xl">0.0</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 sm:rounded-2xl sm:p-4">
+          <div class="text-[10px] text-slate-400 sm:text-xs">Personal (Est.)</div>
+          <div id="personalMilesVal" class="mt-0.5 text-lg font-bold text-sky-400 sm:mt-1 sm:text-2xl">0.0</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 sm:rounded-2xl sm:p-4">
+          <div class="text-[10px] text-slate-400 sm:text-xs">Fringe Est.</div>
+          <div id="fringeBenefitVal" class="mt-0.5 text-lg font-bold text-amber-300 sm:mt-1 sm:text-2xl">$0.00</div>
+        </div>
+      </section>
+
       <!-- Tax Year / Reporting Period Controls (2026–2030) -->
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-semibold text-white">Fringe Benefit Period</h2>
-            <p id="periodMetaText" class="text-xs text-slate-400">Scoped by tax year & start odometer</p>
+      <section class="rounded-xl border border-slate-800 bg-slate-900/80 p-3 sm:rounded-2xl sm:p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-xs font-semibold text-white sm:text-sm">Fringe Benefit Period</h2>
+            <p id="periodMetaText" class="truncate text-[11px] text-slate-400">Scoped by tax year & start odometer</p>
           </div>
-          <select id="taxYearSelect" onchange="handleTaxYearChange(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm font-semibold text-sky-400">
+          <select id="taxYearSelect" onchange="handleTaxYearChange(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-sky-400 sm:text-sm">
             <option value="2026">2026</option>
             <option value="2027">2027</option>
             <option value="2028">2028</option>
@@ -140,55 +157,39 @@
           </select>
         </div>
 
-        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          <label class="block text-[11px] text-slate-400">
-            Period Start Date
-            <input id="periodStartDate" type="date" onchange="saveCurrentPeriodSettings()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white" />
+        <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5">
+          <label class="block text-[10px] text-slate-400 sm:text-[11px]">
+            Start Date
+            <input id="periodStartDate" type="date" onchange="saveCurrentPeriodSettings()" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-1.5 py-1 text-xs text-white sm:px-2.5 sm:py-1.5 sm:text-sm" />
           </label>
-          <label class="block text-[11px] text-slate-400">
-            Period End Date
-            <input id="periodEndDate" type="date" onchange="saveCurrentPeriodSettings()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white" />
+          <label class="block text-[10px] text-slate-400 sm:text-[11px]">
+            End Date
+            <input id="periodEndDate" type="date" onchange="saveCurrentPeriodSettings()" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-1.5 py-1 text-xs text-white sm:px-2.5 sm:py-1.5 sm:text-sm" />
           </label>
-          <label class="block text-[11px] text-slate-400">
-            Year Start Odometer
-            <input id="periodStartOdo" type="number" step="0.1" placeholder="e.g. 2137" onchange="saveCurrentPeriodSettings()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white" />
+          <label class="block text-[10px] text-slate-400 sm:text-[11px]">
+            Start Odo
+            <input id="periodStartOdo" type="number" step="0.1" placeholder="2137" onchange="saveCurrentPeriodSettings()" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-1.5 py-1 text-xs text-white sm:px-2.5 sm:py-1.5 sm:text-sm" />
           </label>
-        </div>
-      </section>
-
-      <!-- Summary Cards -->
-      <section class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-          <div class="text-xs text-slate-400">Business Miles</div>
-          <div id="businessMilesVal" class="mt-1 text-2xl font-bold text-emerald-400">0.0</div>
-        </div>
-        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-          <div class="text-xs text-slate-400">Personal Miles (Est.)</div>
-          <div id="personalMilesVal" class="mt-1 text-2xl font-bold text-sky-400">0.0</div>
-        </div>
-        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-          <div class="text-xs text-slate-400">Est. Fringe Benefit</div>
-          <div id="fringeBenefitVal" class="mt-1 text-2xl font-bold text-amber-300">$0.00</div>
         </div>
       </section>
     </div>
 
-    <!-- TAB 2: MILEAGE LOGS -->
-    <div id="tabPanel-trips" class="hidden space-y-4">
-      <section class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80">
-        <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-          <h2 class="text-base font-semibold text-white">Mileage Logs</h2>
+    <!-- TAB 2: MILEAGE LOG -->
+    <div id="tabPanel-trips" class="hidden space-y-3">
+      <section class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/80 sm:rounded-2xl">
+        <div class="flex items-center justify-between border-b border-slate-800 px-3 py-2.5 sm:px-4 sm:py-3">
+          <h2 class="text-sm font-semibold text-white sm:text-base">Mileage Log</h2>
           <button type="button" onclick="switchTab('home')" class="text-xs font-semibold text-sky-400 hover:underline">+ Log Trip</button>
         </div>
         <div class="overflow-x-auto">
-          <table class="min-w-full text-left text-sm">
-            <thead class="border-b border-slate-800 bg-slate-950/70 text-xs uppercase text-slate-400">
+          <table class="min-w-full text-left text-xs sm:text-sm">
+            <thead class="border-b border-slate-800 bg-slate-950/70 text-[11px] uppercase text-slate-400">
               <tr>
-                <th class="px-4 py-3">Date</th>
-                <th class="px-4 py-3">Route</th>
-                <th class="px-4 py-3">Type</th>
-                <th class="px-4 py-3 text-right">Miles</th>
-                <th class="px-4 py-3 text-right">Actions</th>
+                <th class="px-3 py-2 sm:px-4 sm:py-3">Date</th>
+                <th class="px-3 py-2 sm:px-4 sm:py-3">Route</th>
+                <th class="px-3 py-2 sm:px-4 sm:py-3">Type</th>
+                <th class="px-3 py-2 text-right sm:px-4 sm:py-3">Miles</th>
+                <th class="px-3 py-2 text-right sm:px-4 sm:py-3">Actions</th>
               </tr>
             </thead>
             <tbody id="tripsTableBody" class="divide-y divide-slate-800/80"></tbody>
@@ -197,50 +198,50 @@
       </section>
     </div>
 
-    <!-- TAB 3: MGP & FUEL ANALYZER -->
-    <div id="tabPanel-fuel" class="hidden space-y-4">
-      <section id="mpgAnalyzerSection" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-semibold text-white">MPG Analyzer</h2>
-            <p id="mpgSummarySub" class="text-xs text-slate-400">2026 GMC Sierra 1500 Denali (3.0L Duramax) • 0 fill-ups</p>
+    <!-- TAB 3: MPG & FUEL ANALYZER -->
+    <div id="tabPanel-fuel" class="hidden space-y-3">
+      <section id="mpgAnalyzerSection" class="rounded-xl border border-slate-800 bg-slate-900/80 p-3 sm:rounded-2xl sm:p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-sm font-semibold text-white sm:text-base">MPG Analyzer</h2>
+            <p id="mpgSummarySub" class="truncate text-[11px] text-slate-400 sm:text-xs">2026 GMC Sierra 1500 Denali (3.0L Duramax) • 0 fill-ups</p>
           </div>
-          <button type="button" onclick="toggleFuelForm()" class="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-sky-400">+ Log Fuel</button>
+          <button type="button" onclick="toggleFuelForm()" class="shrink-0 rounded-lg bg-sky-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 sm:px-3 sm:text-sm">+ Log Fuel</button>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <div class="text-[11px] text-slate-400">Latest Fill MPG</div>
-            <div id="mpgLatestVal" class="mt-0.5 text-xl font-bold text-emerald-400">—</div>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
+            <div class="text-[10px] text-slate-400 sm:text-[11px]">Latest Fill MPG</div>
+            <div id="mpgLatestVal" class="mt-0.5 text-lg font-bold text-emerald-400 sm:text-xl">—</div>
           </div>
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <div class="text-[11px] text-slate-400">Rolling Avg MPG</div>
-            <div id="mpgRollingVal" class="mt-0.5 text-xl font-bold text-sky-400">—</div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
+            <div class="text-[10px] text-slate-400 sm:text-[11px]">Rolling Avg MPG</div>
+            <div id="mpgRollingVal" class="mt-0.5 text-lg font-bold text-sky-400 sm:text-xl">—</div>
           </div>
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <div class="text-[11px] text-slate-400">Best / Worst</div>
-            <div id="mpgRangeVal" class="mt-0.5 text-sm font-semibold text-slate-200">—</div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
+            <div class="text-[10px] text-slate-400 sm:text-[11px]">Best / Worst</div>
+            <div id="mpgRangeVal" class="mt-0.5 text-xs font-semibold text-slate-200 sm:text-sm">—</div>
           </div>
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <div class="text-[11px] text-slate-400">Cost / Mile</div>
-            <div id="mpgCostPerMiVal" class="mt-0.5 text-xl font-bold text-amber-300">—</div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
+            <div class="text-[10px] text-slate-400 sm:text-[11px]">Cost / Mile</div>
+            <div id="mpgCostPerMiVal" class="mt-0.5 text-lg font-bold text-amber-300 sm:text-xl">—</div>
           </div>
         </div>
 
-        <div id="mpgChartWrap" class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div class="mb-2 flex items-center justify-between text-xs text-slate-400">
+        <div id="mpgChartWrap" class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
+          <div class="mb-1.5 flex items-center justify-between text-[11px] text-slate-400 sm:text-xs">
             <span>Fill-Up MPG Trend</span>
             <span id="mpgChartLegend" class="text-slate-300">Waiting for 2+ fill-ups</span>
           </div>
-          <svg id="mpgTrendSvg" viewBox="0 0 600 170" class="h-40 w-full overflow-visible" role="img" aria-label="Fill-up MPG trend over time"></svg>
+          <svg id="mpgTrendSvg" viewBox="0 0 600 170" class="h-36 w-full overflow-visible sm:h-40" role="img" aria-label="Fill-up MPG trend over time"></svg>
         </div>
 
-        <form id="fuelLogForm" onsubmit="addFuelEntry(event)" class="hidden grid-cols-1 gap-2.5 rounded-xl border border-slate-800 bg-slate-950/80 p-3 sm:grid-cols-5">
-          <input id="fuelDate" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
-          <input id="fuelOdo" type="number" step="0.1" required placeholder="Odometer" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
-          <input id="fuelGallons" type="number" step="0.001" min="0.1" required placeholder="Gallons" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
-          <input id="fuelTotalCost" type="number" step="0.01" min="0" placeholder="Total $ (opt)" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
-          <button type="submit" class="rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">Save Fill-Up</button>
+        <form id="fuelLogForm" onsubmit="addFuelEntry(event)" class="hidden grid-cols-2 gap-2 rounded-xl border border-slate-800 bg-slate-950/80 p-2.5 sm:grid-cols-5">
+          <input id="fuelDate" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white sm:text-sm" />
+          <input id="fuelOdo" type="number" step="0.1" required placeholder="Odometer" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white sm:text-sm" />
+          <input id="fuelGallons" type="number" step="0.001" min="0.1" required placeholder="Gallons" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white sm:text-sm" />
+          <input id="fuelTotalCost" type="number" step="0.01" min="0" placeholder="Total $ (opt)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white sm:text-sm" />
+          <button type="submit" class="col-span-2 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 sm:col-span-1 sm:text-sm">Save Fill-Up</button>
         </form>
 
         <div class="overflow-x-auto">
@@ -263,7 +264,7 @@
   </div>
 
   <!-- Inline Edit Trip Modal -->
-  <div id="editTripModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4">
+  <div id="editTripModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-3 sm:p-4">
     <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-4 text-slate-100 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
         <h2 class="text-base font-semibold">Edit Trip</h2>
@@ -273,7 +274,7 @@
       <form id="editTripForm" class="mt-3 space-y-3" onsubmit="saveEditedTrip(event)">
         <input type="hidden" id="editTripId" />
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
           <label class="block text-xs text-slate-300">
             Date
             <input id="editDate" type="date" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
@@ -289,7 +290,7 @@
           </label>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
           <label class="block text-xs text-slate-300">
             Start Address
             <input id="editStartAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
@@ -300,7 +301,7 @@
           </label>
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-3 gap-2">
           <label class="block text-xs text-slate-300">
             Start Odo
             <input id="editStartOdo" type="number" step="0.1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
@@ -337,7 +338,7 @@
   </div>
 
   <!-- Undo Delete Toast -->
-  <div id="undoToast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl">
+  <div id="undoToast" role="status" aria-live="polite" class="fixed bottom-4 right-4 z-50 hidden items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-2.5 text-xs text-slate-100 shadow-2xl sm:text-sm">
     <span id="undoToastText" class="text-slate-200">Trip deleted</span>
     <button type="button" onclick="undoDeleteTrip()" class="rounded-lg bg-amber-400 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Undo</button>
     <button type="button" onclick="dismissUndoToast()" aria-label="Dismiss" class="text-xs text-slate-400 hover:text-white">✕</button>
@@ -386,8 +387,8 @@
         if (panel) panel.classList.toggle('hidden', !isActive);
         if (btn) {
           btn.className = isActive
-            ? 'rounded-xl bg-sky-500 px-3 py-2 text-sm font-semibold text-slate-950 shadow'
-            : 'rounded-xl px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white';
+            ? 'rounded-lg bg-sky-500 px-2 py-1.5 text-xs font-semibold text-slate-950 shadow sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm'
+            : 'rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm';
         }
       });
       if (tab === 'home' && liveMap) requestAnimationFrame(() => liveMap.invalidateSize());
@@ -665,8 +666,8 @@
       if (willOpen && btn && menu) {
         if (window.innerWidth < 640) {
           const rect = btn.getBoundingClientRect();
-          menu.style.top = `${Math.round(rect.bottom + 8)}px`;
-          menu.style.right = '16px';
+          menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+          menu.style.right = '12px';
           menu.style.left = 'auto';
         } else {
           menu.style.top = '';
@@ -822,7 +823,7 @@
       document.getElementById('startAddress').value = '';
       document.getElementById('endAddress').value = '';
       document.getElementById('purposeInput').value = '';
-      if (finishBtn) finishBtn.textContent = 'Save GPS Trip';
+      if (finishBtn) finishBtn.textContent = 'Save GPS';
 
       syncGpsControlsUI(); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions();
       renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', trip.routePoints, `${trip.date} • ${trip.miles} mi`);
@@ -835,9 +836,9 @@
       document.getElementById('btnPauseGps').disabled = isIdle;
       document.getElementById('btnFinishGps').disabled = isIdle;
       document.getElementById('btnPauseGps').textContent = isPaused ? 'Resume' : 'Pause';
-      const stateLabel = isRecording ? 'Recording' : isPaused ? 'Paused' : 'Idle';
-      const pauseInfo = activeGps.pauseCount > 0 ? ` • ${activeGps.pauseCount} pause(s)` : '';
-      document.getElementById('gpsStatusLine').innerHTML = `${stateLabel} • <span id="gpsPtCount">${activeGps.routePoints.length}</span> pts • <span id="gpsDistMiles">${Number(activeGps.distanceMiles || 0).toFixed(1)}</span> mi${pauseInfo}`;
+      const stateLabel = isRecording ? 'Rec' : isPaused ? 'Paused' : 'Idle';
+      const pauseInfo = activeGps.pauseCount > 0 ? ` • ${activeGps.pauseCount}p` : '';
+      document.getElementById('gpsStatusLine').innerHTML = `${stateLabel} • <span id="gpsPtCount">${activeGps.routePoints.length}</span>p • <span id="gpsDistMiles">${Number(activeGps.distanceMiles || 0).toFixed(1)}</span>m${pauseInfo}`;
     }
 
     function handleManualTripSubmit(e) {
@@ -895,11 +896,11 @@
         const subtitle = t.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(t.notes)}</div>` : '';
         return `
           <tr class="hover:bg-slate-800/40">
-            <td class="px-4 py-3 whitespace-nowrap text-slate-200">${escapeHtml(t.date || '')}</td>
-            <td class="px-4 py-3 text-slate-300">${formatRouteLabel(t)}${subtitle}</td>
-            <td class="px-4 py-3 whitespace-nowrap text-slate-200">${escapeHtml(t.category || t.type || 'Business')}</td>
-            <td class="px-4 py-3 whitespace-nowrap text-right font-semibold text-white">${Number(t.miles || 0).toFixed(1)}</td>
-            <td class="px-4 py-3 whitespace-nowrap text-right space-x-2">
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-200 sm:px-4 sm:py-3">${escapeHtml(t.date || '')}</td>
+            <td class="px-3 py-2.5 text-slate-300 sm:px-4 sm:py-3">${formatRouteLabel(t)}${subtitle}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-200 sm:px-4 sm:py-3">${escapeHtml(t.category || t.type || 'Business')}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-right font-semibold text-white sm:px-4 sm:py-3">${Number(t.miles || 0).toFixed(1)}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-right space-x-2 sm:px-4 sm:py-3">
               ${hasMap ? `<button type="button" onclick="previewTripMap('${t.id}')" class="text-xs text-sky-400 hover:underline">Map</button>` : ''}
               <button type="button" onclick="openEditTripModal('${t.id}')" class="text-xs text-amber-300 hover:underline">Edit</button>
               <button type="button" onclick="deleteTrip('${t.id}')" class="text-xs text-rose-400 hover:underline">Delete</button>
@@ -980,7 +981,7 @@
       document.getElementById('personalMilesVal').textContent = personal.toFixed(1);
       document.getElementById('fringeBenefitVal').textContent = `$${fringe.toFixed(2)}`;
       document.getElementById('periodMetaText').textContent =
-        `${year}: ${days} days • ${odoTotal !== null ? `${total.toFixed(1)} mi total (Odo ${startOdo}→${maxOdo})` : `${total.toFixed(1)} mi logged (enter Year Start Odo)`}`;
+        `${year}: ${days}d • ${odoTotal !== null ? `${total.toFixed(1)} mi (${startOdo}→${maxOdo})` : `${total.toFixed(1)} mi logged`}`;
     }
 
     function previewTripMap(tripId) {
