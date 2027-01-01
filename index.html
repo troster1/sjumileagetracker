@@ -58,34 +58,14 @@
 
     <!-- Navigation Tabs -->
     <nav aria-label="Views" class="grid grid-cols-3 gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5">
-      <button
-        id="tabBtn-home"
-        type="button"
-        onclick="switchTab('home')"
-        class="rounded-xl px-3 py-2 text-sm font-semibold transition"
-      >
-        Home
-      </button>
-      <button
-        id="tabBtn-trips"
-        type="button"
-        onclick="switchTab('trips')"
-        class="rounded-xl px-3 py-2 text-sm font-semibold transition"
-      >
-        Mileage Logs <span id="tabTripsCount" class="ml-1 text-xs opacity-75"></span>
-      </button>
-      <button
-        id="tabBtn-fuel"
-        type="button"
-        onclick="switchTab('fuel')"
-        class="rounded-xl px-3 py-2 text-sm font-semibold transition"
-      >
-        MGP <span id="tabFuelCount" class="ml-1 text-xs opacity-75"></span>
-      </button>
+      <button id="tabBtn-home" type="button" onclick="switchTab('home')" class="rounded-xl px-3 py-2 text-sm font-semibold transition">Home</button>
+      <button id="tabBtn-trips" type="button" onclick="switchTab('trips')" class="rounded-xl px-3 py-2 text-sm font-semibold transition">Mileage Logs <span id="tabTripsCount" class="ml-1 text-xs opacity-75"></span></button>
+      <button id="tabBtn-fuel" type="button" onclick="switchTab('fuel')" class="rounded-xl px-3 py-2 text-sm font-semibold transition">MGP <span id="tabFuelCount" class="ml-1 text-xs opacity-75"></span></button>
     </nav>
 
-    <!-- TAB 1: HOME (Log Trip + Summary Cards) -->
+    <!-- TAB 1: HOME -->
     <div id="tabPanel-home" class="space-y-4">
+      <!-- Log Trip + GPS Controls -->
       <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-base font-semibold text-white">Log Trip</h2>
@@ -126,13 +106,45 @@
           <input id="vehicleInput" type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
           <input id="milesInput" type="number" step="0.01" min="0" placeholder="Miles" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
           <div class="grid grid-cols-2 gap-2">
-            <input id="startOdoInput" type="number" step="0.1" value="9" placeholder="Start Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input id="startOdoInput" type="number" step="0.1" placeholder="Start Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
             <input id="currentOdoInput" type="number" step="0.1" placeholder="Current Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
           </div>
           <div class="sm:col-span-2 flex justify-end">
             <button type="submit" class="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 sm:w-auto">Save Trip</button>
           </div>
         </form>
+      </section>
+
+      <!-- Tax Year / Reporting Period Controls (2026–2030) -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Fringe Benefit Period</h2>
+            <p id="periodMetaText" class="text-xs text-slate-400">Scoped by tax year & start odometer</p>
+          </div>
+          <select id="taxYearSelect" onchange="handleTaxYearChange(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm font-semibold text-sky-400">
+            <option value="2026">2026</option>
+            <option value="2027">2027</option>
+            <option value="2028">2028</option>
+            <option value="2029">2029</option>
+            <option value="2030">2030</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <label class="block text-[11px] text-slate-400">
+            Period Start Date
+            <input id="periodStartDate" type="date" onchange="saveCurrentPeriodSettings()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white" />
+          </label>
+          <label class="block text-[11px] text-slate-400">
+            Period End Date
+            <input id="periodEndDate" type="date" onchange="saveCurrentPeriodSettings()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white" />
+          </label>
+          <label class="block text-[11px] text-slate-400">
+            Year Start Odometer
+            <input id="periodStartOdo" type="number" step="0.1" placeholder="e.g. 2060" onchange="saveCurrentPeriodSettings()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white" />
+          </label>
+        </div>
       </section>
 
       <!-- Summary Cards -->
@@ -333,6 +345,14 @@
     const ALV = 17042.25;
     const DEFAULT_APPS_SCRIPT_URL = '';
 
+    const DEFAULT_PERIODS = {
+      '2026': { startDate: '2026-11-28', endDate: '2026-12-31', startOdo: 9 },
+      '2027': { startDate: '2027-01-01', endDate: '2027-12-31', startOdo: null },
+      '2028': { startDate: '2028-01-01', endDate: '2028-12-31', startOdo: null },
+      '2029': { startDate: '2029-01-01', endDate: '2029-12-31', startOdo: null },
+      '2030': { startDate: '2030-01-01', endDate: '2030-12-31', startOdo: null }
+    };
+
     let activeTab = 'home';
 
     function switchTab(tab) {
@@ -348,9 +368,7 @@
             : 'rounded-xl px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white';
         }
       });
-      if (tab === 'home' && liveMap) {
-        requestAnimationFrame(() => liveMap.invalidateSize());
-      }
+      if (tab === 'home' && liveMap) requestAnimationFrame(() => liveMap.invalidateSize());
     }
 
     function getAppsScriptUrl() {
@@ -390,21 +408,71 @@
     function parseLocalDate(raw) {
       if (!raw) return '';
       if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
-        const y = raw.getFullYear();
-        const m = String(raw.getMonth() + 1).padStart(2, '0');
-        const d = String(raw.getDate()).padStart(2, '0');
+        const y = raw.getFullYear(), m = String(raw.getMonth() + 1).padStart(2, '0'), d = String(raw.getDate()).padStart(2, '0');
         return `${y}-${m}-${d}`;
       }
       const s = String(raw).trim();
       if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
       const parsed = new Date(s);
       if (!Number.isNaN(parsed.getTime())) {
-        const y = parsed.getFullYear();
-        const m = String(parsed.getMonth() + 1).padStart(2, '0');
-        const d = String(parsed.getDate()).padStart(2, '0');
+        const y = parsed.getFullYear(), m = String(parsed.getMonth() + 1).padStart(2, '0'), d = String(parsed.getDate()).padStart(2, '0');
         return `${y}-${m}-${d}`;
       }
       return '';
+    }
+
+    function daysInclusive(startStr, endStr) {
+      const s = new Date(`${startStr}T00:00:00`);
+      const e = new Date(`${endStr}T00:00:00`);
+      if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e < s) return 0;
+      return Math.floor((e - s) / 86400000) + 1;
+    }
+
+    function loadMeta() {
+      const raw = loadJson(META_STORAGE_KEY, {});
+      const periods = { ...DEFAULT_PERIODS, ...(raw.periods || {}) };
+      const currentYear = String(new Date().getFullYear());
+      const activeYear = String(raw.activeYear && periods[raw.activeYear] ? raw.activeYear : (periods[currentYear] ? currentYear : '2026'));
+      return { lastOdo: raw.lastOdo ?? 9, activeYear, periods };
+    }
+    function saveMeta(patch) {
+      const curr = loadMeta();
+      saveJson(META_STORAGE_KEY, {
+        ...curr,
+        ...patch,
+        periods: { ...curr.periods, ...(patch.periods || {}) }
+      });
+    }
+
+    function syncPeriodControlsUI() {
+      const meta = loadMeta();
+      const year = meta.activeYear;
+      const p = meta.periods[year] || DEFAULT_PERIODS[year] || { startDate: `${year}-01-01`, endDate: `${year}-12-31`, startOdo: null };
+      document.getElementById('taxYearSelect').value = year;
+      document.getElementById('periodStartDate').value = p.startDate || '';
+      document.getElementById('periodEndDate').value = p.endDate || '';
+      document.getElementById('periodStartOdo').value = p.startOdo ?? '';
+    }
+
+    function handleTaxYearChange(year) {
+      saveMeta({ activeYear: String(year) });
+      syncPeriodControlsUI();
+      updateSummaryCards();
+    }
+
+    function saveCurrentPeriodSettings() {
+      const meta = loadMeta();
+      const year = document.getElementById('taxYearSelect').value || meta.activeYear;
+      const startDate = document.getElementById('periodStartDate').value;
+      const endDate = document.getElementById('periodEndDate').value;
+      const odoRaw = document.getElementById('periodStartOdo').value;
+      const startOdo = odoRaw === '' ? null : parseFloat(odoRaw);
+
+      saveMeta({
+        activeYear: year,
+        periods: { [year]: { startDate, endDate, startOdo: Number.isFinite(startOdo) ? startOdo : null } }
+      });
+      updateSummaryCards();
     }
 
     function formatCoords(lat, lng) {
@@ -455,15 +523,10 @@
 
       return {
         id: String(row.id ?? row.ID ?? `t_${date}_${i}`),
-        date,
-        category,
-        type: category,
-        start: startAddress,
-        startAddress,
-        destination: endAddress,
-        endAddress,
-        purpose: notes,
-        notes,
+        date, category, type: category,
+        start: startAddress, startAddress,
+        destination: endAddress, endAddress,
+        purpose: notes, notes,
         vehicle: String(row.vehicle ?? row.Vehicle ?? '2026 GMC Sierra 1500 Denali (3.0L Duramax)'),
         startOdo: row.startOdo === '' || row.startOdo == null ? null : Number(row.startOdo),
         endOdo: row.endOdo === '' || row.endOdo == null ? null : Number(row.endOdo),
@@ -481,8 +544,6 @@
       return Array.isArray(raw) ? raw.map(normalizeTripRow) : [];
     }
     function saveTrips(trips) { saveJson(TRIPS_STORAGE_KEY, trips.map(normalizeTripRow)); }
-    function loadMeta() { return loadJson(META_STORAGE_KEY, { lastOdo: 9, days: 34 }); }
-    function saveMeta(patch) { saveJson(META_STORAGE_KEY, { ...loadMeta(), ...patch }); }
     function loadFuelEntries() { return loadJson(FUEL_STORAGE_KEY, []); }
     function saveFuelEntries(entries) { saveJson(FUEL_STORAGE_KEY, entries); }
 
@@ -766,18 +827,43 @@
     }
 
     function updateSummaryCards() {
-      const trips = loadTrips(), meta = loadMeta();
-      let business = 0, personal = 0;
-      for (const t of trips) {
+      const trips = loadTrips(), fuel = loadFuelEntries(), meta = loadMeta();
+      const year = meta.activeYear;
+      const period = meta.periods[year] || { startDate: `${year}-01-01`, endDate: `${year}-12-31`, startOdo: null };
+      const startDate = period.startDate || `${year}-01-01`;
+      const endDate = period.endDate || `${year}-12-31`;
+      const startOdo = typeof period.startOdo === 'number' && Number.isFinite(period.startOdo) ? period.startOdo : null;
+
+      const scopedTrips = trips.filter(t => t.date && t.date >= startDate && t.date <= endDate);
+      let business = 0, loggedPersonal = 0, maxOdo = startOdo;
+
+      for (const t of scopedTrips) {
         const m = Number(t.miles) || 0;
-        const cat = (t.category || t.type || 'Business').toLowerCase();
-        if (cat === 'business') business += m;
-        else personal += m;
+        if ((t.category || t.type || 'Business').toLowerCase() === 'business') business += m;
+        else loggedPersonal += m;
+        if (typeof t.endOdo === 'number' && Number.isFinite(t.endOdo)) {
+          maxOdo = maxOdo === null ? t.endOdo : Math.max(maxOdo, t.endOdo);
+        }
       }
-      const total = business + personal, pShare = total > 0 ? personal / total : 0, days = Number(meta.days) || 34;
+      for (const f of fuel) {
+        if (f.date && f.date >= startDate && f.date <= endDate && Number.isFinite(f.odo)) {
+          maxOdo = maxOdo === null ? f.odo : Math.max(maxOdo, f.odo);
+        }
+      }
+
+      const odoTotal = (startOdo !== null && maxOdo !== null && maxOdo > startOdo) ? (maxOdo - startOdo) : null;
+      const total = odoTotal !== null ? odoTotal : (business + loggedPersonal);
+      const personal = odoTotal !== null ? Math.max(0, odoTotal - business) : loggedPersonal;
+      const pShare = total > 0 ? personal / total : 0;
+      const days = daysInclusive(startDate, endDate);
+      const daysInYear = daysInclusive(`${year}-01-01`, `${year}-12-31`) || 365;
+      const fringe = ALV * (days / daysInYear) * pShare;
+
       document.getElementById('businessMilesVal').textContent = business.toFixed(1);
       document.getElementById('personalMilesVal').textContent = personal.toFixed(1);
-      document.getElementById('fringeBenefitVal').textContent = `$${(ALV * (days / 365) * pShare).toFixed(2)}`;
+      document.getElementById('fringeBenefitVal').textContent = `$${fringe.toFixed(2)}`;
+      document.getElementById('periodMetaText').textContent =
+        `${year}: ${days} days • ${odoTotal !== null ? `${total.toFixed(1)} mi total (Odo ${startOdo}→${maxOdo})` : `${total.toFixed(1)} mi logged (enter Year Start Odo)`}`;
     }
 
     function previewTripMap(tripId) {
@@ -892,13 +978,15 @@
       if (!Number.isFinite(entry.odo) || !Number.isFinite(entry.gallons) || entry.gallons <= 0) return;
       const entries = loadFuelEntries(); entries.push(entry);
       entries.sort((a, b) => (a.odo - b.odo) || a.date.localeCompare(b.date));
-      saveFuelEntries(entries); document.getElementById('fuelLogForm').reset(); toggleFuelForm(); renderMpgAnalyzer();
+      saveFuelEntries(entries); document.getElementById('fuelLogForm').reset(); toggleFuelForm();
+      renderMpgAnalyzer(); updateSummaryCards();
       syncFuelAction({ action: 'upsertFuel', entry });
     }
 
     function deleteFuelEntry(id) {
       saveFuelEntries(loadFuelEntries().filter(e => String(e.id) !== String(id)));
-      renderMpgAnalyzer(); syncFuelAction({ action: 'deleteFuel', id });
+      renderMpgAnalyzer(); updateSummaryCards();
+      syncFuelAction({ action: 'deleteFuel', id });
     }
 
     function computeFuelAnalytics(entries) {
@@ -1052,7 +1140,7 @@
         const cleaned = data.rows
           .map(normalizeFuelRow)
           .filter(r => Number.isFinite(r.odo) && Number.isFinite(r.gallons) && r.gallons > 0);
-        saveFuelEntries(cleaned); renderMpgAnalyzer();
+        saveFuelEntries(cleaned); renderMpgAnalyzer(); updateSummaryCards();
         return true;
       } catch (err) {
         console.warn('Fuel pull failed, using local cache:', err);
@@ -1130,6 +1218,7 @@
       document.getElementById('tripDate').value = parseLocalDate(new Date());
       const meta = loadMeta();
       if (typeof meta.lastOdo === 'number') document.getElementById('startOdoInput').value = meta.lastOdo;
+      syncPeriodControlsUI();
       switchTab('home');
       renderTrips(); updateSummaryCards(); renderMpgAnalyzer(); syncGpsControlsUI();
       if (activeGps.status !== 'idle' && activeGps.routePoints.length > 0) {
