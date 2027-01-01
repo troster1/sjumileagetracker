@@ -24,7 +24,7 @@
     <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
       <div>
         <h1 class="text-xl font-bold tracking-tight text-white">SJU Mileage Tracker</h1>
-        <p id="syncStatusText" class="text-xs text-slate-400">Local cache ready (14 trips)</p>
+        <p id="syncStatusText" class="text-xs text-slate-400">Local cache ready (13 trips)</p>
       </div>
 
       <div class="relative">
@@ -83,23 +83,7 @@
       </div>
     </header>
 
-    <!-- Summary Cards -->
-    <section class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-        <div class="text-xs text-slate-400">Business Miles</div>
-        <div id="businessMilesVal" class="mt-1 text-2xl font-bold text-emerald-400">0.0</div>
-      </div>
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-        <div class="text-xs text-slate-400">Personal Miles (Est.)</div>
-        <div id="personalMilesVal" class="mt-1 text-2xl font-bold text-sky-400">0.0</div>
-      </div>
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-        <div class="text-xs text-slate-400">Est. Fringe Benefit</div>
-        <div id="fringeBenefitVal" class="mt-1 text-2xl font-bold text-amber-300">$0.00</div>
-      </div>
-    </section>
-
-    <!-- Log Trip + GPS Controls -->
+    <!-- Log Trip + GPS Controls (Above Summary Cards) -->
     <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-base font-semibold text-white">Log Trip</h2>
@@ -147,6 +131,22 @@
           <button type="submit" class="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 sm:w-auto">Save Trip</button>
         </div>
       </form>
+    </section>
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+        <div class="text-xs text-slate-400">Business Miles</div>
+        <div id="businessMilesVal" class="mt-1 text-2xl font-bold text-emerald-400">0.0</div>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+        <div class="text-xs text-slate-400">Personal Miles (Est.)</div>
+        <div id="personalMilesVal" class="mt-1 text-2xl font-bold text-sky-400">0.0</div>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+        <div class="text-xs text-slate-400">Est. Fringe Benefit</div>
+        <div id="fringeBenefitVal" class="mt-1 text-2xl font-bold text-amber-300">$0.00</div>
+      </div>
     </section>
 
     <!-- Trips Table -->
