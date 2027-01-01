@@ -151,7 +151,7 @@
           </label>
           <label class="block text-[11px] text-slate-400">
             Year Start Odometer
-            <input id="periodStartOdo" type="number" step="0.1" placeholder="e.g. 2060" onchange="saveCurrentPeriodSettings()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white" />
+            <input id="periodStartOdo" type="number" step="0.1" placeholder="e.g. 2137" onchange="saveCurrentPeriodSettings()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white" />
           </label>
         </div>
       </section>
@@ -303,15 +303,15 @@
         <div class="grid grid-cols-3 gap-2.5">
           <label class="block text-xs text-slate-300">
             Start Odo
-            <input id="editStartOdo" type="number" step="0.1" oninput="syncMilesFromOdo()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
+            <input id="editStartOdo" type="number" step="0.1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
           </label>
           <label class="block text-xs text-slate-300">
             End Odo
-            <input id="editEndOdo" type="number" step="0.1" oninput="syncMilesFromOdo()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
+            <input id="editEndOdo" type="number" step="0.1" oninput="syncOdoFromEndAndMiles()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
           </label>
           <label class="block text-xs text-slate-300">
             Miles
-            <input id="editMiles" type="number" step="0.01" min="0" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
+            <input id="editMiles" type="number" step="0.01" min="0" required oninput="syncOdoFromEndAndMiles()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
           </label>
         </div>
 
@@ -349,6 +349,7 @@
     const ACTIVE_GPS_KEY = 'sju_mt_v3_active_gps';
     const FUEL_STORAGE_KEY = 'sju_mt_v3_fuel';
     const SYNC_URL_STORAGE_KEY = 'sju_mt_v3_sync_url';
+    const HOME_COORDS_STORAGE_KEY = 'sju_mt_v3_home_coords';
     const TRIPS_SHEET_NAME = 'Trips';
     const FUEL_SHEET_NAME = 'Fuel';
     const ALV = 17042.25;
@@ -363,12 +364,15 @@
     };
 
     const FREQUENT_ADDRESSES = [
+      '4351 Ridgewood Ln S, Billings, MT 59106',
       'Work, 3840 Rimrock Road, Billings 59102, Montana',
-      'Home, 4351 Ridgewood Ln S, Billings 59106',
       '3920 Rimrock Road, Billings, MT 59102',
       '502 N 30th St, Billings, MT 59101',
       "St. John's United - The Crossings, 600 Roundhouse Dr, Laurel 59044"
     ];
+
+    const HOME_LABEL = '4351 Ridgewood Ln S, Billings, MT 59106';
+    const HOME_SNAP_RADIUS_MILES = 0.15;
 
     let activeTab = 'home';
     let addressLookupTimer = null;
@@ -497,27 +501,65 @@
       return `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
     }
 
-    async function reverseGeocodeOrCoords(point) {
+    function haversineMiles(a, b) {
+      const R = 3958.7613, toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(b.lat - a.lat), dLng = toRad(b.lng - a.lng);
+      const s1 = Math.sin(dLat / 2), s2 = Math.sin(dLng / 2);
+      const h = s1 * s1 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * s2 * s2;
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+
+    function getSavedHomeCoords() {
+      const c = loadJson(HOME_COORDS_STORAGE_KEY, null);
+      return (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) ? c : null;
+    }
+
+    function maybeSnapHome(point, currentInputValue = '') {
+      if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return null;
+      const home = getSavedHomeCoords();
+      if (home && haversineMiles(point, home) <= HOME_SNAP_RADIUS_MILES) {
+        return HOME_LABEL;
+      }
+      if (String(currentInputValue).trim().toLowerCase().includes('4351 ridgewood')) {
+        saveJson(HOME_COORDS_STORAGE_KEY, { lat: point.lat, lng: point.lng });
+        return HOME_LABEL;
+      }
+      return null;
+    }
+
+    async function reverseGeocodeOrCoords(point, currentInputValue = '') {
       if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return '';
       const coordFallback = formatCoords(point.lat, point.lng);
+
+      const snappedHome = maybeSnapHome(point, currentInputValue);
+      if (snappedHome) return snappedHome;
+
       if (!navigator.onLine) return coordFallback;
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4500);
-        const res = await fetch(
-          `https://photon.komoot.io/reverse?lat=${encodeURIComponent(point.lat)}&lon=${encodeURIComponent(point.lng)}`,
-          { signal: controller.signal }
-        );
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(point.lat)}&lon=${encodeURIComponent(point.lng)}&addressdetails=1`;
+        const res = await fetch(url, {
+          signal: controller.signal,
+          headers: { Accept: 'application/json' }
+        });
         clearTimeout(timer);
         if (!res.ok) return coordFallback;
         const data = await res.json();
-        const props = data?.features?.[0]?.properties;
-        if (!props) return coordFallback;
-        const street = [props.housenumber, props.street].filter(Boolean).join(' ');
-        const label = [props.name, street, props.city, props.state, props.postcode]
-          .filter((v, i, arr) => v && arr.indexOf(v) === i)
-          .join(', ');
-        return label || coordFallback;
+        const a = data?.address || {};
+        const street = [a.house_number, a.road].filter(Boolean).join(' ');
+        const city = a.city || a.town || a.village || 'Billings';
+        const state = a.state_code || (a.state === 'Montana' ? 'MT' : a.state) || '';
+        const zip = a.postcode || '';
+        if (street) {
+          const formatted = [street, city, [state, zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+          if (formatted.toLowerCase().includes('4351 ridgewood')) {
+            saveJson(HOME_COORDS_STORAGE_KEY, { lat: point.lat, lng: point.lng });
+            return HOME_LABEL;
+          }
+          return formatted;
+        }
+        return coordFallback;
       } catch {
         return coordFallback;
       }
@@ -543,7 +585,7 @@
           const suggestions = (data.features || []).map(f => {
             const p = f.properties || {};
             const street = [p.housenumber, p.street].filter(Boolean).join(' ');
-            return [p.name, street, p.city, p.state, p.postcode].filter((v, i, a) => v && a.indexOf(v) === i).join(', ');
+            return [street, p.city, p.state, p.postcode].filter((v, i, a) => v && a.indexOf(v) === i).join(', ');
           }).filter(Boolean);
           refreshSavedAddressSuggestions(suggestions);
         } catch {}
@@ -553,14 +595,20 @@
     function fillInputWithCurrentGps(inputId) {
       const el = document.getElementById(inputId);
       if (!el || !('geolocation' in navigator)) return;
+      const existingVal = el.value.trim();
       el.value = 'Locating…';
       navigator.geolocation.getCurrentPosition(async pos => {
         const pt = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const snapped = maybeSnapHome(pt, existingVal);
+        if (snapped) {
+          el.value = snapped;
+          return;
+        }
         el.value = formatCoords(pt.lat, pt.lng);
-        const addr = await reverseGeocodeOrCoords(pt);
+        const addr = await reverseGeocodeOrCoords(pt, existingVal);
         if (addr) el.value = addr;
       }, () => {
-        el.value = '';
+        el.value = existingVal;
       }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
     }
 
@@ -633,14 +681,6 @@
       if (event.key === 'Escape') { closeHeaderMenu(); closeEditTripModal(); }
     });
 
-    function haversineMiles(a, b) {
-      const R = 3958.7613, toRad = d => (d * Math.PI) / 180;
-      const dLat = toRad(b.lat - a.lat), dLng = toRad(b.lng - a.lng);
-      const s1 = Math.sin(dLat / 2), s2 = Math.sin(dLng / 2);
-      const h = s1 * s1 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * s2 * s2;
-      return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
-    }
-
     function startGpsTrip() {
       const meta = loadMeta();
       const rawOdo = parseFloat(document.getElementById('startOdoInput').value);
@@ -697,10 +737,15 @@
         if (isFirstPoint) {
           const startEl = document.getElementById('startAddress');
           if (startEl && !startEl.value.trim()) {
-            startEl.value = formatCoords(lat, lng);
-            reverseGeocodeOrCoords(pt).then(addr => {
-              if (addr && startEl.value === formatCoords(lat, lng)) startEl.value = addr;
-            });
+            const snapped = maybeSnapHome(pt, '');
+            if (snapped) {
+              startEl.value = snapped;
+            } else {
+              startEl.value = formatCoords(lat, lng);
+              reverseGeocodeOrCoords(pt).then(addr => {
+                if (addr && startEl.value === formatCoords(lat, lng)) startEl.value = addr;
+              });
+            }
           }
         }
 
@@ -980,9 +1025,13 @@
       document.getElementById('editPurpose').value = trip.category || trip.type || 'Business';
       document.getElementById('editStartAddress').value = trip.startAddress || trip.start || '';
       document.getElementById('editEndAddress').value = trip.endAddress || trip.destination || '';
-      document.getElementById('editStartOdo').value = trip.startOdo ?? '';
       document.getElementById('editEndOdo').value = trip.endOdo ?? '';
       document.getElementById('editMiles').value = trip.miles ?? '';
+      document.getElementById('editStartOdo').value =
+        trip.startOdo ??
+        (Number.isFinite(trip.endOdo) && Number.isFinite(trip.miles)
+          ? (trip.endOdo - trip.miles).toFixed(1)
+          : '');
       document.getElementById('editNotes').value = trip.notes || trip.purpose || '';
       const modal = document.getElementById('editTripModal');
       modal.classList.remove('hidden'); modal.classList.add('flex');
@@ -991,15 +1040,24 @@
       renderSegmentedMap('edit', 'editMiniMapWrap', 'editMiniMap', 'editMiniMapLabel', pts, `${trip.date || 'Trip'} Route`);
     }
     function closeEditTripModal() { const m = document.getElementById('editTripModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-    function syncMilesFromOdo() {
-      const s = parseFloat(document.getElementById('editStartOdo').value), e = parseFloat(document.getElementById('editEndOdo').value);
-      if (Number.isFinite(s) && Number.isFinite(e) && e >= s) document.getElementById('editMiles').value = (e - s).toFixed(1);
+    function syncOdoFromEndAndMiles() {
+      const e = parseFloat(document.getElementById('editEndOdo').value);
+      const m = parseFloat(document.getElementById('editMiles').value);
+      if (Number.isFinite(e) && Number.isFinite(m) && e >= m) {
+        document.getElementById('editStartOdo').value = (e - m).toFixed(1);
+      }
     }
     function saveEditedTrip(e) {
       e.preventDefault();
       const id = document.getElementById('editTripId').value, trips = loadTrips(), idx = trips.findIndex(t => String(t.id) === String(id));
       if (idx === -1) return;
       const startRaw = document.getElementById('editStartOdo').value, endRaw = document.getElementById('editEndOdo').value;
+      const endOdoVal = endRaw === '' ? null : parseFloat(endRaw);
+      const milesVal = Number((parseFloat(document.getElementById('editMiles').value) || 0).toFixed(2));
+      const startOdoVal =
+        startRaw !== ''
+          ? parseFloat(startRaw)
+          : (Number.isFinite(endOdoVal) ? Number((endOdoVal - milesVal).toFixed(1)) : null);
       const category = document.getElementById('editPurpose').value;
       const startAddress = document.getElementById('editStartAddress').value.trim();
       const endAddress = document.getElementById('editEndAddress').value.trim();
@@ -1009,8 +1067,7 @@
         ...trips[idx],
         date: document.getElementById('editDate').value, category, type: category,
         start: startAddress, startAddress, destination: endAddress, endAddress, purpose: notes, notes,
-        startOdo: startRaw === '' ? null : parseFloat(startRaw), endOdo: endRaw === '' ? null : parseFloat(endRaw),
-        miles: Number((parseFloat(document.getElementById('editMiles').value) || 0).toFixed(2)), updatedAt: Date.now()
+        startOdo: startOdoVal, endOdo: endOdoVal, miles: milesVal, updatedAt: Date.now()
       });
       saveTrips(trips); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions(); syncTripToSheets(trips[idx]); closeEditTripModal();
     }
