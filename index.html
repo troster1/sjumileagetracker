@@ -100,8 +100,17 @@
             <option value="Medical">Medical</option>
             <option value="Charity">Charity</option>
           </select>
-          <input id="startAddress" type="text" placeholder="Start address" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-          <input id="endAddress" type="text" placeholder="Destination address" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+
+          <div class="relative flex gap-1.5">
+            <input id="startAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" placeholder="Start address" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <button type="button" onclick="fillInputWithCurrentGps('startAddress')" title="Use current GPS" class="shrink-0 rounded-xl border border-slate-700 bg-slate-800 px-2.5 text-xs font-semibold text-sky-400 hover:bg-slate-700">GPS</button>
+          </div>
+          <div class="relative flex gap-1.5">
+            <input id="endAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" placeholder="Destination address" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <button type="button" onclick="fillInputWithCurrentGps('endAddress')" title="Use current GPS" class="shrink-0 rounded-xl border border-slate-700 bg-slate-800 px-2.5 text-xs font-semibold text-sky-400 hover:bg-slate-700">GPS</button>
+          </div>
+          <datalist id="savedAddressesList"></datalist>
+
           <input id="purposeInput" type="text" placeholder="Purpose (IRS)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
           <input id="vehicleInput" type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
           <input id="milesInput" type="number" step="0.01" min="0" placeholder="Miles" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
@@ -283,11 +292,11 @@
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label class="block text-xs text-slate-300">
             Start Address
-            <input id="editStartAddress" type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input id="editStartAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
           </label>
           <label class="block text-xs text-slate-300">
             Destination Address
-            <input id="editEndAddress" type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+            <input id="editEndAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
           </label>
         </div>
 
@@ -353,7 +362,16 @@
       '2030': { startDate: '2030-01-01', endDate: '2030-12-31', startOdo: null }
     };
 
+    const FREQUENT_ADDRESSES = [
+      'Work, 3840 Rimrock Road, Billings 59102, Montana',
+      'Home, 4351 Ridgewood Ln S, Billings 59106',
+      '3920 Rimrock Road, Billings, MT 59102',
+      '502 N 30th St, Billings, MT 59101',
+      "St. John's United - The Crossings, 600 Roundhouse Dr, Laurel 59044"
+    ];
+
     let activeTab = 'home';
+    let addressLookupTimer = null;
 
     function switchTab(tab) {
       activeTab = tab;
@@ -503,6 +521,47 @@
       } catch {
         return coordFallback;
       }
+    }
+
+    function refreshSavedAddressSuggestions(extra = []) {
+      const list = document.getElementById('savedAddressesList');
+      if (!list) return;
+      const fromTrips = loadTrips().flatMap(t => [t.startAddress, t.endAddress]).filter(Boolean);
+      const unique = [...new Set([...FREQUENT_ADDRESSES, ...fromTrips, ...extra])];
+      list.innerHTML = unique.map(addr => `<option value="${escapeHtml(addr)}"></option>`).join('');
+    }
+
+    function debouncedAddressLookup(query) {
+      const q = String(query || '').trim();
+      if (q.length < 4 || !navigator.onLine) return;
+      clearTimeout(addressLookupTimer);
+      addressLookupTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=45.7833&lon=-108.5007`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const suggestions = (data.features || []).map(f => {
+            const p = f.properties || {};
+            const street = [p.housenumber, p.street].filter(Boolean).join(' ');
+            return [p.name, street, p.city, p.state, p.postcode].filter((v, i, a) => v && a.indexOf(v) === i).join(', ');
+          }).filter(Boolean);
+          refreshSavedAddressSuggestions(suggestions);
+        } catch {}
+      }, 350);
+    }
+
+    function fillInputWithCurrentGps(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el || !('geolocation' in navigator)) return;
+      el.value = 'Locating…';
+      navigator.geolocation.getCurrentPosition(async pos => {
+        const pt = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        el.value = formatCoords(pt.lat, pt.lng);
+        const addr = await reverseGeocodeOrCoords(pt);
+        if (addr) el.value = addr;
+      }, () => {
+        el.value = '';
+      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
     }
 
     function normalizeTripRow(row, i = 0) {
@@ -707,7 +766,7 @@
       document.getElementById('purposeInput').value = '';
       if (finishBtn) finishBtn.textContent = 'Save GPS Trip';
 
-      syncGpsControlsUI(); renderTrips(); updateSummaryCards();
+      syncGpsControlsUI(); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions();
       renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', trip.routePoints, `${trip.date} • ${trip.miles} mi`);
       syncTripToSheets(trip);
     }
@@ -755,7 +814,7 @@
       document.getElementById('milesInput').value = '';
       document.getElementById('currentOdoInput').value = '';
 
-      renderTrips(); updateSummaryCards(); syncTripToSheets(trip);
+      renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions(); syncTripToSheets(trip);
     }
 
     function formatRouteLabel(t) {
@@ -953,7 +1012,7 @@
         startOdo: startRaw === '' ? null : parseFloat(startRaw), endOdo: endRaw === '' ? null : parseFloat(endRaw),
         miles: Number((parseFloat(document.getElementById('editMiles').value) || 0).toFixed(2)), updatedAt: Date.now()
       });
-      saveTrips(trips); renderTrips(); updateSummaryCards(); syncTripToSheets(trips[idx]); closeEditTripModal();
+      saveTrips(trips); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions(); syncTripToSheets(trips[idx]); closeEditTripModal();
     }
 
     function toggleFuelForm() {
@@ -1118,7 +1177,7 @@
           return norm;
         }).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
 
-        saveTrips(merged); renderTrips(); updateSummaryCards();
+        saveTrips(merged); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions();
         return true;
       } catch (err) {
         console.warn('Trips pull failed, using local cache:', err);
@@ -1220,6 +1279,7 @@
       if (typeof meta.lastOdo === 'number') document.getElementById('startOdoInput').value = meta.lastOdo;
       syncPeriodControlsUI();
       switchTab('home');
+      refreshSavedAddressSuggestions();
       renderTrips(); updateSummaryCards(); renderMpgAnalyzer(); syncGpsControlsUI();
       if (activeGps.status !== 'idle' && activeGps.routePoints.length > 0) {
         renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', activeGps.routePoints, activeGps.status === 'paused' ? 'Paused GPS Route' : 'Live GPS Route', { isLive: true, follow: true });
