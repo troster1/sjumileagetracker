@@ -1,272 +1,254 @@
-const WEB_APP_EXEC_URL = 'https://script.google.com/macros/s/AKfycbygXSQ5QJ1XYRZRfT3miBuAmd8oL7mikJdFrsG4CLHp7bDuhHbxeaCtgkk8IdTBuGRdXg/exec';
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>SJU Mileage Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <div>
+        <h1 class="text-lg font-bold">SJU Mileage Tracker</h1>
+        <p id="syncStatus" class="text-xs text-slate-400">Connecting...</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="syncBtn" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold">Sync Now</button>
+        <button id="exportBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold">Export CSV</button>
+        <button id="resetLocalBtn" type="button" class="px-3 py-2 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-800 text-xs font-semibold">Reset Cache</button>
+      </div>
+    </header>
 
-const SHEET_NAMES = {
-  trips: 'Trips',
-  fuel: 'Fuel',
-  sync: 'SyncState'
-};
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Business Miles</div>
+        <div id="bizMiles" class="text-2xl font-extrabold text-emerald-400">0.0</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Personal Miles (Est.)</div>
+        <div id="perMiles" class="text-2xl font-extrabold text-sky-400">0.0</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Est. Fringe Benefit</div>
+        <div id="fringeVal" class="text-2xl font-extrabold text-amber-300">$0.00</div>
+      </div>
+    </section>
 
-function getOrCreateSheet_(ss, name, headers) {
-  let sh = ss.getSheetByName(name);
-  if (!sh) sh = ss.insertSheet(name);
-  if (headers && sh.getLastRow() === 0) {
-    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
-  }
-  return sh;
-}
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <form id="tripForm" class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold">Log Trip</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="date" type="date" required class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+          <select id="category" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">
+            <option>Business</option>
+            <option>Personal</option>
+            <option>Medical</option>
+            <option>Charity</option>
+          </select>
+        </div>
+        <input id="start" required placeholder="Start address" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+        <input id="destination" required placeholder="Destination address" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+        <input id="purpose" placeholder="Purpose (IRS)" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="miles" type="number" step="0.1" min="0.1" required placeholder="Miles" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+          <input id="vehicle" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold">Save Trip</button>
+          <button type="button" id="gpsBtn" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-bold">GPS</button>
+        </div>
+      </form>
 
-function normalizeDateCell_(val, tz) {
-  if (val instanceof Date && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
-  }
-  const s = String(val || '').trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  const parsed = new Date(s);
-  if (!isNaN(parsed.getTime())) {
-    return Utilities.formatDate(parsed, tz, 'yyyy-MM-dd');
-  }
-  return s.slice(0, 10);
-}
+      <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="grid grid-cols-3 gap-2">
+          <input id="startOdo" type="number" step="0.1" value="9" placeholder="Start Odo" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+          <input id="currOdo" type="number" step="0.1" placeholder="Current Odo" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+          <input id="alv" type="number" step="0.01" value="17042.25" placeholder="ALV $" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800 text-slate-400">
+              <tr>
+                <th class="py-2 pr-2">Date</th>
+                <th class="py-2 pr-2">Route</th>
+                <th class="py-2 pr-2">Type</th>
+                <th class="py-2 text-right">Miles</th>
+              </tr>
+            </thead>
+            <tbody id="rows" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
 
-function readTripsFromTab_(ss, tz) {
-  const sh = ss.getSheetByName(SHEET_NAMES.trips);
-  if (!sh || sh.getLastRow() < 2) return [];
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues();
-  return rows
-    .filter(r => r[0] || r[1] || r[7])
-    .map((r, i) => ({
-      id: String(r[0] || `row_t_${i}`),
-      date: normalizeDateCell_(r[1], tz),
-      category: String(r[2] || 'Business'),
-      start: String(r[3] || ''),
-      destination: String(r[4] || ''),
-      purpose: String(r[5] || ''),
-      vehicle: String(r[6] || ''),
-      miles: Number(r[7] || 0),
-      updatedAt: Number(r[8] || Date.now())
-    }));
-}
+  <script>
+    const GOOGLE_SHEET_SYNC_URL = "https://script.google.com/macros/s/AKfycbygXSQ5QJ1XYRZRfT3miBuAmd8oL7mikJdFrsG4CLHp7bDuhHbxeaCtgkk8IdTBuGRdXg/exec";
+    const KEY = "sju_mt_v3_trips";
+    const META_KEY = "sju_mt_v3_meta";
+    let trips = [];
+    let gpsWatch = null, gpsLast = null, gpsMiles = 0;
 
-function readFuelFromTab_(ss, tz) {
-  const sh = ss.getSheetByName(SHEET_NAMES.fuel);
-  if (!sh || sh.getLastRow() < 2) return [];
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues();
-  return rows
-    .filter(r => r[0] || r[1] || r[5])
-    .map((r, i) => ({
-      id: String(r[0] || `row_f_${i}`),
-      date: normalizeDateCell_(r[1], tz),
-      fuelType: String(r[2] || 'Diesel'),
-      vehicle: String(r[3] || ''),
-      odo: Number(r[4] || 0),
-      gallons: Number(r[5] || 0),
-      pricePerGal: Number(r[6] || 0),
-      totalCost: Number(r[7] || 0),
-      station: String(r[8] || ''),
-      fullTank: Boolean(r[9]),
-      updatedAt: Number(r[10] || 0)
-    }));
-}
+    const $ = id => document.getElementById(id);
+    const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const normDate = d => /^\d{4}-\d{2}-\d{2}/.test(String(d || "")) ? String(d).slice(0, 10) : (isNaN(Date.parse(d)) ? "" : new Date(d).toISOString().slice(0, 10));
 
-function readState_(ss) {
-  const tz = Session.getScriptTimeZone() || 'America/Denver';
-  const syncSh = getOrCreateSheet_(ss, SHEET_NAMES.sync, ['key', 'value', 'updatedAt']);
-  const rows = syncSh.getDataRange().getValues();
-  const map = {};
-  for (let i = 1; i < rows.length; i++) {
-    if (rows[i][0]) map[String(rows[i][0])] = rows[i][1];
-  }
-  const parseJson = (v, fallback) => {
-    try { return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
-  };
-
-  const rawTrips = parseJson(map.trips_json, null);
-  const rawFuel = parseJson(map.fuel_json, null);
-  const trips = Array.isArray(rawTrips) && rawTrips.length ? rawTrips : readTripsFromTab_(ss, tz);
-  const fuelLogs = Array.isArray(rawFuel) && rawFuel.length ? rawFuel : readFuelFromTab_(ss, tz);
-  const vehicles = parseJson(map.vehicles_json, []);
-  const bizMonitor = parseJson(map.biz_monitor_json, null);
-  const deletedIds = parseJson(map.deleted_ids_json, { trips: {}, fuel: {} });
-
-  return {
-    trips,
-    fuelLogs,
-    vehicles,
-    bizMonitor,
-    deletedIds: {
-      trips: (deletedIds && deletedIds.trips) || {},
-      fuel: (deletedIds && deletedIds.fuel) || {}
-    },
-    activeTaxYear: String(map.active_tax_year || '2026'),
-    updatedAt: Number(map.updated_at || 0),
-    empty: !trips.length && !fuelLogs.length && !vehicles.length
-  };
-}
-
-function mergeArrayById_(remoteArr, localArr, tombstones, applyTombstones) {
-  const map = new Map();
-  const tombs = tombstones || {};
-
-  (Array.isArray(remoteArr) ? remoteArr : []).forEach(item => {
-    if (!item || !item.id) return;
-    const rec = Object.assign({ updatedAt: 0 }, item);
-    map.set(rec.id, rec);
-  });
-
-  (Array.isArray(localArr) ? localArr : []).forEach(item => {
-    if (!item || !item.id) return;
-    const rec = Object.assign({ updatedAt: 0 }, item);
-    const existing = map.get(rec.id);
-    const recTs = Number(rec.updatedAt || 0);
-    const existingTs = Number((existing && existing.updatedAt) || 0);
-    if (!existing || recTs === 0 || recTs >= existingTs) {
-      map.set(rec.id, Object.assign({}, existing || {}, rec, { updatedAt: recTs || Date.now() }));
+    function saveLocal() {
+      localStorage.setItem(KEY, JSON.stringify(trips));
     }
-  });
 
-  if (applyTombstones) {
-    Object.keys(tombs).forEach(id => {
-      const deletedAt = Number(tombs[id] || 0);
-      const existing = map.get(id);
-      if (existing && Number(existing.updatedAt || 0) <= deletedAt) {
-        map.delete(id);
+    function render() {
+      const tbody = $("rows");
+      tbody.innerHTML = trips
+        .slice()
+        .sort((a, b) => normDate(b.date).localeCompare(normDate(a.date)))
+        .map(t => `<tr>
+          <td class="py-2 pr-2 whitespace-nowrap">${normDate(t.date)}</td>
+          <td class="py-2 pr-2">${t.start} → ${t.destination}</td>
+          <td class="py-2 pr-2">${t.category}</td>
+          <td class="py-2 text-right font-semibold">${Number(t.miles || 0).toFixed(1)}</td>
+        </tr>`)
+        .join("");
+
+      const biz = trips.filter(t => t.category === "Business").reduce((s, t) => s + Number(t.miles || 0), 0);
+      const startOdo = Number($("startOdo").value || 0);
+      const currOdo = Number($("currOdo").value || 0);
+      const alv = Number($("alv").value || 0);
+      const driven = currOdo > startOdo ? currOdo - startOdo : 0;
+      const personal = Math.max(0, driven - biz);
+      const pShare = driven > 0 ? personal / driven : 0;
+
+      $("bizMiles").textContent = biz.toFixed(1);
+      $("perMiles").textContent = personal.toFixed(1);
+      $("fringeVal").textContent = "$" + (alv * (34 / 365) * pShare).toFixed(2);
+    }
+
+    async function pullSync() {
+      trips = JSON.parse(localStorage.getItem(KEY) || "[]");
+      const meta = JSON.parse(localStorage.getItem(META_KEY) || '{"startOdo":9,"currOdo":"","alv":17042.25}');
+      $("startOdo").value = meta.startOdo ?? 9;
+      $("currOdo").value = meta.currOdo ?? "";
+      $("alv").value = meta.alv ?? 17042.25;
+      render();
+
+      if (!GOOGLE_SHEET_SYNC_URL.startsWith("http")) {
+        $("syncStatus").textContent = "Local mode (no API URL)";
+        return;
       }
-    });
-  }
 
-  return Array.from(map.values());
-}
-
-function mergeTombstones_(remoteTombs, localTombs) {
-  const out = Object.assign({}, remoteTombs || {});
-  Object.keys(localTombs || {}).forEach(id => {
-    const t = Number(localTombs[id] || 0);
-    if (t > Number(out[id] || 0)) out[id] = t;
-  });
-  return out;
-}
-
-function writeTabularViews_(ss, state) {
-  const tripsSh = getOrCreateSheet_(ss, SHEET_NAMES.trips, [
-    'id', 'date', 'category', 'start', 'destination', 'purpose', 'vehicle', 'miles', 'updatedAt'
-  ]);
-  const tripRows = (state.trips || []).map(t => [
-    t.id || '', t.date || '', t.category || '', t.start || '', t.destination || '',
-    t.purpose || '', t.vehicle || '', Number(t.miles || 0), Number(t.updatedAt || 0)
-  ]);
-  tripsSh.clearContents();
-  tripsSh.getRange(1, 1, 1, 9).setValues([[
-    'id', 'date', 'category', 'start', 'destination', 'purpose', 'vehicle', 'miles', 'updatedAt'
-  ]]);
-  if (tripRows.length) tripsSh.getRange(2, 1, tripRows.length, 9).setValues(tripRows);
-
-  const fuelSh = getOrCreateSheet_(ss, SHEET_NAMES.fuel, [
-    'id', 'date', 'fuelType', 'vehicle', 'odo', 'gallons', 'pricePerGal', 'totalCost', 'station', 'fullTank', 'updatedAt'
-  ]);
-  const fuelRows = (state.fuelLogs || []).map(f => [
-    f.id || '', f.date || '', f.fuelType || '', f.vehicle || '', Number(f.odo || 0),
-    Number(f.gallons || 0), Number(f.pricePerGal || 0), Number(f.totalCost || 0),
-    f.station || '', !!f.fullTank, Number(f.updatedAt || 0)
-  ]);
-  fuelSh.clearContents();
-  fuelSh.getRange(1, 1, 1, 11).setValues([[
-    'id', 'date', 'fuelType', 'vehicle', 'odo', 'gallons', 'pricePerGal', 'totalCost', 'station', 'fullTank', 'updatedAt'
-  ]]);
-  if (fuelRows.length) fuelSh.getRange(2, 1, fuelRows.length, 11).setValues(fuelRows);
-
-  const syncSh = getOrCreateSheet_(ss, SHEET_NAMES.sync, ['key', 'value', 'updatedAt']);
-  const now = Date.now();
-  const entries = [
-    ['trips_json', JSON.stringify(state.trips || []), now],
-    ['fuel_json', JSON.stringify(state.fuelLogs || []), now],
-    ['vehicles_json', JSON.stringify(state.vehicles || []), now],
-    ['biz_monitor_json', JSON.stringify(state.bizMonitor || null), now],
-    ['deleted_ids_json', JSON.stringify(state.deletedIds || { trips: {}, fuel: {} }), now],
-    ['active_tax_year', String(state.activeTaxYear || '2026'), now],
-    ['updated_at', String(state.updatedAt || now), now],
-    ['web_app_exec_url', WEB_APP_EXEC_URL, now]
-  ];
-  syncSh.clearContents();
-  syncSh.getRange(1, 1, 1, 3).setValues([['key', 'value', 'updatedAt']]);
-  syncSh.getRange(2, 1, entries.length, 3).setValues(entries);
-}
-
-function jsonResponse_(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doGet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const state = readState_(ss);
-  return jsonResponse_(Object.assign({ ok: true, webAppUrl: WEB_APP_EXEC_URL }, state));
-}
-
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(25000)) {
-    return jsonResponse_({ ok: false, error: 'Sync lock timeout' });
-  }
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    const remote = readState_(ss);
-
-    const hasIncomingDeleted = !!(payload.deletedIds && (payload.deletedIds.trips || payload.deletedIds.fuel));
-    const deletedIds = {
-      trips: mergeTombstones_(remote.deletedIds.trips, payload.deletedIds && payload.deletedIds.trips),
-      fuel: mergeTombstones_(remote.deletedIds.fuel, payload.deletedIds && payload.deletedIds.fuel)
-    };
-
-    const mergedTrips = mergeArrayById_(remote.trips, payload.trips, deletedIds.trips, hasIncomingDeleted);
-    const mergedFuel = mergeArrayById_(remote.fuelLogs, payload.fuelLogs, deletedIds.fuel, hasIncomingDeleted);
-
-    const vehicles = (Array.isArray(payload.vehicles) && payload.vehicles.length)
-      ? payload.vehicles
-      : (remote.vehicles || []);
-
-    const incomingMetaTs = Number(payload.metaUpdatedAt || payload.updatedAt || 0);
-    const remoteMetaTs = Number(remote.updatedAt || 0);
-    const bizMonitor = (payload.bizMonitor && incomingMetaTs >= remoteMetaTs)
-      ? payload.bizMonitor
-      : (remote.bizMonitor || payload.bizMonitor || null);
-
-    const mergedState = {
-      trips: mergedTrips,
-      fuelLogs: mergedFuel,
-      vehicles,
-      bizMonitor,
-      deletedIds,
-      activeTaxYear: payload.activeTaxYear || remote.activeTaxYear || '2026',
-      updatedAt: Math.max(remoteMetaTs, incomingMetaTs, Date.now())
-    };
-
-    writeTabularViews_(ss, mergedState);
-    return jsonResponse_(Object.assign({ ok: true, webAppUrl: WEB_APP_EXEC_URL }, mergedState));
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function refreshTripsJsonFromTab() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const tripsSh = ss.getSheetByName(SHEET_NAMES.trips);
-  const syncSh = getOrCreateSheet_(ss, SHEET_NAMES.sync, ['key', 'value', 'updatedAt']);
-  if (!tripsSh) throw new Error('Missing Trips sheet');
-
-  const tz = Session.getScriptTimeZone() || 'America/Denver';
-  const trips = readTripsFromTab_(ss, tz);
-  const now = Date.now();
-  const rows = syncSh.getDataRange().getValues();
-  let updated = false;
-
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]) === 'trips_json') {
-      syncSh.getRange(i + 1, 2, 1, 2).setValues([[JSON.stringify(trips), now]]);
-      updated = true;
-      break;
+      try {
+        const res = await fetch(GOOGLE_SHEET_SYNC_URL, { cache: "no-store" });
+        const data = await res.json();
+        if (Array.isArray(data.trips)) {
+          const map = new Map([...trips, ...data.trips].map(t => [t.id, Object.assign({}, t, { date: normDate(t.date) })]));
+          trips = Array.from(map.values());
+          saveLocal();
+          render();
+        }
+        $("syncStatus").textContent = `Synced (${trips.length} trips)`;
+      } catch {
+        $("syncStatus").textContent = "Offline / local cache";
+      }
     }
-  }
-  if (!updated) syncSh.appendRow(['trips_json', JSON.stringify(trips), now]);
-}
+
+    async function pushSync() {
+      saveLocal();
+      if (!GOOGLE_SHEET_SYNC_URL.startsWith("http")) return;
+      try {
+        await fetch(GOOGLE_SHEET_SYNC_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ trips })
+        });
+        $("syncStatus").textContent = `Synced (${trips.length} trips)`;
+      } catch {
+        $("syncStatus").textContent = "Queued locally";
+      }
+    }
+
+    $("tripForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      trips.push({
+        id: "t_" + Date.now(),
+        date: $("date").value,
+        category: $("category").value,
+        start: $("start").value.trim(),
+        destination: $("destination").value.trim(),
+        purpose: $("purpose").value.trim(),
+        vehicle: $("vehicle").value.trim(),
+        miles: Number($("miles").value),
+        updatedAt: Date.now()
+      });
+      $("start").value = "";
+      $("destination").value = "";
+      $("purpose").value = "";
+      $("miles").value = "";
+      render();
+      await pushSync();
+    });
+
+    $("gpsBtn").addEventListener("click", () => {
+      if (gpsWatch !== null) {
+        navigator.geolocation.clearWatch(gpsWatch);
+        gpsWatch = null;
+        $("miles").value = gpsMiles.toFixed(1);
+        $("gpsBtn").textContent = "GPS";
+        return;
+      }
+      gpsMiles = 0;
+      gpsLast = null;
+      $("gpsBtn").textContent = "Stop";
+      gpsWatch = navigator.geolocation.watchPosition(p => {
+        if (gpsLast) {
+          const R = 3958.8, toRad = x => x * Math.PI / 180;
+          const d = 2 * R * Math.asin(Math.sqrt(
+            Math.sin(toRad(p.coords.latitude - gpsLast.lat) / 2) ** 2 +
+            Math.cos(toRad(gpsLast.lat)) * Math.cos(toRad(p.coords.latitude)) *
+            Math.sin(toRad(p.coords.longitude - gpsLast.lon) / 2) ** 2
+          ));
+          if (d > 0.003) gpsMiles += d;
+        }
+        gpsLast = { lat: p.coords.latitude, lon: p.coords.longitude };
+        $("miles").value = gpsMiles.toFixed(2);
+      }, () => {}, { enableHighAccuracy: true });
+    });
+
+    ["startOdo", "currOdo", "alv"].forEach(id => $(id).addEventListener("input", () => {
+      localStorage.setItem(META_KEY, JSON.stringify({
+        startOdo: $("startOdo").value,
+        currOdo: $("currOdo").value,
+        alv: $("alv").value
+      }));
+      render();
+    }));
+
+    $("syncBtn").addEventListener("click", pullSync);
+
+    $("exportBtn").addEventListener("click", () => {
+      const csv = [
+        "id,date,category,start,destination,purpose,vehicle,miles,updatedAt",
+        ...trips.map(t => [
+          t.id, normDate(t.date), t.category, t.start, t.destination,
+          t.purpose, t.vehicle, t.miles, t.updatedAt || Date.now()
+        ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+      ].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "sju-trips.csv";
+      a.click();
+    });
+
+    $("resetLocalBtn").addEventListener("click", () => {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(META_KEY);
+      location.reload();
+    });
+
+    $("date").value = today();
+    pullSync();
+  </script>
+</body>
+</html>
