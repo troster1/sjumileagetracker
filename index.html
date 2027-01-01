@@ -60,6 +60,7 @@
     button:hover { filter: brightness(1.08); }
 
     .header {
+      position: relative;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -85,6 +86,35 @@
       padding: 10px 16px;
       white-space: nowrap;
     }
+
+    .actions-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 224px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 60;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .actions-menu[hidden] { display: none; }
+
+    .actions-menu button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+
+    .actions-menu button:hover { background: #1e293b; }
 
     .tabs {
       display: grid;
@@ -310,7 +340,7 @@
       padding: 10px 16px;
       border-radius: 10px;
       font-size: 0.9rem;
-      z-index: 50;
+      z-index: 70;
     }
 
     @media (max-width: 600px) {
@@ -326,7 +356,14 @@
         <h1>David's Mileage Tracker</h1>
         <p id="cacheStatus">Local cache ready (13 trips)</p>
       </div>
-      <button id="actionsBtn" class="btn-actions" type="button">Actions ▾</button>
+      <button id="actionsBtn" class="btn-actions" type="button" aria-expanded="false">Actions ▾</button>
+
+      <div id="actionsMenu" class="actions-menu" hidden role="menu">
+        <button id="syncPushBtn" type="button" role="menuitem">Sync Trips to Sheet</button>
+        <button id="syncPullBtn" type="button" role="menuitem">Update from Sheet (Pull)</button>
+        <button id="goFringeBtn" type="button" role="menuitem">Fringe &amp; Valuation</button>
+        <button id="menuExportBtn" type="button" role="menuitem">Export CSV</button>
+      </div>
     </div>
 
     <div class="tabs" role="tablist">
@@ -478,6 +515,9 @@
 
   <script>
     const STORAGE_KEY = "dm_tracker_v1";
+    const SHEET_URL =
+      "https://script.google.com/macros/s/AKfycbygXSQ5QJ1XYRZRfT3miBuAmd8oL7mikJdFrsG4CLHp7bDuhHbxeaCtgkk8IdTBuGRdXg/exec";
+
     const PERIOD_DEFAULTS = {
       2026: { start: "2026-01-01", end: "2026-12-31", odo: 2137 },
       2027: { start: "2027-01-01", end: "2027-12-31", odo: 2137 },
@@ -504,7 +544,8 @@
         })),
         year: "2027",
         periods: PERIOD_DEFAULTS,
-        valuation: { fmv: "", alv: "", fuelIncluded: "no" }
+        valuation: { fmv: "", alv: "", fuelIncluded: "no" },
+        lastSync: null
       };
     }
 
@@ -517,10 +558,9 @@
       el.textContent = msg;
       el.hidden = false;
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { el.hidden = true; }, 2200);
+      showToast._t = setTimeout(() => { el.hidden = true; }, 2400);
     }
 
-    // Approximate IRS Pub 15-B ALV lookup helper (verify exact table annually)
     function lookupAlvFromFmv(fmv) {
       const v = Number(fmv);
       if (!v || v <= 0) return 0;
@@ -537,7 +577,88 @@
       });
     });
 
-    // Period sync
+    // Actions menu
+    const actionsBtn = document.getElementById("actionsBtn");
+    const actionsMenu = document.getElementById("actionsMenu");
+
+    actionsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const nextOpen = actionsMenu.hidden;
+      actionsMenu.hidden = !nextOpen;
+      actionsBtn.setAttribute("aria-expanded", String(nextOpen));
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!actionsMenu.hidden && !e.target.closest(".header")) {
+        actionsMenu.hidden = true;
+        actionsBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    async function syncTripsToSheet() {
+      actionsMenu.hidden = true;
+      actionsBtn.setAttribute("aria-expanded", "false");
+      showToast("Syncing trips to Google Sheets…");
+      try {
+        const res = await fetch(SHEET_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "syncTrips",
+            vehicle: "2026 GMC Sierra 1500 Denali (3.0L Duramax)",
+            year: state.year,
+            valuation: state.valuation,
+            trips: state.trips
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        state.lastSync = new Date().toISOString();
+        saveState();
+        render();
+        showToast("Synced trips to Sheet");
+      } catch (err) {
+        showToast(`Sync failed: ${err.message}`);
+      }
+    }
+
+    async function updateFromSheet() {
+      actionsMenu.hidden = true;
+      actionsBtn.setAttribute("aria-expanded", "false");
+      showToast("Updating from Google Sheets…");
+      try {
+        const res = await fetch(`${SHEET_URL}?action=getData`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (Array.isArray(data.trips)) {
+          state.trips = data.trips;
+          if (data.valuation) state.valuation = { ...state.valuation, ...data.valuation };
+          state.lastSync = new Date().toISOString();
+          saveState();
+          syncPeriodInputs();
+          render();
+          showToast(`Updated (${data.trips.length} trips)`);
+        } else {
+          showToast("Sheet responded, no trips array");
+        }
+      } catch (err) {
+        showToast(`Pull failed: ${err.message}`);
+      }
+    }
+
+    document.getElementById("syncPushBtn").addEventListener("click", syncTripsToSheet);
+    document.getElementById("syncPullBtn").addEventListener("click", updateFromSheet);
+    document.getElementById("goFringeBtn").addEventListener("click", () => {
+      actionsMenu.hidden = true;
+      actionsBtn.setAttribute("aria-expanded", "false");
+      document.querySelector('.tab[data-view="fringe"]').click();
+    });
+    document.getElementById("menuExportBtn").addEventListener("click", () => {
+      actionsMenu.hidden = true;
+      actionsBtn.setAttribute("aria-expanded", "false");
+      document.getElementById("exportCsvBtn").click();
+    });
+
+    // Period & valuation sync
     const yearEl = document.getElementById("periodYear");
     const startEl = document.getElementById("periodStart");
     const endEl = document.getElementById("periodEnd");
@@ -554,9 +675,9 @@
       endEl.value = p.end;
       startOdoPeriodEl.value = p.odo;
       document.getElementById("startOdoInput").value = p.odo;
-      fmvEl.value = state.valuation.fmv;
-      alvEl.value = state.valuation.alv;
-      fuelEl.value = state.valuation.fuelIncluded;
+      fmvEl.value = state.valuation.fmv || "";
+      alvEl.value = state.valuation.alv || "";
+      fuelEl.value = state.valuation.fuelIncluded || "no";
     }
 
     yearEl.addEventListener("change", () => {
@@ -590,6 +711,70 @@
       showToast("Valuation & period saved");
     });
 
+    // GPS tracking controls (Start / Pause)
+    let gpsWatchId = null;
+    let gpsPaused = false;
+    let gpsPoints = 0;
+    let gpsMiles = 0;
+    let lastCoord = null;
+    const gpsStatusEl = document.getElementById("gpsStatus");
+    const startGpsBtn = document.getElementById("startGpsBtn");
+    const pauseGpsBtn = document.getElementById("pauseGpsBtn");
+
+    function updateGpsStatus(label) {
+      gpsStatusEl.textContent = `${label} • ${gpsPoints}p • ${gpsMiles.toFixed(1)}m`;
+    }
+
+    function haversineMiles(a, b) {
+      const R = 3958.8;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(b.lat - a.lat);
+      const dLon = toRad(b.lon - a.lon);
+      const h = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    startGpsBtn.addEventListener("click", () => {
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        gpsPaused = false;
+        startGpsBtn.textContent = "Start GPS";
+        pauseGpsBtn.textContent = "Pause";
+        document.getElementById("tripMiles").value = gpsMiles.toFixed(1);
+        const startOdo = Number(document.getElementById("startOdoInput").value);
+        if (startOdo) document.getElementById("currOdoInput").value = Math.round(startOdo + gpsMiles);
+        updateGpsStatus("Stopped");
+        return;
+      }
+
+      if (!navigator.geolocation) return showToast("Geolocation unavailable");
+      gpsPaused = false;
+      startGpsBtn.textContent = "Stop GPS";
+      updateGpsStatus("Tracking");
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (gpsPaused) return;
+          const coord = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          if (lastCoord) gpsMiles += haversineMiles(lastCoord, coord);
+          lastCoord = coord;
+          gpsPoints += 1;
+          updateGpsStatus("Tracking");
+        },
+        () => showToast("GPS error"),
+        { enableHighAccuracy: true }
+      );
+    });
+
+    pauseGpsBtn.addEventListener("click", () => {
+      if (gpsWatchId === null) return;
+      gpsPaused = !gpsPaused;
+      pauseGpsBtn.textContent = gpsPaused ? "Resume" : "Pause";
+      updateGpsStatus(gpsPaused ? "Paused" : "Tracking");
+    });
+
     // Inline GPS buttons
     document.querySelectorAll(".btn-inline-gps").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -621,6 +806,10 @@
       };
       state.trips.unshift(trip);
       saveState();
+      gpsPoints = 0;
+      gpsMiles = 0;
+      lastCoord = null;
+      updateGpsStatus("Idle");
       e.target.reset();
       document.getElementById("tripDate").value = "2027-01-01";
       document.getElementById("tripVehicle").value = "2026 GMC Sierra 1500 Denali (3.0L Duramax)";
@@ -629,14 +818,17 @@
       showToast("Trip saved");
     });
 
-    document.getElementById("actionsBtn").addEventListener("click", () => {
-      document.querySelector('.tab[data-view="fringe"]').click();
-    });
-
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      const rows = ["date,type,miles,purpose,vehicle", ...state.trips.map(t =>
-        [t.date, t.type, t.miles, `"${(t.purpose || "").replace(/"/g, '""')}"`, `"${(t.vehicle || "").replace(/"/g, '""')}"`].join(",")
-      )];
+      const rows = [
+        "date,type,miles,purpose,vehicle",
+        ...state.trips.map((t) => [
+          t.date,
+          t.type,
+          t.miles,
+          `"${(t.purpose || "").replace(/"/g, '""')}"`,
+          `"${(t.vehicle || "").replace(/"/g, '""')}"`
+        ].join(","))
+      ];
       const blob = new Blob([rows.join("\n")], { type: "text/csv" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -646,7 +838,10 @@
 
     function render() {
       const count = state.trips.length;
-      document.getElementById("cacheStatus").textContent = `Local cache ready (${count} trips)`;
+      const syncNote = state.lastSync
+        ? ` • synced ${new Date(state.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+        : "";
+      document.getElementById("cacheStatus").textContent = `Local cache ready (${count} trips)${syncNote}`;
       document.getElementById("logTabBtn").textContent = `Mileage Log (${count})`;
 
       const businessMi = state.trips
