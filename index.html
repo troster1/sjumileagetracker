@@ -44,9 +44,10 @@
         <div
           id="headerMenu"
           role="menu"
-          class="hidden absolute right-0 z-40 mt-2 w-48 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-xl"
+          class="hidden absolute right-0 z-40 mt-2 w-52 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-xl"
         >
           <button type="button" role="menuitem" onclick="syncNow(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-emerald-400 hover:bg-slate-800">Sync Now</button>
+          <button type="button" role="menuitem" onclick="configureSyncUrl(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-amber-300 hover:bg-slate-800">Set Sheets URL</button>
           <button type="button" role="menuitem" onclick="exportCsv(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-sky-400 hover:bg-slate-800">Export CSV</button>
           <button type="button" role="menuitem" onclick="exportFuelCsv(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-cyan-300 hover:bg-slate-800">Export Fuel CSV</button>
           <div class="my-1 border-t border-slate-800"></div>
@@ -277,9 +278,25 @@
     const META_STORAGE_KEY = 'sju_mt_v3_meta';
     const ACTIVE_GPS_KEY = 'sju_mt_v3_active_gps';
     const FUEL_STORAGE_KEY = 'sju_mt_v3_fuel';
+    const SYNC_URL_STORAGE_KEY = 'sju_mt_v3_sync_url';
     const FUEL_SHEET_NAME = 'fuel';
     const ALV = 17042.25;
-    const APPS_SCRIPT_URL = ''; // Paste your deployed Google Apps Script Web App URL
+    const DEFAULT_APPS_SCRIPT_URL = '';
+
+    function getAppsScriptUrl() {
+      const saved = (localStorage.getItem(SYNC_URL_STORAGE_KEY) || '').trim();
+      return saved || DEFAULT_APPS_SCRIPT_URL;
+    }
+
+    function configureSyncUrl() {
+      const current = getAppsScriptUrl();
+      const entered = prompt('Paste your Google Apps Script Web App URL (ends with /exec):', current);
+      if (entered === null) return;
+      const trimmed = entered.trim();
+      if (trimmed) localStorage.setItem(SYNC_URL_STORAGE_KEY, trimmed);
+      else localStorage.removeItem(SYNC_URL_STORAGE_KEY);
+      syncNow();
+    }
 
     let gpsWatchId = null;
     let wakeLockSentinel = null;
@@ -753,35 +770,50 @@
     }
 
     async function pullFuelFromSheets() {
-      if (!APPS_SCRIPT_URL) return;
+      const url = getAppsScriptUrl();
+      if (!url) {
+        document.getElementById('syncStatusText').textContent = `Local cache (${loadTrips().length} trips) • Set Sheets URL in Actions`;
+        return false;
+      }
       try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?sheet=${encodeURIComponent(FUEL_SHEET_NAME)}`);
-        if (!res.ok) return;
+        const res = await fetch(`${url}?sheet=${encodeURIComponent(FUEL_SHEET_NAME)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (!data.ok || !Array.isArray(data.rows)) return;
+        if (!data.ok || !Array.isArray(data.rows)) throw new Error(data.error || 'Bad fuel response');
         const cleaned = data.rows.map(normalizeFuelRow).filter(r => r.date && Number.isFinite(r.odo) && Number.isFinite(r.gallons) && r.gallons > 0);
         saveFuelEntries(cleaned); renderMpgAnalyzer();
-      } catch (err) { console.warn('Fuel pull failed, using local cache:', err); }
+        return true;
+      } catch (err) {
+        console.warn('Fuel pull failed, using local cache:', err);
+        document.getElementById('syncStatusText').textContent = `Fuel sync error: ${err.message}`;
+        return false;
+      }
     }
 
     async function syncFuelAction(payload) {
-      if (!APPS_SCRIPT_URL) return;
-      try { await fetch(APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch {}
+      const url = getAppsScriptUrl();
+      if (!url) return;
+      try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch {}
     }
     async function syncTripToSheets(trip) {
-      if (!APPS_SCRIPT_URL) return;
-      try { await fetch(APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'upsertTrip', sheet: 'trips', trip }) }); } catch {}
+      const url = getAppsScriptUrl();
+      if (!url) return;
+      try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'upsertTrip', sheet: 'trips', trip }) }); } catch {}
     }
     async function syncTripDeleteToSheets(tripId) {
-      if (!APPS_SCRIPT_URL) return;
-      try { await fetch(APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'deleteTrip', sheet: 'trips', id: tripId }) }); } catch {}
+      const url = getAppsScriptUrl();
+      if (!url) return;
+      try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'deleteTrip', sheet: 'trips', id: tripId }) }); } catch {}
     }
 
     async function syncNow() {
-      await pullFuelFromSheets();
+      const ok = await pullFuelFromSheets();
       const trips = loadTrips(), fuel = loadFuelEntries();
-      document.getElementById('syncStatusText').textContent = `Synced (${trips.length} trips, ${fuel.length} fuel)`;
-      if (APPS_SCRIPT_URL && trips[0]) syncTripToSheets(trips[0]);
+      if (!getAppsScriptUrl()) return;
+      document.getElementById('syncStatusText').textContent = ok
+        ? `Synced (${trips.length} trips, ${fuel.length} fuel)`
+        : `Sync failed • Using cache (${trips.length} trips, ${fuel.length} fuel)`;
+      if (trips[0]) syncTripToSheets(trips[0]);
     }
 
     function downloadCsv(filename, header, rows) {
