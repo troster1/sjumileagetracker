@@ -18,10 +18,10 @@
     }
   </style>
 </head>
-<body class="min-h-screen antialiased">
+<body class="min-h-screen antialiased overflow-x-clip">
   <div class="mx-auto max-w-5xl px-4 py-6 space-y-4">
     <!-- Header with Actions Menu -->
-    <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+    <header class="relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
       <div>
         <h1 class="text-xl font-bold tracking-tight text-white">David's Mileage Tracker</h1>
         <p id="syncStatusText" class="text-xs text-slate-400">Local cache ready (0 trips)</p>
@@ -44,7 +44,7 @@
         <div
           id="headerMenu"
           role="menu"
-          class="hidden absolute right-0 z-40 mt-2 w-52 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-xl"
+          class="hidden fixed right-4 z-40 mt-2 w-48 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-xl sm:absolute sm:right-0 sm:w-52"
         >
           <button type="button" role="menuitem" onclick="syncNow(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-emerald-400 hover:bg-slate-800">Sync Now</button>
           <button type="button" role="menuitem" onclick="configureSyncUrl(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-amber-300 hover:bg-slate-800">Set Sheets URL</button>
@@ -357,7 +357,7 @@
 
     const DEFAULT_PERIODS = {
       '2026': { startDate: '2026-11-28', endDate: '2026-12-31', startOdo: 9 },
-      '2027': { startDate: '2027-01-01', endDate: '2027-12-31', startOdo: null },
+      '2027': { startDate: '2027-01-01', endDate: '2027-12-31', startOdo: 2137 },
       '2028': { startDate: '2028-01-01', endDate: '2028-12-31', startOdo: null },
       '2029': { startDate: '2029-01-01', endDate: '2029-12-31', startOdo: null },
       '2030': { startDate: '2030-01-01', endDate: '2030-12-31', startOdo: null }
@@ -661,6 +661,19 @@
       const willOpen = menu.classList.contains('hidden');
       menu.classList.toggle('hidden', !willOpen);
       btn.setAttribute('aria-expanded', String(willOpen));
+
+      if (willOpen && btn && menu) {
+        if (window.innerWidth < 640) {
+          const rect = btn.getBoundingClientRect();
+          menu.style.top = `${Math.round(rect.bottom + 8)}px`;
+          menu.style.right = '16px';
+          menu.style.left = 'auto';
+        } else {
+          menu.style.top = '';
+          menu.style.right = '';
+          menu.style.left = '';
+        }
+      }
     }
 
     function closeHeaderMenu() {
@@ -1333,7 +1346,9 @@
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('tripDate').value = parseLocalDate(new Date());
       const meta = loadMeta();
-      if (typeof meta.lastOdo === 'number') document.getElementById('startOdoInput').value = meta.lastOdo;
+      const activePeriodStartOdo = meta.periods?.[meta.activeYear]?.startOdo;
+      const initialStartOdo = typeof activePeriodStartOdo === 'number' ? activePeriodStartOdo : meta.lastOdo;
+      if (typeof initialStartOdo === 'number') document.getElementById('startOdoInput').value = initialStartOdo;
       syncPeriodControlsUI();
       switchTab('home');
       refreshSavedAddressSuggestions();
