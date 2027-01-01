@@ -1,1403 +1,409 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>David's Mileage Tracker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    body {
-      background-color: #070b14;
-      color: #e2e8f0;
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #0ea5e9;
+      --purple: #7c3aed;
+      --olive: #656d37;
+      --green: #10b981;
     }
-    .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Base tap-friendly buttons */
+    button,
+    select {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1.25;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      color: var(--text);
+      transition: filter 0.15s ease, transform 0.08s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .title p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .btn-actions {
+      background: #1e293b;
+      border-color: #334155;
+      min-height: 44px;
+      padding: 10px 16px;
+      white-space: nowrap;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 5px;
+      gap: 6px;
+    }
+
+    .tab {
+      background: transparent;
+      color: #cbd5e1;
+      min-height: 46px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      color: #04121f;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .card-title h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .status {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .gps-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-start-gps {
+      background: var(--purple);
+      min-height: 44px;
+      padding: 10px 16px;
+      white-space: nowrap;
+    }
+
+    .btn-pause {
+      background: #4b5524;
+      color: #e5e7eb;
+      min-height: 44px;
+      padding: 10px 16px;
+      white-space: nowrap;
+    }
+
+    /* Inputs & Rows */
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .input-with-btn {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 44px;
+      background: #090f1d;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+
+    input::placeholder {
+      color: #64748b;
+    }
+
+    .btn-inline-gps {
+      background: #172554;
+      border-color: #1d4ed8;
+      color: #93c5fd;
+      min-height: 44px;
+      min-width: 64px;
+      padding: 10px 16px;
+      white-space: nowrap;
+    }
+
+    .btn-save {
+      width: 100%;
+      min-height: 54px;
+      padding: 14px 22px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      background: var(--green);
+      color: #032218;
+      border-radius: 12px;
+    }
+
+    /* KPI Strip */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-val {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .kpi-val.green { color: #34d399; }
+    .kpi-val.blue { color: #38bdf8; }
+    .kpi-val.amber { color: #fbbf24; }
+
+    /* Fringe Period */
+    .period-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .period-top select {
+      width: auto;
+      min-width: 96px;
+      min-height: 44px;
+      font-weight: 600;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    @media (max-width: 560px) {
+      .row-2, .row-3, .kpis {
+        grid-template-columns: 1fr;
+      }
+      .tab {
+        font-size: 0.85rem;
+        padding: 10px 6px;
+      }
     }
   </style>
 </head>
-<body class="min-h-screen antialiased overflow-x-clip">
-  <div class="mx-auto max-w-5xl px-3 py-3 sm:px-4 sm:py-6 space-y-2.5 sm:space-y-4">
-    <!-- Compact Single-Row Header -->
-    <header class="relative flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2.5 sm:rounded-2xl sm:p-4">
-      <div class="min-w-0">
-        <h1 class="truncate text-base font-bold tracking-tight text-white sm:text-xl">David's Mileage Tracker</h1>
-        <p id="syncStatusText" class="truncate text-[11px] text-slate-400 sm:text-xs">Local cache ready (0 trips)</p>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <div class="title">
+        <h1>David's Mileage Tracker</h1>
+        <p>Local cache ready (13 trips)</p>
+      </div>
+      <button class="btn-actions" type="button">Actions ▾</button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" type="button">Home</button>
+      <button class="tab" role="tab" type="button">Mileage Log (13)</button>
+      <button class="tab" role="tab" type="button">MPG (2)</button>
+    </div>
+
+    <!-- Log Trip Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <h2>Log Trip</h2>
+          <span class="status">Idle • 0p • 0.0m</span>
+        </div>
+        <div class="gps-controls">
+          <button class="btn-start-gps" type="button">Start GPS</button>
+          <button class="btn-pause" type="button">Pause</button>
+        </div>
       </div>
 
-      <div class="relative shrink-0">
-        <button
-          id="headerMenuBtn"
-          type="button"
-          aria-haspopup="menu"
-          aria-expanded="false"
-          aria-controls="headerMenu"
-          onclick="toggleHeaderMenu(event)"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700 sm:px-3 sm:text-sm"
-        >
-          <span>Actions</span>
-          <span aria-hidden="true">▾</span>
-        </button>
-
-        <div
-          id="headerMenu"
-          role="menu"
-          class="hidden fixed right-3 z-40 mt-1.5 w-48 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-xl sm:absolute sm:right-0 sm:mt-2 sm:w-52"
-        >
-          <button type="button" role="menuitem" onclick="syncNow(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-emerald-400 hover:bg-slate-800">Sync Now</button>
-          <button type="button" role="menuitem" onclick="configureSyncUrl(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-amber-300 hover:bg-slate-800">Set Sheets URL</button>
-          <button type="button" role="menuitem" onclick="exportCsv(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-sky-400 hover:bg-slate-800">Export CSV</button>
-          <button type="button" role="menuitem" onclick="exportFuelCsv(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-cyan-300 hover:bg-slate-800">Export Fuel CSV</button>
-          <div class="my-1 border-t border-slate-800"></div>
-          <button type="button" role="menuitem" onclick="resetCache(); closeHeaderMenu();" class="block w-full px-4 py-2 text-left text-sm text-rose-400 hover:bg-slate-800">Reset Cache</button>
-        </div>
-      </div>
-    </header>
-
-    <!-- Compact Navigation Tabs -->
-    <nav aria-label="Views" class="grid grid-cols-3 gap-1 rounded-xl border border-slate-800 bg-slate-900/70 p-1 sm:gap-2 sm:rounded-2xl sm:p-1.5">
-      <button id="tabBtn-home" type="button" onclick="switchTab('home')" class="rounded-lg px-2 py-1.5 text-xs font-semibold transition sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm">Home</button>
-      <button id="tabBtn-trips" type="button" onclick="switchTab('trips')" class="rounded-lg px-2 py-1.5 text-xs font-semibold transition sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm">Mileage Log <span id="tabTripsCount" class="text-[11px] opacity-80"></span></button>
-      <button id="tabBtn-fuel" type="button" onclick="switchTab('fuel')" class="rounded-lg px-2 py-1.5 text-xs font-semibold transition sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm">MPG <span id="tabFuelCount" class="text-[11px] opacity-80"></span></button>
-    </nav>
-
-    <!-- TAB 1: HOME -->
-    <div id="tabPanel-home" class="space-y-2.5 sm:space-y-4">
-      <!-- Log Trip + GPS Controls -->
-      <section class="rounded-xl border border-slate-800 bg-slate-900/80 p-3 sm:rounded-2xl sm:p-4 space-y-2.5 sm:space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-baseline gap-2 min-w-0">
-            <h2 class="text-sm font-semibold text-white sm:text-base shrink-0">Log Trip</h2>
-            <span id="gpsStatusLine" class="truncate text-[11px] text-slate-400">
-              Idle • <span id="gpsPtCount">0</span>p • <span id="gpsDistMiles">0.0</span>m
-            </span>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btnStartGps" type="button" onclick="handleStartOrStopGps()" class="rounded-lg bg-violet-600 px-2 py-1 text-xs font-semibold text-white hover:bg-violet-500 sm:px-3 sm:py-1.5 sm:text-sm">Start GPS</button>
-            <button id="btnPauseGps" type="button" onclick="togglePauseGpsTrip()" disabled class="rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-40 sm:px-3 sm:py-1.5 sm:text-sm">Pause</button>
-          </div>
-        </div>
-
-        <!-- Live / Preview Mini Map -->
-        <div id="liveMiniMapWrap" class="hidden overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-          <div class="flex items-center justify-between border-b border-slate-800 px-3 py-1.5 text-xs text-slate-300">
-            <span id="liveMiniMapLabel">Live GPS Route</span>
-            <div class="flex items-center gap-3">
-              <button type="button" onclick="centerLiveMiniMap()" class="text-sky-400 hover:underline">Center</button>
-              <button type="button" onclick="hideLiveMiniMap()" class="text-slate-400 hover:text-white">Hide</button>
-            </div>
-          </div>
-          <div id="liveMiniMap" class="h-44 w-full sm:h-52"></div>
-        </div>
-
-        <form id="tripForm" onsubmit="handleManualTripSubmit(event)" class="grid grid-cols-2 gap-2 sm:gap-3">
-          <input id="tripDate" type="date" required class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
-          <select id="tripType" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm">
-            <option value="Business">Business</option>
-            <option value="Personal">Personal</option>
-            <option value="Medical">Medical</option>
-            <option value="Charity">Charity</option>
-          </select>
-
-          <div class="col-span-2 sm:col-span-1 flex gap-1.5">
-            <input id="startAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" placeholder="Start address" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
-            <button type="button" onclick="fillInputWithCurrentGps('startAddress')" title="Use current GPS" class="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[11px] font-semibold text-sky-400 hover:bg-slate-700 sm:rounded-xl sm:px-2.5 sm:text-xs">GPS</button>
-          </div>
-          <div class="col-span-2 sm:col-span-1 flex gap-1.5">
-            <input id="endAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" placeholder="Destination address" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
-            <button type="button" onclick="fillInputWithCurrentGps('endAddress')" title="Use current GPS" class="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[11px] font-semibold text-sky-400 hover:bg-slate-700 sm:rounded-xl sm:px-2.5 sm:text-xs">GPS</button>
-          </div>
-          <datalist id="savedAddressesList"></datalist>
-
-          <input id="purposeInput" type="text" placeholder="Purpose (IRS)" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
-          <input id="vehicleInput" type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
-          <input id="milesInput" type="number" step="0.01" min="0" placeholder="Miles" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
-          <div class="grid grid-cols-2 gap-1.5 sm:gap-2">
-            <input id="startOdoInput" type="number" step="0.1" placeholder="Start Odo" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
-            <input id="currentOdoInput" type="number" step="0.1" placeholder="Curr Odo" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm" />
-          </div>
-          <div class="col-span-2 flex justify-end">
-            <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 sm:w-auto sm:rounded-xl sm:py-2.5 sm:text-sm">Save Trip</button>
-          </div>
-        </form>
-      </section>
-
-      <!-- Summary Cards -->
-      <section class="grid grid-cols-3 gap-2 sm:gap-3">
-        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 sm:rounded-2xl sm:p-4">
-          <div class="text-[10px] text-slate-400 sm:text-xs">Business Mi</div>
-          <div id="businessMilesVal" class="mt-0.5 text-lg font-bold text-emerald-400 sm:mt-1 sm:text-2xl">0.0</div>
-        </div>
-        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 sm:rounded-2xl sm:p-4">
-          <div class="text-[10px] text-slate-400 sm:text-xs">Personal (Est.)</div>
-          <div id="personalMilesVal" class="mt-0.5 text-lg font-bold text-sky-400 sm:mt-1 sm:text-2xl">0.0</div>
-        </div>
-        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 sm:rounded-2xl sm:p-4">
-          <div class="text-[10px] text-slate-400 sm:text-xs">Fringe Est.</div>
-          <div id="fringeBenefitVal" class="mt-0.5 text-lg font-bold text-amber-300 sm:mt-1 sm:text-2xl">$0.00</div>
-        </div>
-      </section>
-
-      <!-- Tax Year / Reporting Period Controls (2026–2030) -->
-      <section class="rounded-xl border border-slate-800 bg-slate-900/80 p-3 sm:rounded-2xl sm:p-4 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <h2 class="text-xs font-semibold text-white sm:text-sm">Fringe Benefit Period</h2>
-            <p id="periodMetaText" class="truncate text-[11px] text-slate-400">Scoped by tax year & start odometer</p>
-          </div>
-          <select id="taxYearSelect" onchange="handleTaxYearChange(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-sky-400 sm:text-sm">
-            <option value="2026">2026</option>
-            <option value="2027">2027</option>
-            <option value="2028">2028</option>
-            <option value="2029">2029</option>
-            <option value="2030">2030</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5">
-          <label class="block text-[10px] text-slate-400 sm:text-[11px]">
-            Start Date
-            <input id="periodStartDate" type="date" onchange="saveCurrentPeriodSettings()" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-1.5 py-1 text-xs text-white sm:px-2.5 sm:py-1.5 sm:text-sm" />
-          </label>
-          <label class="block text-[10px] text-slate-400 sm:text-[11px]">
-            End Date
-            <input id="periodEndDate" type="date" onchange="saveCurrentPeriodSettings()" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-1.5 py-1 text-xs text-white sm:px-2.5 sm:py-1.5 sm:text-sm" />
-          </label>
-          <label class="block text-[10px] text-slate-400 sm:text-[11px]">
-            Start Odo
-            <input id="periodStartOdo" type="number" step="0.1" placeholder="2137" onchange="saveCurrentPeriodSettings()" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-1.5 py-1 text-xs text-white sm:px-2.5 sm:py-1.5 sm:text-sm" />
-          </label>
-        </div>
-      </section>
-    </div>
-
-    <!-- TAB 2: MILEAGE LOG -->
-    <div id="tabPanel-trips" class="hidden space-y-3">
-      <section class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/80 sm:rounded-2xl">
-        <div class="flex items-center justify-between border-b border-slate-800 px-3 py-2.5 sm:px-4 sm:py-3">
-          <h2 class="text-sm font-semibold text-white sm:text-base">Mileage Log</h2>
-          <button type="button" onclick="switchTab('home')" class="text-xs font-semibold text-sky-400 hover:underline">+ Log Trip</button>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="min-w-full text-left text-xs sm:text-sm">
-            <thead class="border-b border-slate-800 bg-slate-950/70 text-[11px] uppercase text-slate-400">
-              <tr>
-                <th class="px-3 py-2 sm:px-4 sm:py-3">Date</th>
-                <th class="px-3 py-2 sm:px-4 sm:py-3">Route</th>
-                <th class="px-3 py-2 sm:px-4 sm:py-3">Type</th>
-                <th class="px-3 py-2 text-right sm:px-4 sm:py-3">Miles</th>
-                <th class="px-3 py-2 text-right sm:px-4 sm:py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="tripsTableBody" class="divide-y divide-slate-800/80"></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-
-    <!-- TAB 3: MPG & FUEL ANALYZER -->
-    <div id="tabPanel-fuel" class="hidden space-y-3">
-      <section id="mpgAnalyzerSection" class="rounded-xl border border-slate-800 bg-slate-900/80 p-3 sm:rounded-2xl sm:p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <h2 class="text-sm font-semibold text-white sm:text-base">MPG Analyzer</h2>
-            <p id="mpgSummarySub" class="truncate text-[11px] text-slate-400 sm:text-xs">2026 GMC Sierra 1500 Denali (3.0L Duramax) • 0 fill-ups</p>
-          </div>
-          <button type="button" onclick="toggleFuelForm()" class="shrink-0 rounded-lg bg-sky-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 sm:px-3 sm:text-sm">+ Log Fuel</button>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
-            <div class="text-[10px] text-slate-400 sm:text-[11px]">Latest Fill MPG</div>
-            <div id="mpgLatestVal" class="mt-0.5 text-lg font-bold text-emerald-400 sm:text-xl">—</div>
-          </div>
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
-            <div class="text-[10px] text-slate-400 sm:text-[11px]">Rolling Avg MPG</div>
-            <div id="mpgRollingVal" class="mt-0.5 text-lg font-bold text-sky-400 sm:text-xl">—</div>
-          </div>
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
-            <div class="text-[10px] text-slate-400 sm:text-[11px]">Best / Worst</div>
-            <div id="mpgRangeVal" class="mt-0.5 text-xs font-semibold text-slate-200 sm:text-sm">—</div>
-          </div>
-          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
-            <div class="text-[10px] text-slate-400 sm:text-[11px]">Cost / Mile</div>
-            <div id="mpgCostPerMiVal" class="mt-0.5 text-lg font-bold text-amber-300 sm:text-xl">—</div>
-          </div>
-        </div>
-
-        <div id="mpgChartWrap" class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
-          <div class="mb-1.5 flex items-center justify-between text-[11px] text-slate-400 sm:text-xs">
-            <span>Fill-Up MPG Trend</span>
-            <span id="mpgChartLegend" class="text-slate-300">Waiting for 2+ fill-ups</span>
-          </div>
-          <svg id="mpgTrendSvg" viewBox="0 0 600 170" class="h-36 w-full overflow-visible sm:h-40" role="img" aria-label="Fill-up MPG trend over time"></svg>
-        </div>
-
-        <form id="fuelLogForm" onsubmit="addFuelEntry(event)" class="hidden grid-cols-2 gap-2 rounded-xl border border-slate-800 bg-slate-950/80 p-2.5 sm:grid-cols-5">
-          <input id="fuelDate" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white sm:text-sm" />
-          <input id="fuelOdo" type="number" step="0.1" required placeholder="Odometer" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white sm:text-sm" />
-          <input id="fuelGallons" type="number" step="0.001" min="0.1" required placeholder="Gallons" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white sm:text-sm" />
-          <input id="fuelTotalCost" type="number" step="0.01" min="0" placeholder="Total $ (opt)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white sm:text-sm" />
-          <button type="submit" class="col-span-2 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 sm:col-span-1 sm:text-sm">Save Fill-Up</button>
-        </form>
-
-        <div class="overflow-x-auto">
-          <table class="min-w-full text-left text-xs">
-            <thead class="border-b border-slate-800 text-slate-400 uppercase">
-              <tr>
-                <th class="py-2 pr-3">Date</th>
-                <th class="py-2 px-3 text-right">Odo</th>
-                <th class="py-2 px-3 text-right">Gal</th>
-                <th class="py-2 px-3 text-right">MPG</th>
-                <th class="py-2 px-3 text-right">$/Mi</th>
-                <th class="py-2 pl-3 text-right">Del</th>
-              </tr>
-            </thead>
-            <tbody id="fuelTableBody" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <!-- Inline Edit Trip Modal -->
-  <div id="editTripModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-3 sm:p-4">
-    <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-4 text-slate-100 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-        <h2 class="text-base font-semibold">Edit Trip</h2>
-        <button type="button" onclick="closeEditTripModal()" class="text-sm text-slate-400 hover:text-white">Close</button>
+      <div class="row-2">
+        <input type="date" value="2027-01-01" />
+        <select>
+          <option selected>Business</option>
+          <option>Personal</option>
+          <option>Medical</option>
+          <option>Charity</option>
+        </select>
       </div>
 
-      <form id="editTripForm" class="mt-3 space-y-3" onsubmit="saveEditedTrip(event)">
-        <input type="hidden" id="editTripId" />
+      <div class="input-with-btn">
+        <input type="text" placeholder="Start address" />
+        <button class="btn-inline-gps" type="button">GPS</button>
+      </div>
 
-        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
-          <label class="block text-xs text-slate-300">
-            Date
-            <input id="editDate" type="date" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-          </label>
-          <label class="block text-xs text-slate-300">
-            Type
-            <select id="editPurpose" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
-              <option value="Business">Business</option>
-              <option value="Personal">Personal</option>
-              <option value="Medical">Medical</option>
-              <option value="Charity">Charity</option>
-            </select>
-          </label>
+      <div class="input-with-btn">
+        <input type="text" placeholder="Destination address" />
+        <button class="btn-inline-gps" type="button">GPS</button>
+      </div>
+
+      <div class="row-2">
+        <input type="text" placeholder="Purpose (IRS)" />
+        <input type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" />
+      </div>
+
+      <div class="row-3">
+        <input type="number" step="0.1" placeholder="Miles" />
+        <input type="number" value="2137" />
+        <input type="number" placeholder="Curr Odo" />
+      </div>
+
+      <button class="btn-save" type="button">Save Trip</button>
+    </div>
+
+    <!-- Summary KPIs -->
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-label">Business Mi</div>
+        <div class="kpi-val green">0.0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Personal (Est.)</div>
+        <div class="kpi-val blue">0.0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Fringe Est.</div>
+        <div class="kpi-val amber">$0.00</div>
+      </div>
+    </div>
+
+    <!-- Fringe Benefit Period -->
+    <div class="card">
+      <div class="period-top">
+        <div>
+          <h2 style="margin:0; font-size:1.02rem;">Fringe Benefit Period</h2>
+          <p class="status" style="margin:4px 0 0;">2027: 365d • 0.0 mi logged</p>
         </div>
+        <select>
+          <option>2026</option>
+          <option selected>2027</option>
+          <option>2028</option>
+          <option>2029</option>
+          <option>2030</option>
+        </select>
+      </div>
 
-        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
-          <label class="block text-xs text-slate-300">
-            Start Address
-            <input id="editStartAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-          </label>
-          <label class="block text-xs text-slate-300">
-            Destination Address
-            <input id="editEndAddress" list="savedAddressesList" oninput="debouncedAddressLookup(this.value)" type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-          </label>
+      <div class="row-3">
+        <div>
+          <span class="field-label">Start Date</span>
+          <input type="date" value="2027-01-01" />
         </div>
-
-        <div class="grid grid-cols-3 gap-2">
-          <label class="block text-xs text-slate-300">
-            Start Odo
-            <input id="editStartOdo" type="number" step="0.1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
-          </label>
-          <label class="block text-xs text-slate-300">
-            End Odo
-            <input id="editEndOdo" type="number" step="0.1" oninput="syncOdoFromEndAndMiles()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
-          </label>
-          <label class="block text-xs text-slate-300">
-            Miles
-            <input id="editMiles" type="number" step="0.01" min="0" required oninput="syncOdoFromEndAndMiles()" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
-          </label>
+        <div>
+          <span class="field-label">End Date</span>
+          <input type="date" value="2027-12-31" />
         </div>
-
-        <label class="block text-xs text-slate-300">
-          Purpose / Notes
-          <input id="editNotes" type="text" placeholder="Optional route or IRS note" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        </label>
-
-        <div id="editMiniMapWrap" class="hidden overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-          <div class="flex items-center justify-between border-b border-slate-800 px-3 py-1.5 text-xs text-slate-300">
-            <span id="editMiniMapLabel">Route Preview</span>
-            <span id="editMiniMapPts" class="text-slate-400"></span>
-          </div>
-          <div id="editMiniMap" class="h-40 w-full"></div>
+        <div>
+          <span class="field-label">Start Odo</span>
+          <input type="number" value="2137" />
         </div>
-
-        <div class="flex items-center justify-end gap-2 border-t border-slate-800 pt-2">
-          <button type="button" onclick="closeEditTripModal()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800">Cancel</button>
-          <button type="submit" class="rounded-lg bg-sky-500 px-4 py-1.5 text-sm font-semibold text-slate-950 hover:bg-sky-400">Save Changes</button>
-        </div>
-      </form>
+      </div>
     </div>
   </div>
-
-  <!-- Undo Delete Toast -->
-  <div id="undoToast" role="status" aria-live="polite" class="fixed bottom-4 right-4 z-50 hidden items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-2.5 text-xs text-slate-100 shadow-2xl sm:text-sm">
-    <span id="undoToastText" class="text-slate-200">Trip deleted</span>
-    <button type="button" onclick="undoDeleteTrip()" class="rounded-lg bg-amber-400 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Undo</button>
-    <button type="button" onclick="dismissUndoToast()" aria-label="Dismiss" class="text-xs text-slate-400 hover:text-white">✕</button>
-  </div>
-
-  <script>
-    const TRIPS_STORAGE_KEY = 'sju_mt_v3_trips';
-    const META_STORAGE_KEY = 'sju_mt_v3_meta';
-    const ACTIVE_GPS_KEY = 'sju_mt_v3_active_gps';
-    const FUEL_STORAGE_KEY = 'sju_mt_v3_fuel';
-    const SYNC_URL_STORAGE_KEY = 'sju_mt_v3_sync_url';
-    const HOME_COORDS_STORAGE_KEY = 'sju_mt_v3_home_coords';
-    const TRIPS_SHEET_NAME = 'Trips';
-    const FUEL_SHEET_NAME = 'Fuel';
-    const ALV = 17042.25;
-    const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygXSQ5QJ1XYRZRfT3miBuAmd8oL7mikJdFrsG4CLHp7bDuhHbxeaCtgkk8IdTBuGRdXg/exec';
-
-    const DEFAULT_PERIODS = {
-      '2026': { startDate: '2026-11-28', endDate: '2026-12-31', startOdo: 9 },
-      '2027': { startDate: '2027-01-01', endDate: '2027-12-31', startOdo: 2137 },
-      '2028': { startDate: '2028-01-01', endDate: '2028-12-31', startOdo: null },
-      '2029': { startDate: '2029-01-01', endDate: '2029-12-31', startOdo: null },
-      '2030': { startDate: '2030-01-01', endDate: '2030-12-31', startOdo: null }
-    };
-
-    const FREQUENT_ADDRESSES = [
-      '4351 Ridgewood Ln S, Billings, MT 59106',
-      'Work, 3840 Rimrock Road, Billings 59102, Montana',
-      '3920 Rimrock Road, Billings, MT 59102',
-      '502 N 30th St, Billings, MT 59101',
-      "St. John's United - The Crossings, 600 Roundhouse Dr, Laurel 59044"
-    ];
-
-    const HOME_LABEL = '4351 Ridgewood Ln S, Billings, MT 59106';
-    const HOME_SNAP_RADIUS_MILES = 0.15;
-
-    let activeTab = 'home';
-    let addressLookupTimer = null;
-    let pendingGpsMeta = null;
-
-    function switchTab(tab) {
-      activeTab = tab;
-      ['home', 'trips', 'fuel'].forEach(name => {
-        const panel = document.getElementById(`tabPanel-${name}`);
-        const btn = document.getElementById(`tabBtn-${name}`);
-        const isActive = name === tab;
-        if (panel) panel.classList.toggle('hidden', !isActive);
-        if (btn) {
-          btn.className = isActive
-            ? 'rounded-lg bg-sky-500 px-2 py-1.5 text-xs font-semibold text-slate-950 shadow sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm'
-            : 'rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm';
-        }
-      });
-      if (tab === 'home' && liveMap) requestAnimationFrame(() => liveMap.invalidateSize());
-    }
-
-    function getAppsScriptUrl() {
-      const saved = (localStorage.getItem(SYNC_URL_STORAGE_KEY) || '').trim();
-      return saved || DEFAULT_APPS_SCRIPT_URL;
-    }
-
-    function configureSyncUrl() {
-      const current = getAppsScriptUrl();
-      const entered = prompt('Paste your Google Apps Script Web App URL (ends with /exec):', current);
-      if (entered === null) return;
-      const trimmed = entered.trim();
-      if (trimmed) localStorage.setItem(SYNC_URL_STORAGE_KEY, trimmed);
-      else localStorage.removeItem(SYNC_URL_STORAGE_KEY);
-      syncNow();
-    }
-
-    let gpsWatchId = null;
-    let wakeLockSentinel = null;
-    let liveMap = null;
-    let liveLayers = [];
-    let liveFollowUser = true;
-    let editMap = null;
-    let editLayers = [];
-    let pendingDeletedTrip = null;
-    let undoToastTimer = null;
-
-    let activeGps = loadJson(ACTIVE_GPS_KEY, {
-      status: 'idle', startedAt: null, pausedAt: null, pausedMs: 0, pauseCount: 0, startOdo: 9, distanceMiles: 0, routePoints: []
-    });
-
-    function loadJson(key, fallback) {
-      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
-    }
-    function saveJson(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
-
-    function parseLocalDate(raw) {
-      if (!raw) return '';
-      if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
-        const y = raw.getFullYear(), m = String(raw.getMonth() + 1).padStart(2, '0'), d = String(raw.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-      const s = String(raw).trim();
-      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-      const parsed = new Date(s);
-      if (!Number.isNaN(parsed.getTime())) {
-        const y = parsed.getFullYear(), m = String(parsed.getMonth() + 1).padStart(2, '0'), d = String(parsed.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-      return '';
-    }
-
-    function daysInclusive(startStr, endStr) {
-      const s = new Date(`${startStr}T00:00:00`);
-      const e = new Date(`${endStr}T00:00:00`);
-      if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e < s) return 0;
-      return Math.floor((e - s) / 86400000) + 1;
-    }
-
-    function loadMeta() {
-      const raw = loadJson(META_STORAGE_KEY, {});
-      const periods = { ...DEFAULT_PERIODS, ...(raw.periods || {}) };
-      const currentYear = String(new Date().getFullYear());
-      const activeYear = String(raw.activeYear && periods[raw.activeYear] ? raw.activeYear : (periods[currentYear] ? currentYear : '2026'));
-      return { lastOdo: raw.lastOdo ?? 9, activeYear, periods };
-    }
-    function saveMeta(patch) {
-      const curr = loadMeta();
-      saveJson(META_STORAGE_KEY, {
-        ...curr,
-        ...patch,
-        periods: { ...curr.periods, ...(patch.periods || {}) }
-      });
-    }
-
-    function syncPeriodControlsUI() {
-      const meta = loadMeta();
-      const year = meta.activeYear;
-      const p = meta.periods[year] || DEFAULT_PERIODS[year] || { startDate: `${year}-01-01`, endDate: `${year}-12-31`, startOdo: null };
-      document.getElementById('taxYearSelect').value = year;
-      document.getElementById('periodStartDate').value = p.startDate || '';
-      document.getElementById('periodEndDate').value = p.endDate || '';
-      document.getElementById('periodStartOdo').value = p.startOdo ?? '';
-    }
-
-    function handleTaxYearChange(year) {
-      saveMeta({ activeYear: String(year) });
-      syncPeriodControlsUI();
-      updateSummaryCards();
-    }
-
-    function saveCurrentPeriodSettings() {
-      const meta = loadMeta();
-      const year = document.getElementById('taxYearSelect').value || meta.activeYear;
-      const startDate = document.getElementById('periodStartDate').value;
-      const endDate = document.getElementById('periodEndDate').value;
-      const odoRaw = document.getElementById('periodStartOdo').value;
-      const startOdo = odoRaw === '' ? null : parseFloat(odoRaw);
-
-      saveMeta({
-        activeYear: year,
-        periods: { [year]: { startDate, endDate, startOdo: Number.isFinite(startOdo) ? startOdo : null } }
-      });
-      updateSummaryCards();
-    }
-
-    function formatCoords(lat, lng) {
-      return `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
-    }
-
-    function haversineMiles(a, b) {
-      const R = 3958.7613, toRad = d => (d * Math.PI) / 180;
-      const dLat = toRad(b.lat - a.lat), dLng = toRad(b.lng - a.lng);
-      const s1 = Math.sin(dLat / 2), s2 = Math.sin(dLng / 2);
-      const h = s1 * s1 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * s2 * s2;
-      return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
-    }
-
-    function getSavedHomeCoords() {
-      const c = loadJson(HOME_COORDS_STORAGE_KEY, null);
-      return (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) ? c : null;
-    }
-
-    function maybeSnapHome(point, currentInputValue = '') {
-      if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return null;
-      const home = getSavedHomeCoords();
-      if (home && haversineMiles(point, home) <= HOME_SNAP_RADIUS_MILES) {
-        return HOME_LABEL;
-      }
-      if (String(currentInputValue).trim().toLowerCase().includes('4351 ridgewood')) {
-        saveJson(HOME_COORDS_STORAGE_KEY, { lat: point.lat, lng: point.lng });
-        return HOME_LABEL;
-      }
-      return null;
-    }
-
-    async function reverseGeocodeOrCoords(point, currentInputValue = '') {
-      if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return '';
-      const coordFallback = formatCoords(point.lat, point.lng);
-
-      const snappedHome = maybeSnapHome(point, currentInputValue);
-      if (snappedHome) return snappedHome;
-
-      if (!navigator.onLine) return coordFallback;
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(point.lat)}&lon=${encodeURIComponent(point.lng)}&addressdetails=1`;
-        const res = await fetch(url, {
-          signal: controller.signal,
-          headers: { Accept: 'application/json' }
-        });
-        clearTimeout(timer);
-        if (!res.ok) return coordFallback;
-        const data = await res.json();
-        const a = data?.address || {};
-        const street = [a.house_number, a.road].filter(Boolean).join(' ');
-        const city = a.city || a.town || a.village || 'Billings';
-        const state = a.state_code || (a.state === 'Montana' ? 'MT' : a.state) || '';
-        const zip = a.postcode || '';
-        if (street) {
-          const formatted = [street, city, [state, zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-          if (formatted.toLowerCase().includes('4351 ridgewood')) {
-            saveJson(HOME_COORDS_STORAGE_KEY, { lat: point.lat, lng: point.lng });
-            return HOME_LABEL;
-          }
-          return formatted;
-        }
-        return coordFallback;
-      } catch {
-        return coordFallback;
-      }
-    }
-
-    function refreshSavedAddressSuggestions(extra = []) {
-      const list = document.getElementById('savedAddressesList');
-      if (!list) return;
-      const fromTrips = loadTrips().flatMap(t => [t.startAddress, t.endAddress]).filter(Boolean);
-      const unique = [...new Set([...FREQUENT_ADDRESSES, ...fromTrips, ...extra])];
-      list.innerHTML = unique.map(addr => `<option value="${escapeHtml(addr)}"></option>`).join('');
-    }
-
-    function debouncedAddressLookup(query) {
-      const q = String(query || '').trim();
-      if (q.length < 4 || !navigator.onLine) return;
-      clearTimeout(addressLookupTimer);
-      addressLookupTimer = setTimeout(async () => {
-        try {
-          const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=45.7833&lon=-108.5007`);
-          if (!res.ok) return;
-          const data = await res.json();
-          const suggestions = (data.features || []).map(f => {
-            const p = f.properties || {};
-            const street = [p.housenumber, p.street].filter(Boolean).join(' ');
-            return [street, p.city, p.state, p.postcode].filter((v, i, a) => v && a.indexOf(v) === i).join(', ');
-          }).filter(Boolean);
-          refreshSavedAddressSuggestions(suggestions);
-        } catch {}
-      }, 350);
-    }
-
-    function fillInputWithCurrentGps(inputId) {
-      const el = document.getElementById(inputId);
-      if (!el || !('geolocation' in navigator)) return;
-      const existingVal = el.value.trim();
-      el.value = 'Locating…';
-      navigator.geolocation.getCurrentPosition(async pos => {
-        const pt = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        const snapped = maybeSnapHome(pt, existingVal);
-        if (snapped) {
-          el.value = snapped;
-          return;
-        }
-        el.value = formatCoords(pt.lat, pt.lng);
-        const addr = await reverseGeocodeOrCoords(pt, existingVal);
-        if (addr) el.value = addr;
-      }, () => {
-        el.value = existingVal;
-      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
-    }
-
-    function normalizeTripRow(row, i = 0) {
-      const date = parseLocalDate(row.date ?? row.Date ?? '');
-      const category = String(row.category ?? row.type ?? row.Type ?? 'Business').trim() || 'Business';
-      const startAddress = String(row.start ?? row.startAddress ?? row.Start ?? '').trim();
-      const endAddress = String(row.destination ?? row.endAddress ?? row.Destination ?? '').trim();
-      const notes = String(row.purpose ?? row.notes ?? row.Purpose ?? '').trim();
-      const miles = Number(row.miles ?? row.Miles ?? 0);
-
-      let routePoints = Array.isArray(row.routePoints) ? row.routePoints : [];
-      if (!routePoints.length && row.routeJson) {
-        try {
-          const parsed = typeof row.routeJson === 'string' ? JSON.parse(row.routeJson) : row.routeJson;
-          if (Array.isArray(parsed)) routePoints = parsed;
-        } catch {}
-      }
-
-      return {
-        id: String(row.id ?? row.ID ?? `t_${date}_${i}`),
-        date, category, type: category,
-        start: startAddress, startAddress,
-        destination: endAddress, endAddress,
-        purpose: notes, notes,
-        vehicle: String(row.vehicle ?? row.Vehicle ?? '2026 GMC Sierra 1500 Denali (3.0L Duramax)'),
-        startOdo: row.startOdo === '' || row.startOdo == null ? null : Number(row.startOdo),
-        endOdo: row.endOdo === '' || row.endOdo == null ? null : Number(row.endOdo),
-        miles: Number.isFinite(miles) ? miles : 0,
-        pauseCount: Number(row.pauseCount ?? 0) || 0,
-        pausedMs: Number(row.pausedMs ?? 0) || 0,
-        routePoints,
-        source: String(row.source ?? 'sheets'),
-        updatedAt: Number(row.updatedAt) || Date.now()
-      };
-    }
-
-    function loadTrips() {
-      const raw = loadJson(TRIPS_STORAGE_KEY, []);
-      return Array.isArray(raw) ? raw.map(normalizeTripRow) : [];
-    }
-    function saveTrips(trips) { saveJson(TRIPS_STORAGE_KEY, trips.map(normalizeTripRow)); }
-    function loadFuelEntries() { return loadJson(FUEL_STORAGE_KEY, []); }
-    function saveFuelEntries(entries) { saveJson(FUEL_STORAGE_KEY, entries); }
-
-    function toggleHeaderMenu(event) {
-      event.stopPropagation();
-      const menu = document.getElementById('headerMenu');
-      const btn = document.getElementById('headerMenuBtn');
-      const willOpen = menu.classList.contains('hidden');
-      menu.classList.toggle('hidden', !willOpen);
-      btn.setAttribute('aria-expanded', String(willOpen));
-
-      if (willOpen && btn && menu) {
-        if (window.innerWidth < 640) {
-          const rect = btn.getBoundingClientRect();
-          menu.style.top = `${Math.round(rect.bottom + 6)}px`;
-          menu.style.right = '12px';
-          menu.style.left = 'auto';
-        } else {
-          menu.style.top = '';
-          menu.style.right = '';
-          menu.style.left = '';
-        }
-      }
-    }
-
-    function closeHeaderMenu() {
-      const menu = document.getElementById('headerMenu');
-      const btn = document.getElementById('headerMenuBtn');
-      if (menu && !menu.classList.contains('hidden')) menu.classList.add('hidden');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    }
-
-    document.addEventListener('click', event => {
-      const menu = document.getElementById('headerMenu');
-      const btn = document.getElementById('headerMenuBtn');
-      if (!menu || menu.classList.contains('hidden')) return;
-      if (!menu.contains(event.target) && !btn.contains(event.target)) closeHeaderMenu();
-    });
-
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { closeHeaderMenu(); closeEditTripModal(); }
-    });
-
-    function handleStartOrStopGps() {
-      if (activeGps.status === 'idle') {
-        startGpsTrip();
-      } else {
-        stopGpsTrip();
-      }
-    }
-
-    function startGpsTrip() {
-      const meta = loadMeta();
-      const rawOdo = parseFloat(document.getElementById('startOdoInput').value);
-      const startOdo = Number.isFinite(rawOdo) ? rawOdo : (meta.lastOdo ?? 9);
-      pendingGpsMeta = null;
-      activeGps = { status: 'recording', startedAt: Date.now(), pausedAt: null, pausedMs: 0, pauseCount: 0, startOdo, distanceMiles: 0, routePoints: [] };
-      liveFollowUser = true;
-      saveMeta({ lastOdo: startOdo });
-      saveJson(ACTIVE_GPS_KEY, activeGps);
-      syncGpsControlsUI();
-      document.getElementById('liveMiniMapWrap').classList.remove('hidden');
-      document.getElementById('liveMiniMapLabel').textContent = 'Acquiring GPS fix...';
-      attachGeolocationWatcher();
-      requestScreenWakeLock();
-    }
-
-    function togglePauseGpsTrip() {
-      if (activeGps.status === 'recording') pauseGpsTrip();
-      else if (activeGps.status === 'paused') resumeGpsTrip();
-    }
-
-    function pauseGpsTrip() {
-      if (activeGps.status !== 'recording') return;
-      detachGeolocationWatcher(); releaseScreenWakeLock();
-      activeGps.status = 'paused'; activeGps.pausedAt = Date.now(); activeGps.pauseCount += 1;
-      saveJson(ACTIVE_GPS_KEY, activeGps); syncGpsControlsUI();
-      renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', activeGps.routePoints, 'Paused GPS Route', { isLive: true, follow: false });
-    }
-
-    function resumeGpsTrip() {
-      if (activeGps.status !== 'paused') return;
-      if (activeGps.pausedAt) activeGps.pausedMs += Math.max(0, Date.now() - activeGps.pausedAt);
-      activeGps.status = 'recording'; activeGps.pausedAt = null;
-      if (activeGps.routePoints.length > 0) activeGps.routePoints[activeGps.routePoints.length - 1].segmentEnd = true;
-      saveJson(ACTIVE_GPS_KEY, activeGps); attachGeolocationWatcher(); requestScreenWakeLock(); syncGpsControlsUI();
-    }
-
-    async function stopGpsTrip() {
-      detachGeolocationWatcher();
-      releaseScreenWakeLock();
-
-      const pts = [...(activeGps.routePoints || [])];
-      const lastPt = pts[pts.length - 1] || null;
-      const miles = Number((activeGps.distanceMiles || 0).toFixed(2));
-
-      const startRaw = parseFloat(document.getElementById('startOdoInput').value);
-      const startOdo = Number.isFinite(startRaw)
-        ? startRaw
-        : (typeof activeGps.startOdo === 'number' ? activeGps.startOdo : loadMeta().lastOdo);
-
-      const milesEl = document.getElementById('milesInput');
-      const currOdoEl = document.getElementById('currentOdoInput');
-      if (milesEl) milesEl.value = miles.toFixed(2);
-      if (currOdoEl && Number.isFinite(startOdo)) {
-        currOdoEl.value = (startOdo + miles).toFixed(1);
-      }
-
-      const endEl = document.getElementById('endAddress');
-      if (endEl && !endEl.value.trim() && lastPt) {
-        endEl.value = formatCoords(lastPt.lat, lastPt.lng);
-        const resolvedEnd = await reverseGeocodeOrCoords(lastPt, '');
-        if (resolvedEnd) endEl.value = resolvedEnd;
-      }
-
-      pendingGpsMeta = {
-        routePoints: pts,
-        pauseCount: activeGps.pauseCount || 0,
-        pausedMs: activeGps.pausedMs || 0
-      };
-
-      activeGps.status = 'idle';
-      activeGps.pausedAt = null;
-      saveJson(ACTIVE_GPS_KEY, activeGps);
-      syncGpsControlsUI();
-
-      if (pts.length > 0) {
-        renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', pts, `Stopped • ${miles.toFixed(1)} mi`);
-      }
-    }
-
-    function attachGeolocationWatcher() {
-      if (gpsWatchId !== null || !('geolocation' in navigator)) return;
-      gpsWatchId = navigator.geolocation.watchPosition(pos => {
-        if (activeGps.status !== 'recording') return;
-        const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-        if (accuracy && accuracy > 75) return;
-        const now = Date.now(), pts = activeGps.routePoints, prev = pts[pts.length - 1];
-        if (prev && !prev.segmentEnd) {
-          const dtHours = Math.max((now - prev.ts) / 3600000, 1e-4);
-          const legMiles = haversineMiles(prev, { lat, lng });
-          if (legMiles >= 0.005 && legMiles / dtHours <= 130) activeGps.distanceMiles += legMiles;
-        }
-        const isFirstPoint = pts.length === 0;
-        const pt = { lat, lng, ts: now, segmentEnd: false };
-        pts.push(pt);
-        saveJson(ACTIVE_GPS_KEY, activeGps); syncGpsControlsUI();
-
-        if (isFirstPoint) {
-          const startEl = document.getElementById('startAddress');
-          if (startEl && !startEl.value.trim()) {
-            const snapped = maybeSnapHome(pt, '');
-            if (snapped) {
-              startEl.value = snapped;
-            } else {
-              startEl.value = formatCoords(lat, lng);
-              reverseGeocodeOrCoords(pt).then(addr => {
-                if (addr && startEl.value === formatCoords(lat, lng)) startEl.value = addr;
-              });
-            }
-          }
-        }
-
-        renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', pts, `Live GPS • ${activeGps.distanceMiles.toFixed(1)} mi`, { isLive: true, follow: liveFollowUser });
-      }, err => {
-        console.warn('GPS error:', err.message);
-        document.getElementById('liveMiniMapLabel').textContent = `GPS error: ${err.message}`;
-      }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 });
-    }
-
-    function detachGeolocationWatcher() {
-      if (gpsWatchId !== null && 'geolocation' in navigator) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
-    }
-    async function requestScreenWakeLock() {
-      try { if ('wakeLock' in navigator && !wakeLockSentinel) wakeLockSentinel = await navigator.wakeLock.request('screen'); } catch {}
-    }
-    async function releaseScreenWakeLock() {
-      if (wakeLockSentinel) { try { await wakeLockSentinel.release(); } catch {} wakeLockSentinel = null; }
-    }
-
-    function syncGpsControlsUI() {
-      const isIdle = activeGps.status === 'idle', isPaused = activeGps.status === 'paused', isRecording = activeGps.status === 'recording';
-      const startStopBtn = document.getElementById('btnStartGps');
-      startStopBtn.disabled = false;
-      if (isIdle) {
-        startStopBtn.textContent = 'Start GPS';
-        startStopBtn.className = 'rounded-lg bg-violet-600 px-2 py-1 text-xs font-semibold text-white hover:bg-violet-500 sm:px-3 sm:py-1.5 sm:text-sm';
-      } else {
-        startStopBtn.textContent = 'Stop';
-        startStopBtn.className = 'rounded-lg bg-rose-600 px-2 py-1 text-xs font-semibold text-white hover:bg-rose-500 sm:px-3 sm:py-1.5 sm:text-sm';
-      }
-      const pauseBtn = document.getElementById('btnPauseGps');
-      if (pauseBtn) {
-        pauseBtn.disabled = isIdle;
-        pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
-      }
-      const stateLabel = isRecording ? 'Rec' : isPaused ? 'Paused' : 'Idle';
-      const pauseInfo = activeGps.pauseCount > 0 ? ` • ${activeGps.pauseCount}p` : '';
-      document.getElementById('gpsStatusLine').innerHTML = `${stateLabel} • <span id="gpsPtCount">${activeGps.routePoints.length}</span>p • <span id="gpsDistMiles">${Number(activeGps.distanceMiles || 0).toFixed(1)}</span>m${pauseInfo}`;
-    }
-
-    function handleManualTripSubmit(e) {
-      e.preventDefault();
-      const startRaw = document.getElementById('startOdoInput').value, endRaw = document.getElementById('currentOdoInput').value;
-      const startOdo = startRaw === '' ? null : parseFloat(startRaw);
-      let miles = parseFloat(document.getElementById('milesInput').value);
-      if ((!Number.isFinite(miles) || miles <= 0) && startOdo !== null && endRaw !== '') {
-        const endOdo = parseFloat(endRaw);
-        if (Number.isFinite(endOdo) && endOdo >= startOdo) miles = Number((endOdo - startOdo).toFixed(2));
-      }
-      const category = document.getElementById('tripType').value || 'Business';
-      const startAddress = document.getElementById('startAddress').value.trim();
-      const endAddress = document.getElementById('endAddress').value.trim();
-      const notes = document.getElementById('purposeInput').value.trim();
-
-      const hasGpsSnapshot = Boolean(pendingGpsMeta && Array.isArray(pendingGpsMeta.routePoints) && pendingGpsMeta.routePoints.length > 0);
-      const routePoints = hasGpsSnapshot ? pendingGpsMeta.routePoints : [];
-      const pauseCount = hasGpsSnapshot ? pendingGpsMeta.pauseCount : 0;
-      const pausedMs = hasGpsSnapshot ? pendingGpsMeta.pausedMs : 0;
-
-      const trip = normalizeTripRow({
-        id: String(Date.now()),
-        date: document.getElementById('tripDate').value || parseLocalDate(new Date()),
-        category, type: category, start: startAddress, startAddress, destination: endAddress, endAddress, purpose: notes, notes,
-        vehicle: document.getElementById('vehicleInput').value.trim(),
-        startOdo, endOdo: endRaw === '' ? null : parseFloat(endRaw), miles: Number.isFinite(miles) ? Number(miles.toFixed(2)) : 0,
-        pauseCount, pausedMs, routePoints, source: hasGpsSnapshot ? 'gps' : 'manual',
-        updatedAt: Date.now()
-      });
-
-      pendingGpsMeta = null;
-      activeGps = { status: 'idle', startedAt: null, pausedAt: null, pausedMs: 0, pauseCount: 0, startOdo: trip.endOdo ?? loadMeta().lastOdo, distanceMiles: 0, routePoints: [] };
-      localStorage.removeItem(ACTIVE_GPS_KEY);
-
-      const trips = loadTrips(); trips.unshift(trip); saveTrips(trips);
-      if (trip.endOdo !== null && Number.isFinite(trip.endOdo)) {
-        saveMeta({ lastOdo: trip.endOdo });
-        document.getElementById('startOdoInput').value = trip.endOdo;
-      }
-
-      document.getElementById('startAddress').value = '';
-      document.getElementById('endAddress').value = '';
-      document.getElementById('purposeInput').value = '';
-      document.getElementById('milesInput').value = '';
-      document.getElementById('currentOdoInput').value = '';
-
-      hideLiveMiniMap();
-      syncGpsControlsUI(); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions(); syncTripToSheets(trip);
-    }
-
-    function formatRouteLabel(t) {
-      const start = (t.startAddress || t.start || '').trim();
-      const end = (t.endAddress || t.destination || '').trim();
-      if (start && end) return `${escapeHtml(start)} → ${escapeHtml(end)}`;
-      if (start || end) return `${escapeHtml(start || end)} → (not set)`;
-      if (t.notes) return escapeHtml(t.notes);
-      return '(no route)';
-    }
-
-    function renderTrips() {
-      const tbody = document.getElementById('tripsTableBody'), trips = loadTrips();
-      const countEl = document.getElementById('tabTripsCount');
-      if (countEl) countEl.textContent = `(${trips.length})`;
-      document.getElementById('syncStatusText').textContent = `Local cache ready (${trips.length} trips)`;
-      if (!trips.length) { tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No trips logged yet.</td></tr>`; return; }
-      tbody.innerHTML = trips.map(t => {
-        const hasMap = Array.isArray(t.routePoints) && t.routePoints.length >= 2;
-        const subtitle = t.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(t.notes)}</div>` : '';
-        return `
-          <tr class="hover:bg-slate-800/40">
-            <td class="px-3 py-2.5 whitespace-nowrap text-slate-200 sm:px-4 sm:py-3">${escapeHtml(t.date || '')}</td>
-            <td class="px-3 py-2.5 text-slate-300 sm:px-4 sm:py-3">${formatRouteLabel(t)}${subtitle}</td>
-            <td class="px-3 py-2.5 whitespace-nowrap text-slate-200 sm:px-4 sm:py-3">${escapeHtml(t.category || t.type || 'Business')}</td>
-            <td class="px-3 py-2.5 whitespace-nowrap text-right font-semibold text-white sm:px-4 sm:py-3">${Number(t.miles || 0).toFixed(1)}</td>
-            <td class="px-3 py-2.5 whitespace-nowrap text-right space-x-2 sm:px-4 sm:py-3">
-              ${hasMap ? `<button type="button" onclick="previewTripMap('${t.id}')" class="text-xs text-sky-400 hover:underline">Map</button>` : ''}
-              <button type="button" onclick="openEditTripModal('${t.id}')" class="text-xs text-amber-300 hover:underline">Edit</button>
-              <button type="button" onclick="deleteTrip('${t.id}')" class="text-xs text-rose-400 hover:underline">Delete</button>
-            </td>
-          </tr>`;
-      }).join('');
-    }
-
-    function deleteTrip(tripId) {
-      const trips = loadTrips(), idx = trips.findIndex(t => String(t.id) === String(tripId));
-      if (idx === -1) return;
-      const [removed] = trips.splice(idx, 1); saveTrips(trips);
-      pendingDeletedTrip = { trip: removed, index: idx };
-      const liveLabel = document.getElementById('liveMiniMapLabel')?.textContent || '';
-      if (removed.date && liveLabel.startsWith(`${removed.date} •`)) hideLiveMiniMap();
-      renderTrips(); updateSummaryCards(); syncTripDeleteToSheets(removed.id);
-      showUndoToast(`Deleted ${removed.date || 'Trip'} (${Number(removed.miles || 0).toFixed(1)} mi)`, 7000);
-    }
-
-    function showUndoToast(message, durationMs = 7000) {
-      const toast = document.getElementById('undoToast'), text = document.getElementById('undoToastText');
-      if (!toast || !text) return;
-      if (undoToastTimer) clearTimeout(undoToastTimer);
-      text.textContent = message; toast.classList.remove('hidden'); toast.classList.add('flex');
-      undoToastTimer = setTimeout(() => dismissUndoToast(), durationMs);
-    }
-
-    function dismissUndoToast() {
-      const toast = document.getElementById('undoToast');
-      if (toast) { toast.classList.add('hidden'); toast.classList.remove('flex'); }
-      if (undoToastTimer) { clearTimeout(undoToastTimer); undoToastTimer = null; }
-      pendingDeletedTrip = null;
-    }
-
-    function undoDeleteTrip() {
-      if (!pendingDeletedTrip) return;
-      const { trip, index } = pendingDeletedTrip, trips = loadTrips();
-      if (!trips.some(t => String(t.id) === String(trip.id))) {
-        trips.splice(Math.max(0, Math.min(index, trips.length)), 0, trip); saveTrips(trips);
-      }
-      dismissUndoToast(); renderTrips(); updateSummaryCards(); syncTripToSheets(trip);
-    }
-
-    function updateSummaryCards() {
-      const trips = loadTrips(), fuel = loadFuelEntries(), meta = loadMeta();
-      const year = meta.activeYear;
-      const period = meta.periods[year] || { startDate: `${year}-01-01`, endDate: `${year}-12-31`, startOdo: null };
-      const startDate = period.startDate || `${year}-01-01`;
-      const endDate = period.endDate || `${year}-12-31`;
-      const startOdo = typeof period.startOdo === 'number' && Number.isFinite(period.startOdo) ? period.startOdo : null;
-
-      const scopedTrips = trips.filter(t => t.date && t.date >= startDate && t.date <= endDate);
-      let business = 0, loggedPersonal = 0, maxOdo = startOdo;
-
-      for (const t of scopedTrips) {
-        const m = Number(t.miles) || 0;
-        if ((t.category || t.type || 'Business').toLowerCase() === 'business') business += m;
-        else loggedPersonal += m;
-        if (typeof t.endOdo === 'number' && Number.isFinite(t.endOdo)) {
-          maxOdo = maxOdo === null ? t.endOdo : Math.max(maxOdo, t.endOdo);
-        }
-      }
-      for (const f of fuel) {
-        if (f.date && f.date >= startDate && f.date <= endDate && Number.isFinite(f.odo)) {
-          maxOdo = maxOdo === null ? f.odo : Math.max(maxOdo, f.odo);
-        }
-      }
-
-      const odoTotal = (startOdo !== null && maxOdo !== null && maxOdo > startOdo) ? (maxOdo - startOdo) : null;
-      const total = odoTotal !== null ? odoTotal : (business + loggedPersonal);
-      const personal = odoTotal !== null ? Math.max(0, odoTotal - business) : loggedPersonal;
-      const pShare = total > 0 ? personal / total : 0;
-      const days = daysInclusive(startDate, endDate);
-      const daysInYear = daysInclusive(`${year}-01-01`, `${year}-12-31`) || 365;
-      const fringe = ALV * (days / daysInYear) * pShare;
-
-      document.getElementById('businessMilesVal').textContent = business.toFixed(1);
-      document.getElementById('personalMilesVal').textContent = personal.toFixed(1);
-      document.getElementById('fringeBenefitVal').textContent = `$${fringe.toFixed(2)}`;
-      document.getElementById('periodMetaText').textContent =
-        `${year}: ${days}d • ${odoTotal !== null ? `${total.toFixed(1)} mi (${startOdo}→${maxOdo})` : `${total.toFixed(1)} mi logged`}`;
-    }
-
-    function previewTripMap(tripId) {
-      const trip = loadTrips().find(t => String(t.id) === String(tripId));
-      if (!trip) return;
-      switchTab('home');
-      renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', trip.routePoints, `${trip.date} • ${trip.miles} mi`);
-    }
-    function centerLiveMiniMap() {
-      liveFollowUser = true;
-      if (activeGps.routePoints.length) renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', activeGps.routePoints, `${activeGps.status === 'recording' ? 'Live GPS' : 'GPS Route'} • ${activeGps.distanceMiles.toFixed(1)} mi`, { isLive: true, follow: true, forceFit: true });
-    }
-    function hideLiveMiniMap() {
-      document.getElementById('liveMiniMapWrap').classList.add('hidden');
-      if (liveMap && liveLayers.length) {
-        liveLayers.forEach(layer => liveMap.removeLayer(layer));
-        liveLayers = [];
-      }
-    }
-
-    function renderSegmentedMap(which, wrapId, mapId, labelId, points, label, opts = {}) {
-      const wrap = document.getElementById(wrapId);
-      if (!Array.isArray(points) || points.length === 0 || typeof L === 'undefined') { wrap.classList.add('hidden'); return; }
-      wrap.classList.remove('hidden');
-      document.getElementById(labelId).textContent = `${label} (${points.length} pts)`;
-      let map = which === 'live' ? liveMap : editMap, layers = which === 'live' ? liveLayers : editLayers;
-      if (!map) {
-        map = L.map(mapId, { zoomControl: false, attributionControl: false });
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
-        if (which === 'live') { liveMap = map; map.on('dragstart', () => { liveFollowUser = false; }); } else editMap = map;
-      }
-      layers.forEach(layer => map.removeLayer(layer)); layers = [];
-      const segments = [[]];
-      for (const p of points) { segments[segments.length - 1].push([p.lat, p.lng]); if (p.segmentEnd) segments.push([]); }
-      const allCoords = [];
-      segments.forEach((seg, idx) => {
-        if (seg.length < 2) return;
-        allCoords.push(...seg);
-        layers.push(L.polyline(seg, { color: '#38bdf8', weight: 4 }).addTo(map));
-        const nextSeg = segments[idx + 1];
-        if (nextSeg && nextSeg.length > 0) layers.push(L.polyline([seg[seg.length - 1], nextSeg[0]], { color: '#f59e0b', weight: 2.5, dashArray: '6, 6' }).addTo(map));
-      });
-      const first = points[0], last = points[points.length - 1];
-      layers.push(L.circleMarker([first.lat, first.lng], { radius: 5, color: '#22c55e', fillOpacity: 1 }).addTo(map));
-      if (opts.isLive) layers.push(L.circleMarker([last.lat, last.lng], { radius: 7, color: '#ffffff', weight: 2, fillColor: '#38bdf8', fillOpacity: 1 }).addTo(map));
-      else if (points.length >= 2) layers.push(L.circleMarker([last.lat, last.lng], { radius: 5, color: '#ef4444', fillOpacity: 1 }).addTo(map));
-      if (which === 'live') liveLayers = layers; else editLayers = layers;
-      requestAnimationFrame(() => {
-        map.invalidateSize();
-        if (opts.isLive && opts.follow && !opts.forceFit) map.setView([last.lat, last.lng], Math.max(map.getZoom() || 15, 15));
-        else if (allCoords.length >= 2) map.fitBounds(L.latLngBounds(allCoords), { padding: [16, 16] });
-        else map.setView([first.lat, first.lng], 15);
-      });
-    }
-
-    function openEditTripModal(tripId) {
-      const trip = loadTrips().find(t => String(t.id) === String(tripId));
-      if (!trip) return;
-      document.getElementById('editTripId').value = trip.id;
-      document.getElementById('editDate').value = trip.date || '';
-      document.getElementById('editPurpose').value = trip.category || trip.type || 'Business';
-      document.getElementById('editStartAddress').value = trip.startAddress || trip.start || '';
-      document.getElementById('editEndAddress').value = trip.endAddress || trip.destination || '';
-      document.getElementById('editEndOdo').value = trip.endOdo ?? '';
-      document.getElementById('editMiles').value = trip.miles ?? '';
-      document.getElementById('editStartOdo').value =
-        trip.startOdo ??
-        (Number.isFinite(trip.endOdo) && Number.isFinite(trip.miles)
-          ? (trip.endOdo - trip.miles).toFixed(1)
-          : '');
-      document.getElementById('editNotes').value = trip.notes || trip.purpose || '';
-      const modal = document.getElementById('editTripModal');
-      modal.classList.remove('hidden'); modal.classList.add('flex');
-      const pts = trip.routePoints || [];
-      document.getElementById('editMiniMapPts').textContent = pts.length ? `${pts.length} GPS pts` : '';
-      renderSegmentedMap('edit', 'editMiniMapWrap', 'editMiniMap', 'editMiniMapLabel', pts, `${trip.date || 'Trip'} Route`);
-    }
-    function closeEditTripModal() { const m = document.getElementById('editTripModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-    function syncOdoFromEndAndMiles() {
-      const e = parseFloat(document.getElementById('editEndOdo').value);
-      const m = parseFloat(document.getElementById('editMiles').value);
-      if (Number.isFinite(e) && Number.isFinite(m) && e >= m) {
-        document.getElementById('editStartOdo').value = (e - m).toFixed(1);
-      }
-    }
-    function saveEditedTrip(e) {
-      e.preventDefault();
-      const id = document.getElementById('editTripId').value, trips = loadTrips(), idx = trips.findIndex(t => String(t.id) === String(id));
-      if (idx === -1) return;
-      const startRaw = document.getElementById('editStartOdo').value, endRaw = document.getElementById('editEndOdo').value;
-      const endOdoVal = endRaw === '' ? null : parseFloat(endRaw);
-      const milesVal = Number((parseFloat(document.getElementById('editMiles').value) || 0).toFixed(2));
-      const startOdoVal =
-        startRaw !== ''
-          ? parseFloat(startRaw)
-          : (Number.isFinite(endOdoVal) ? Number((endOdoVal - milesVal).toFixed(1)) : null);
-      const category = document.getElementById('editPurpose').value;
-      const startAddress = document.getElementById('editStartAddress').value.trim();
-      const endAddress = document.getElementById('editEndAddress').value.trim();
-      const notes = document.getElementById('editNotes').value.trim();
-
-      trips[idx] = normalizeTripRow({
-        ...trips[idx],
-        date: document.getElementById('editDate').value, category, type: category,
-        start: startAddress, startAddress, destination: endAddress, endAddress, purpose: notes, notes,
-        startOdo: startOdoVal, endOdo: endOdoVal, miles: milesVal, updatedAt: Date.now()
-      });
-      saveTrips(trips); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions(); syncTripToSheets(trips[idx]); closeEditTripModal();
-    }
-
-    function toggleFuelForm() {
-      const form = document.getElementById('fuelLogForm');
-      form.classList.toggle('hidden'); form.classList.toggle('grid');
-      if (!form.classList.contains('hidden')) {
-        document.getElementById('fuelDate').value = parseLocalDate(new Date());
-        const entries = loadFuelEntries();
-        const lastOdo = entries.length ? Math.max(...entries.map(e => Number(e.odo) || 0)) : loadMeta().lastOdo;
-        if (lastOdo) document.getElementById('fuelOdo').value = lastOdo;
-      }
-    }
-
-    function addFuelEntry(e) {
-      e.preventDefault();
-      const entry = {
-        id: String(Date.now()), date: document.getElementById('fuelDate').value,
-        odo: parseFloat(document.getElementById('fuelOdo').value), gallons: parseFloat(document.getElementById('fuelGallons').value),
-        cost: document.getElementById('fuelTotalCost').value === '' ? null : parseFloat(document.getElementById('fuelTotalCost').value),
-        vehicle: document.getElementById('vehicleInput').value.trim() || '2026 GMC Sierra 1500 Denali (3.0L Duramax)'
-      };
-      if (!Number.isFinite(entry.odo) || !Number.isFinite(entry.gallons) || entry.gallons <= 0) return;
-      const entries = loadFuelEntries(); entries.push(entry);
-      entries.sort((a, b) => (a.odo - b.odo) || a.date.localeCompare(b.date));
-      saveFuelEntries(entries); document.getElementById('fuelLogForm').reset(); toggleFuelForm();
-      renderMpgAnalyzer(); updateSummaryCards();
-      syncFuelAction({ action: 'upsertFuel', entry });
-    }
-
-    function deleteFuelEntry(id) {
-      saveFuelEntries(loadFuelEntries().filter(e => String(e.id) !== String(id)));
-      renderMpgAnalyzer(); updateSummaryCards();
-      syncFuelAction({ action: 'deleteFuel', id });
-    }
-
-    function computeFuelAnalytics(entries) {
-      const sorted = [...entries].sort((a, b) => (a.odo - b.odo) || a.date.localeCompare(b.date));
-      const rows = [];
-      let totalMiles = 0, totalGal = 0, totalCost = 0, hasCost = false;
-      for (let i = 0; i < sorted.length; i++) {
-        const curr = sorted[i];
-        if (typeof curr.cost === 'number' && Number.isFinite(curr.cost)) { totalCost += curr.cost; hasCost = true; }
-        let mpg = null, deltaMiles = null;
-        if (i > 0) {
-          deltaMiles = curr.odo - sorted[i - 1].odo;
-          if (deltaMiles > 0 && curr.gallons > 0) { mpg = deltaMiles / curr.gallons; totalMiles += deltaMiles; totalGal += curr.gallons; }
-        }
-        rows.push({ ...curr, deltaMiles, mpg, costPerMile: (deltaMiles && deltaMiles > 0 && typeof curr.cost === 'number') ? curr.cost / deltaMiles : null });
-      }
-      const valid = rows.map(r => r.mpg).filter(m => typeof m === 'number' && Number.isFinite(m));
-      return {
-        rows: rows.reverse(), count: sorted.length,
-        latestMpg: valid.length ? valid[valid.length - 1] : null,
-        rollingMpg: totalGal > 0 ? totalMiles / totalGal : null,
-        bestMpg: valid.length ? Math.max(...valid) : null,
-        worstMpg: valid.length ? Math.min(...valid) : null,
-        avgCostPerMile: (hasCost && totalMiles > 0) ? totalCost / totalMiles : null
-      };
-    }
-
-    function renderMpgAnalyzer() {
-      const entries = loadFuelEntries(), stats = computeFuelAnalytics(entries);
-      const countEl = document.getElementById('tabFuelCount');
-      if (countEl) countEl.textContent = `(${stats.count})`;
-      document.getElementById('mpgSummarySub').textContent = `2026 GMC Sierra 1500 Denali (3.0L Duramax) • ${stats.count} fill-up(s)`;
-      document.getElementById('mpgLatestVal').textContent = stats.latestMpg ? `${stats.latestMpg.toFixed(1)} mpg` : '—';
-      document.getElementById('mpgRollingVal').textContent = stats.rollingMpg ? `${stats.rollingMpg.toFixed(1)} mpg` : '—';
-      document.getElementById('mpgRangeVal').textContent = (stats.bestMpg && stats.worstMpg) ? `${stats.bestMpg.toFixed(1)} / ${stats.worstMpg.toFixed(1)}` : '—';
-      document.getElementById('mpgCostPerMiVal').textContent = stats.avgCostPerMile ? `$${stats.avgCostPerMile.toFixed(2)}` : '—';
-      const tbody = document.getElementById('fuelTableBody');
-      if (!stats.rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">No fill-ups logged yet. Add at least two odometer fill-ups to calculate interval MPG.</td></tr>`;
-      } else {
-        tbody.innerHTML = stats.rows.map(r => {
-          const flag = r.mpg && stats.rollingMpg && Math.abs(r.mpg - stats.rollingMpg) / stats.rollingMpg > 0.25;
-          return `<tr>
-            <td class="py-2 pr-3 whitespace-nowrap text-slate-200">${escapeHtml(r.date)}</td>
-            <td class="py-2 px-3 text-right text-slate-300">${Number(r.odo).toFixed(1)}</td>
-            <td class="py-2 px-3 text-right text-slate-300">${Number(r.gallons).toFixed(3)}</td>
-            <td class="py-2 px-3 text-right ${flag ? 'text-amber-300 font-semibold' : 'text-emerald-400 font-semibold'}">${r.mpg ? r.mpg.toFixed(1) : '—'}</td>
-            <td class="py-2 px-3 text-right text-slate-300">${r.costPerMile ? `$${r.costPerMile.toFixed(2)}` : '—'}</td>
-            <td class="py-2 pl-3 text-right"><button type="button" onclick="deleteFuelEntry('${r.id}')" class="text-rose-400 hover:underline">×</button></td>
-          </tr>`;
-        }).join('');
-      }
-      renderMpgTrendChart(entries, stats);
-    }
-
-    function renderMpgTrendChart(entries, stats) {
-      const svg = document.getElementById('mpgTrendSvg'), legend = document.getElementById('mpgChartLegend');
-      if (!svg || !legend) return;
-      const points = [...stats.rows].reverse().filter(r => typeof r.mpg === 'number' && Number.isFinite(r.mpg));
-      if (points.length < 2) {
-        svg.innerHTML = `<text x="300" y="90" text-anchor="middle" fill="#64748b" font-size="13">Log at least two odometer fill-ups to plot MPG over time.</text>`;
-        legend.textContent = `${entries.length} fill-up(s)`; return;
-      }
-      const width = 600, height = 170, pad = { top: 18, right: 18, bottom: 28, left: 42 };
-      const plotW = width - pad.left - pad.right, plotH = height - pad.top - pad.bottom;
-      const avg = stats.rollingMpg || (points.reduce((s, p) => s + p.mpg, 0) / points.length);
-      const rawMin = Math.min(...points.map(p => p.mpg), avg), rawMax = Math.max(...points.map(p => p.mpg), avg);
-      const spread = Math.max(rawMax - rawMin, 2), minVal = Math.max(0, rawMin - spread * 0.15), maxVal = rawMax + spread * 0.15;
-      const xAt = i => pad.left + (i / (points.length - 1)) * plotW;
-      const yAt = v => pad.top + (1 - (v - minVal) / (maxVal - minVal)) * plotH;
-      const coords = points.map((p, i) => ({ x: xAt(i), y: yAt(p.mpg), mpg: p.mpg, date: p.date, odo: p.odo }));
-      const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
-      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} Z`;
-      const avgY = yAt(avg).toFixed(1);
-      const grid = [0, 0.5, 1].map(t => {
-        const val = minVal + (maxVal - minVal) * t, y = yAt(val).toFixed(1);
-        return `<line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}" stroke="#1e293b" stroke-width="1" /><text x="${pad.left - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#64748b" font-size="10">${val.toFixed(1)}</text>`;
-      }).join('');
-      const dots = coords.map(c => {
-        const isOut = avg > 0 && Math.abs(c.mpg - avg) / avg > 0.25;
-        return `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="${isOut ? '#fbbf24' : '#34d399'}" stroke="#0f172a" stroke-width="1.5"><title>${escapeHtml(`${c.date} • ${Number(c.odo).toFixed(1)} mi odo • ${c.mpg.toFixed(1)} MPG`)}</title></circle>`;
-      }).join('');
-      svg.innerHTML = `
-        <defs><linearGradient id="mpgAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28" /><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0" /></linearGradient></defs>
-        ${grid}
-        <line x1="${pad.left}" y1="${avgY}" x2="${width - pad.right}" y2="${avgY}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4" />
-        <text x="${width - pad.right}" y="${Number(avgY) - 4}" text-anchor="end" fill="#94a3b8" font-size="10">Avg ${avg.toFixed(1)}</text>
-        <path d="${areaPath}" fill="url(#mpgAreaGrad)" />
-        <path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
-        ${dots}
-        <text x="${pad.left}" y="${height - 6}" text-anchor="start" fill="#64748b" font-size="10">${escapeHtml(coords[0].date.slice(5))}</text>
-        <text x="${width - pad.right}" y="${height - 6}" text-anchor="end" fill="#64748b" font-size="10">${escapeHtml(coords[coords.length - 1].date.slice(5))}</text>`;
-      legend.textContent = `${points.length} intervals • Avg ${avg.toFixed(1)} MPG`;
-    }
-
-    function normalizeFuelRow(row, i) {
-      const date = parseLocalDate(row.date ?? row.Date ?? row.id ?? '');
-      const odo = Number(row.odo ?? row.Odometer ?? row.odometer);
-      const gallons = Number(row.gallons ?? row.Gallons ?? row.gal);
-      const costRaw = row.totalCost ?? row.cost ?? row.TotalCost ?? row['Total Cost'] ?? '';
-      const cost = costRaw === '' || costRaw === null || costRaw === undefined ? null : Number(costRaw);
-      return {
-        id: String(row.id ?? row.ID ?? `${date}-${odo}-${i}`),
-        date,
-        odo: Number.isFinite(odo) ? odo : NaN,
-        gallons: Number.isFinite(gallons) ? gallons : NaN,
-        cost: cost !== null && Number.isFinite(cost) ? cost : null,
-        fuelType: String(row.fuelType ?? row.vehicle ?? 'Diesel'),
-        station: String(row.station ?? ''),
-        fullTank: Boolean(row.fullTank),
-        vehicle: String(row.vehicle ?? row.Vehicle ?? '2026 GMC Sierra 1500 Denali (3.0L Duramax)')
-      };
-    }
-
-    async function pullTripsFromSheets() {
-      const url = getAppsScriptUrl();
-      if (!url) return false;
-      try {
-        const res = await fetch(`${url}?sheet=${encodeURIComponent(TRIPS_SHEET_NAME)}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!data.ok || !Array.isArray(data.rows)) throw new Error(data.error || 'Bad trips response');
-
-        const localById = new Map(loadTrips().map(t => [String(t.id), t]));
-        const merged = data.rows.map((r, i) => {
-          const norm = normalizeTripRow(r, i);
-          const existing = localById.get(String(norm.id));
-          if (!norm.routePoints.length && existing?.routePoints?.length) norm.routePoints = existing.routePoints;
-          return norm;
-        }).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
-
-        saveTrips(merged); renderTrips(); updateSummaryCards(); refreshSavedAddressSuggestions();
-        return true;
-      } catch (err) {
-        console.warn('Trips pull failed, using local cache:', err);
-        return false;
-      }
-    }
-
-    async function pullFuelFromSheets() {
-      const url = getAppsScriptUrl();
-      if (!url) {
-        document.getElementById('syncStatusText').textContent = `Local cache (${loadTrips().length} trips) • Set Sheets URL in Actions`;
-        return false;
-      }
-      try {
-        const res = await fetch(`${url}?sheet=${encodeURIComponent(FUEL_SHEET_NAME)}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!data.ok || !Array.isArray(data.rows)) throw new Error(data.error || 'Bad fuel response');
-        const cleaned = data.rows
-          .map(normalizeFuelRow)
-          .filter(r => Number.isFinite(r.odo) && Number.isFinite(r.gallons) && r.gallons > 0);
-        saveFuelEntries(cleaned); renderMpgAnalyzer(); updateSummaryCards();
-        return true;
-      } catch (err) {
-        console.warn('Fuel pull failed, using local cache:', err);
-        document.getElementById('syncStatusText').textContent = `Fuel sync error: ${err.message}`;
-        return false;
-      }
-    }
-
-    async function syncFuelAction(payload) {
-      const url = getAppsScriptUrl();
-      if (!url) return;
-      try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch {}
-    }
-    async function syncTripToSheets(trip) {
-      const url = getAppsScriptUrl();
-      if (!url) return;
-      const payloadTrip = {
-        ...trip,
-        category: trip.category || trip.type || 'Business',
-        start: trip.startAddress || trip.start || '',
-        destination: trip.endAddress || trip.destination || '',
-        purpose: trip.notes || trip.purpose || ''
-      };
-      try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'upsertTrip', sheet: TRIPS_SHEET_NAME, trip: payloadTrip }) }); } catch {}
-    }
-    async function syncTripDeleteToSheets(tripId) {
-      const url = getAppsScriptUrl();
-      if (!url) return;
-      try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'deleteTrip', sheet: TRIPS_SHEET_NAME, id: tripId }) }); } catch {}
-    }
-
-    async function syncNow() {
-      if (!getAppsScriptUrl()) {
-        document.getElementById('syncStatusText').textContent = `Local cache (${loadTrips().length} trips) • Set Sheets URL in Actions`;
-        return;
-      }
-      const [tripsOk, fuelOk] = await Promise.all([pullTripsFromSheets(), pullFuelFromSheets()]);
-      const trips = loadTrips(), fuel = loadFuelEntries();
-      document.getElementById('syncStatusText').textContent = (tripsOk || fuelOk)
-        ? `Synced (${trips.length} trips, ${fuel.length} fuel)`
-        : `Sync failed • Using cache (${trips.length} trips, ${fuel.length} fuel)`;
-    }
-
-    function downloadCsv(filename, header, rows) {
-      const csv = [header.join(','), ...rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
-    }
-    function exportCsv() {
-      const trips = loadTrips();
-      downloadCsv(
-        `sju-mileage-${parseLocalDate(new Date())}.csv`,
-        ['id', 'date', 'category', 'start', 'destination', 'purpose', 'vehicle', 'miles', 'updatedAt'],
-        trips.map(t => [t.id, t.date, t.category || t.type, t.startAddress || t.start, t.endAddress || t.destination, t.notes || t.purpose, t.vehicle || '', t.miles, t.updatedAt || ''])
-      );
-    }
-    function exportFuelCsv() {
-      const fuel = loadFuelEntries();
-      downloadCsv(`sju-fuel-${parseLocalDate(new Date())}.csv`, ['Date', 'Odometer', 'Gallons', 'TotalCost', 'Vehicle'], fuel.map(f => [f.date, f.odo, f.gallons, f.cost ?? '', f.vehicle ?? '']));
-    }
-
-    function resetCache() {
-      if (!confirm('Clear local trip cache and active GPS state?')) return;
-      localStorage.removeItem(TRIPS_STORAGE_KEY); localStorage.removeItem(ACTIVE_GPS_KEY);
-      pendingGpsMeta = null;
-      activeGps.status = 'idle'; activeGps.routePoints = []; activeGps.distanceMiles = 0;
-      detachGeolocationWatcher(); releaseScreenWakeLock(); syncGpsControlsUI(); renderTrips(); updateSummaryCards();
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('tripDate').value = parseLocalDate(new Date());
-      const meta = loadMeta();
-      const activePeriodStartOdo = meta.periods?.[meta.activeYear]?.startOdo;
-      const initialStartOdo = typeof activePeriodStartOdo === 'number' ? activePeriodStartOdo : meta.lastOdo;
-      if (typeof initialStartOdo === 'number') document.getElementById('startOdoInput').value = initialStartOdo;
-      syncPeriodControlsUI();
-      switchTab('home');
-      refreshSavedAddressSuggestions();
-      renderTrips(); updateSummaryCards(); renderMpgAnalyzer(); syncGpsControlsUI();
-      if (activeGps.status !== 'idle' && activeGps.routePoints.length > 0) {
-        renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', activeGps.routePoints, activeGps.status === 'paused' ? 'Paused GPS Route' : 'Live GPS Route', { isLive: true, follow: true });
-      }
-      if (activeGps.status === 'recording') { attachGeolocationWatcher(); requestScreenWakeLock(); }
-      pullTripsFromSheets();
-      pullFuelFromSheets();
-    });
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && activeGps.status === 'recording') { attachGeolocationWatcher(); requestScreenWakeLock(); }
-    });
-  </script>
 </body>
 </html>
