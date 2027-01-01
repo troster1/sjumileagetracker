@@ -24,7 +24,7 @@
     <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
       <div>
         <h1 class="text-xl font-bold tracking-tight text-white">SJU Mileage Tracker</h1>
-        <p id="syncStatusText" class="text-xs text-slate-400">Local cache ready (0 trips)</p>
+        <p id="syncStatusText" class="text-xs text-slate-400">Local cache ready (14 trips)</p>
       </div>
 
       <div class="relative">
@@ -303,6 +303,31 @@
     </div>
   </div>
 
+  <!-- Undo Delete Toast -->
+  <div
+    id="undoToast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl"
+  >
+    <span id="undoToastText" class="text-slate-200">Trip deleted</span>
+    <button
+      type="button"
+      onclick="undoDeleteTrip()"
+      class="rounded-lg bg-amber-400 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300"
+    >
+      Undo
+    </button>
+    <button
+      type="button"
+      onclick="dismissUndoToast()"
+      aria-label="Dismiss"
+      class="text-xs text-slate-400 hover:text-white"
+    >
+      ✕
+    </button>
+  </div>
+
   <script>
     const TRIPS_STORAGE_KEY = 'sju_mt_v3_trips';
     const META_STORAGE_KEY = 'sju_mt_v3_meta';
@@ -320,6 +345,9 @@
     let liveFollowUser = true;
     let editMap = null;
     let editLayers = [];
+
+    let pendingDeletedTrip = null;
+    let undoToastTimer = null;
 
     let activeGps = loadJson(ACTIVE_GPS_KEY, {
       status: 'idle',
@@ -639,10 +667,76 @@
             <td class="px-4 py-3 whitespace-nowrap text-right space-x-2">
               ${hasMap ? `<button type="button" onclick="previewTripMap('${t.id}')" class="text-xs text-sky-400 hover:underline">Map</button>` : ''}
               <button type="button" onclick="openEditTripModal('${t.id}')" class="text-xs text-amber-300 hover:underline">Edit</button>
+              <button type="button" onclick="deleteTrip('${t.id}')" class="text-xs text-rose-400 hover:underline">Delete</button>
             </td>
           </tr>
         `;
       }).join('');
+    }
+
+    function deleteTrip(tripId) {
+      const trips = loadTrips();
+      const idx = trips.findIndex(t => String(t.id) === String(tripId));
+      if (idx === -1) return;
+
+      const [removed] = trips.splice(idx, 1);
+      saveTrips(trips);
+      pendingDeletedTrip = { trip: removed, index: idx };
+
+      const liveLabel = document.getElementById('liveMiniMapLabel')?.textContent || '';
+      if (removed.date && liveLabel.startsWith(`${removed.date} •`)) hideLiveMiniMap();
+
+      renderTrips();
+      updateSummaryCards();
+      syncTripDeleteToSheets(removed.id);
+
+      const label = `${removed.date || 'Trip'} (${Number(removed.miles || 0).toFixed(1)} mi)`;
+      showUndoToast(`Deleted ${label}`, 7000);
+    }
+
+    function showUndoToast(message, durationMs = 7000) {
+      const toast = document.getElementById('undoToast');
+      const text = document.getElementById('undoToastText');
+      if (!toast || !text) return;
+
+      if (undoToastTimer) {
+        clearTimeout(undoToastTimer);
+        undoToastTimer = null;
+      }
+
+      text.textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+
+      undoToastTimer = setTimeout(() => dismissUndoToast(), durationMs);
+    }
+
+    function dismissUndoToast() {
+      const toast = document.getElementById('undoToast');
+      if (toast) {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }
+      if (undoToastTimer) {
+        clearTimeout(undoToastTimer);
+        undoToastTimer = null;
+      }
+      pendingDeletedTrip = null;
+    }
+
+    function undoDeleteTrip() {
+      if (!pendingDeletedTrip) return;
+      const { trip, index } = pendingDeletedTrip;
+      const trips = loadTrips();
+      if (!trips.some(t => String(t.id) === String(trip.id))) {
+        const clampedIdx = Math.max(0, Math.min(index, trips.length));
+        trips.splice(clampedIdx, 0, trip);
+        saveTrips(trips);
+      }
+      dismissUndoToast();
+      renderTrips();
+      updateSummaryCards();
+      syncTripToSheets(trip);
     }
 
     function updateSummaryCards() {
@@ -1065,6 +1159,20 @@
         });
       } catch (err) {
         console.warn('Trip sync skipped:', err);
+      }
+    }
+
+    async function syncTripDeleteToSheets(tripId) {
+      if (!APPS_SCRIPT_URL) return;
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'deleteTrip', sheet: 'trips', id: tripId })
+        });
+      } catch (err) {
+        console.warn('Trip delete sync skipped:', err);
       }
     }
 
