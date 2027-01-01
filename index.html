@@ -20,16 +20,66 @@
 </head>
 <body class="min-h-screen antialiased">
   <div class="mx-auto max-w-5xl px-4 py-6 space-y-5">
-    <!-- Header -->
+    <!-- Header with Actions Menu -->
     <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
       <div>
         <h1 class="text-xl font-bold tracking-tight text-white">SJU Mileage Tracker</h1>
         <p id="syncStatusText" class="text-xs text-slate-400">Local cache ready (0 trips)</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="syncNow()" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400">Sync Now</button>
-        <button type="button" onclick="exportCsv()" class="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-sky-400">Export CSV</button>
-        <button type="button" onclick="resetCache()" class="rounded-lg bg-rose-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-rose-500">Reset Cache</button>
+
+      <div class="relative">
+        <button
+          id="headerMenuBtn"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="headerMenu"
+          onclick="toggleHeaderMenu(event)"
+          class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:bg-slate-700"
+        >
+          <span>Actions</span>
+          <span aria-hidden="true">▾</span>
+        </button>
+
+        <div
+          id="headerMenu"
+          role="menu"
+          class="hidden absolute right-0 z-40 mt-2 w-48 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-xl"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onclick="syncNow(); closeHeaderMenu();"
+            class="block w-full px-4 py-2 text-left text-sm text-emerald-400 hover:bg-slate-800"
+          >
+            Sync Now
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onclick="exportCsv(); closeHeaderMenu();"
+            class="block w-full px-4 py-2 text-left text-sm text-sky-400 hover:bg-slate-800"
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onclick="exportFuelCsv(); closeHeaderMenu();"
+            class="block w-full px-4 py-2 text-left text-sm text-cyan-300 hover:bg-slate-800"
+          >
+            Export Fuel CSV
+          </button>
+          <div class="my-1 border-t border-slate-800"></div>
+          <button
+            type="button"
+            role="menuitem"
+            onclick="resetCache(); closeHeaderMenu();"
+            class="block w-full px-4 py-2 text-left text-sm text-rose-400 hover:bg-slate-800"
+          >
+            Reset Cache
+          </button>
+        </div>
       </div>
     </header>
 
@@ -64,6 +114,18 @@
         Idle • <span id="gpsPtCount">0</span> pts • <span id="gpsDistMiles">0.0</span> mi
       </p>
 
+      <!-- Live / Preview Mini Map -->
+      <div id="liveMiniMapWrap" class="hidden overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+        <div class="flex items-center justify-between border-b border-slate-800 px-3 py-1.5 text-xs text-slate-300">
+          <span id="liveMiniMapLabel">Live GPS Route</span>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="centerLiveMiniMap()" class="text-sky-400 hover:underline">Center</button>
+            <button type="button" onclick="hideLiveMiniMap()" class="text-slate-400 hover:text-white">Hide</button>
+          </div>
+        </div>
+        <div id="liveMiniMap" class="h-52 w-full"></div>
+      </div>
+
       <form id="tripForm" onsubmit="handleManualTripSubmit(event)" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <input id="tripDate" type="date" required class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
         <select id="tripType" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
@@ -85,15 +147,6 @@
           <button type="submit" class="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 sm:w-auto">Save Trip</button>
         </div>
       </form>
-
-      <!-- Live / Preview Mini Map -->
-      <div id="liveMiniMapWrap" class="hidden overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-        <div class="flex items-center justify-between border-b border-slate-800 px-3 py-1.5 text-xs text-slate-300">
-          <span id="liveMiniMapLabel">Route Preview</span>
-          <button type="button" onclick="hideLiveMiniMap()" class="text-slate-400 hover:text-white">Hide</button>
-        </div>
-        <div id="liveMiniMap" class="h-48 w-full"></div>
-      </div>
     </section>
 
     <!-- Trips Table -->
@@ -110,6 +163,78 @@
             </tr>
           </thead>
           <tbody id="tripsTableBody" class="divide-y divide-slate-800/80"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MPG Analyzer -->
+    <section id="mpgAnalyzerSection" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-semibold text-white">MPG Analyzer</h2>
+          <p id="mpgSummarySub" class="text-xs text-slate-400">2026 GMC Sierra 1500 Denali (3.0L Duramax) • 0 fill-ups</p>
+        </div>
+        <button type="button" onclick="toggleFuelForm()" class="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-sky-400">
+          + Log Fuel
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+          <div class="text-[11px] text-slate-400">Latest Fill MPG</div>
+          <div id="mpgLatestVal" class="mt-0.5 text-xl font-bold text-emerald-400">—</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+          <div class="text-[11px] text-slate-400">Rolling Avg MPG</div>
+          <div id="mpgRollingVal" class="mt-0.5 text-xl font-bold text-sky-400">—</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+          <div class="text-[11px] text-slate-400">Best / Worst</div>
+          <div id="mpgRangeVal" class="mt-0.5 text-sm font-semibold text-slate-200">—</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+          <div class="text-[11px] text-slate-400">Cost / Mile</div>
+          <div id="mpgCostPerMiVal" class="mt-0.5 text-xl font-bold text-amber-300">—</div>
+        </div>
+      </div>
+
+      <div id="mpgChartWrap" class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+        <div class="mb-2 flex items-center justify-between text-xs text-slate-400">
+          <span>Fill-Up MPG Trend</span>
+          <span id="mpgChartLegend" class="text-slate-300">Waiting for 2+ fill-ups</span>
+        </div>
+        <svg
+          id="mpgTrendSvg"
+          viewBox="0 0 600 170"
+          class="h-40 w-full overflow-visible"
+          role="img"
+          aria-label="Fill-up MPG trend over time"
+        ></svg>
+      </div>
+
+      <form id="fuelLogForm" onsubmit="addFuelEntry(event)" class="hidden grid-cols-1 gap-2.5 rounded-xl border border-slate-800 bg-slate-950/80 p-3 sm:grid-cols-5">
+        <input id="fuelDate" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
+        <input id="fuelOdo" type="number" step="0.1" required placeholder="Odometer" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
+        <input id="fuelGallons" type="number" step="0.001" min="0.1" required placeholder="Gallons" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
+        <input id="fuelTotalCost" type="number" step="0.01" min="0" placeholder="Total $ (opt)" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white" />
+        <button type="submit" class="rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">
+          Save Fill-Up
+        </button>
+      </form>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-xs">
+          <thead class="border-b border-slate-800 text-slate-400 uppercase">
+            <tr>
+              <th class="py-2 pr-3">Date</th>
+              <th class="py-2 px-3 text-right">Odo</th>
+              <th class="py-2 px-3 text-right">Gal</th>
+              <th class="py-2 px-3 text-right">MPG</th>
+              <th class="py-2 px-3 text-right">$/Mi</th>
+              <th class="py-2 pl-3 text-right">Del</th>
+            </tr>
+          </thead>
+          <tbody id="fuelTableBody" class="divide-y divide-slate-800/70"></tbody>
         </table>
       </div>
     </section>
@@ -182,14 +307,17 @@
     const TRIPS_STORAGE_KEY = 'sju_mt_v3_trips';
     const META_STORAGE_KEY = 'sju_mt_v3_meta';
     const ACTIVE_GPS_KEY = 'sju_mt_v3_active_gps';
+    const FUEL_STORAGE_KEY = 'sju_mt_v3_fuel';
+    const FUEL_SHEET_NAME = 'fuel';
     const ALV = 17042.25;
-    const APPS_SCRIPT_URL = ''; // Optional: paste your Google Apps Script Web App URL here
+    const APPS_SCRIPT_URL = ''; // Paste your Google Apps Script Web App URL here
 
     let gpsWatchId = null;
     let wakeLockSentinel = null;
 
     let liveMap = null;
     let liveLayers = [];
+    let liveFollowUser = true;
     let editMap = null;
     let editLayers = [];
 
@@ -217,22 +345,45 @@
       localStorage.setItem(key, JSON.stringify(val));
     }
 
-    function loadTrips() {
-      return loadJson(TRIPS_STORAGE_KEY, []);
+    function loadTrips() { return loadJson(TRIPS_STORAGE_KEY, []); }
+    function saveTrips(trips) { saveJson(TRIPS_STORAGE_KEY, trips); }
+    function loadMeta() { return loadJson(META_STORAGE_KEY, { lastOdo: 9, days: 34 }); }
+    function saveMeta(patch) { saveJson(META_STORAGE_KEY, { ...loadMeta(), ...patch }); }
+    function loadFuelEntries() { return loadJson(FUEL_STORAGE_KEY, []); }
+    function saveFuelEntries(entries) { saveJson(FUEL_STORAGE_KEY, entries); }
+
+    // Header Actions Menu
+    function toggleHeaderMenu(event) {
+      event.stopPropagation();
+      const menu = document.getElementById('headerMenu');
+      const btn = document.getElementById('headerMenuBtn');
+      const willOpen = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
     }
 
-    function saveTrips(trips) {
-      saveJson(TRIPS_STORAGE_KEY, trips);
+    function closeHeaderMenu() {
+      const menu = document.getElementById('headerMenu');
+      const btn = document.getElementById('headerMenuBtn');
+      if (menu && !menu.classList.contains('hidden')) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     }
 
-    function loadMeta() {
-      return loadJson(META_STORAGE_KEY, { lastOdo: 9, days: 34 });
-    }
+    document.addEventListener('click', event => {
+      const menu = document.getElementById('headerMenu');
+      const btn = document.getElementById('headerMenuBtn');
+      if (!menu || menu.classList.contains('hidden')) return;
+      if (!menu.contains(event.target) && !btn.contains(event.target)) closeHeaderMenu();
+    });
 
-    function saveMeta(patch) {
-      saveJson(META_STORAGE_KEY, { ...loadMeta(), ...patch });
-    }
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        closeHeaderMenu();
+        closeEditTripModal();
+      }
+    });
 
+    // GPS & Wake Lock
     function haversineMiles(a, b) {
       const R = 3958.7613;
       const toRad = d => (d * Math.PI) / 180;
@@ -260,11 +411,14 @@
         routePoints: []
       };
 
+      liveFollowUser = true;
       saveMeta({ lastOdo: startOdo });
       saveJson(ACTIVE_GPS_KEY, activeGps);
+      syncGpsControlsUI();
+      document.getElementById('liveMiniMapWrap').classList.remove('hidden');
+      document.getElementById('liveMiniMapLabel').textContent = 'Acquiring GPS fix...';
       attachGeolocationWatcher();
       requestScreenWakeLock();
-      syncGpsControlsUI();
     }
 
     function togglePauseGpsTrip() {
@@ -281,14 +435,12 @@
       activeGps.pauseCount += 1;
       saveJson(ACTIVE_GPS_KEY, activeGps);
       syncGpsControlsUI();
-      renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', activeGps.routePoints, 'Paused GPS Route');
+      renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', activeGps.routePoints, 'Paused GPS Route', { isLive: true, follow: false });
     }
 
     function resumeGpsTrip() {
       if (activeGps.status !== 'paused') return;
-      if (activeGps.pausedAt) {
-        activeGps.pausedMs += Math.max(0, Date.now() - activeGps.pausedAt);
-      }
+      if (activeGps.pausedAt) activeGps.pausedMs += Math.max(0, Date.now() - activeGps.pausedAt);
       activeGps.status = 'recording';
       activeGps.pausedAt = null;
       if (activeGps.routePoints.length > 0) {
@@ -314,16 +466,28 @@
           if (prev && !prev.segmentEnd) {
             const dtHours = Math.max((now - prev.ts) / 3600000, 1e-4);
             const legMiles = haversineMiles(prev, { lat, lng });
-            if (legMiles >= 0.005 && legMiles / dtHours <= 130) {
-              activeGps.distanceMiles += legMiles;
-            }
+            if (legMiles >= 0.005 && legMiles / dtHours <= 130) activeGps.distanceMiles += legMiles;
           }
+
           pts.push({ lat, lng, ts: now, segmentEnd: false });
           saveJson(ACTIVE_GPS_KEY, activeGps);
           syncGpsControlsUI();
+
+          renderSegmentedMap(
+            'live',
+            'liveMiniMapWrap',
+            'liveMiniMap',
+            'liveMiniMapLabel',
+            pts,
+            `Live GPS • ${activeGps.distanceMiles.toFixed(1)} mi`,
+            { isLive: true, follow: liveFollowUser }
+          );
         },
-        err => console.warn('GPS error:', err.message),
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+        err => {
+          console.warn('GPS error:', err.message);
+          document.getElementById('liveMiniMapLabel').textContent = `GPS error: ${err.message}`;
+        },
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
       );
     }
 
@@ -399,6 +563,23 @@
       syncTripToSheets(trip);
     }
 
+    function syncGpsControlsUI() {
+      const isIdle = activeGps.status === 'idle';
+      const isPaused = activeGps.status === 'paused';
+      const isRecording = activeGps.status === 'recording';
+
+      document.getElementById('btnStartGps').disabled = !isIdle;
+      document.getElementById('btnPauseGps').disabled = isIdle;
+      document.getElementById('btnFinishGps').disabled = isIdle;
+      document.getElementById('btnPauseGps').textContent = isPaused ? 'Resume' : 'Pause';
+
+      const stateLabel = isRecording ? 'Recording' : isPaused ? 'Paused' : 'Idle';
+      const pauseInfo = activeGps.pauseCount > 0 ? ` • ${activeGps.pauseCount} pause(s)` : '';
+      document.getElementById('gpsStatusLine').innerHTML =
+        `${stateLabel} • <span id="gpsPtCount">${activeGps.routePoints.length}</span> pts • <span id="gpsDistMiles">${Number(activeGps.distanceMiles || 0).toFixed(1)}</span> mi${pauseInfo}`;
+    }
+
+    // Manual Trips & Summary
     function handleManualTripSubmit(e) {
       e.preventDefault();
       const startRaw = document.getElementById('startOdoInput').value;
@@ -408,9 +589,7 @@
 
       if ((!Number.isFinite(miles) || miles <= 0) && startOdo !== null && endRaw !== '') {
         const endOdo = parseFloat(endRaw);
-        if (Number.isFinite(endOdo) && endOdo >= startOdo) {
-          miles = Number((endOdo - startOdo).toFixed(1));
-        }
+        if (Number.isFinite(endOdo) && endOdo >= startOdo) miles = Number((endOdo - startOdo).toFixed(1));
       }
 
       const trip = {
@@ -431,29 +610,11 @@
       const trips = loadTrips();
       trips.unshift(trip);
       saveTrips(trips);
-      if (trip.endOdo !== null && Number.isFinite(trip.endOdo)) {
-        saveMeta({ lastOdo: trip.endOdo });
-      }
+      if (trip.endOdo !== null && Number.isFinite(trip.endOdo)) saveMeta({ lastOdo: trip.endOdo });
 
       renderTrips();
       updateSummaryCards();
       syncTripToSheets(trip);
-    }
-
-    function syncGpsControlsUI() {
-      const isIdle = activeGps.status === 'idle';
-      const isPaused = activeGps.status === 'paused';
-      const isRecording = activeGps.status === 'recording';
-
-      document.getElementById('btnStartGps').disabled = !isIdle;
-      document.getElementById('btnPauseGps').disabled = isIdle;
-      document.getElementById('btnFinishGps').disabled = isIdle;
-      document.getElementById('btnPauseGps').textContent = isPaused ? 'Resume' : 'Pause';
-
-      const stateLabel = isRecording ? 'Recording' : isPaused ? 'Paused' : 'Idle';
-      const pauseInfo = activeGps.pauseCount > 0 ? ` • ${activeGps.pauseCount} pause(s)` : '';
-      document.getElementById('gpsStatusLine').innerHTML =
-        `${stateLabel} • <span id="gpsPtCount">${activeGps.routePoints.length}</span> pts • <span id="gpsDistMiles">${Number(activeGps.distanceMiles || 0).toFixed(1)}</span> mi${pauseInfo}`;
     }
 
     function renderTrips() {
@@ -506,19 +667,27 @@
       document.getElementById('fringeBenefitVal').textContent = `$${fringe.toFixed(2)}`;
     }
 
+    // Leaflet Maps
     function previewTripMap(tripId) {
       const trip = loadTrips().find(t => String(t.id) === String(tripId));
       if (!trip) return;
       renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', trip.routePoints, `${trip.date} • ${trip.miles} mi`);
     }
 
+    function centerLiveMiniMap() {
+      liveFollowUser = true;
+      if (activeGps.routePoints.length) {
+        renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', activeGps.routePoints, `${activeGps.status === 'recording' ? 'Live GPS' : 'GPS Route'} • ${activeGps.distanceMiles.toFixed(1)} mi`, { isLive: true, follow: true, forceFit: true });
+      }
+    }
+
     function hideLiveMiniMap() {
       document.getElementById('liveMiniMapWrap').classList.add('hidden');
     }
 
-    function renderSegmentedMap(which, wrapId, mapId, labelId, points, label) {
+    function renderSegmentedMap(which, wrapId, mapId, labelId, points, label, opts = {}) {
       const wrap = document.getElementById(wrapId);
-      if (!Array.isArray(points) || points.length < 2 || typeof L === 'undefined') {
+      if (!Array.isArray(points) || points.length === 0 || typeof L === 'undefined') {
         wrap.classList.add('hidden');
         return;
       }
@@ -532,14 +701,17 @@
       if (!map) {
         map = L.map(mapId, { zoomControl: false, attributionControl: false });
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
-        if (which === 'live') liveMap = map;
-        else editMap = map;
+        if (which === 'live') {
+          liveMap = map;
+          map.on('dragstart', () => { liveFollowUser = false; });
+        } else {
+          editMap = map;
+        }
       }
 
       layers.forEach(layer => map.removeLayer(layer));
       layers = [];
 
-      // Split into active segments on segmentEnd
       const segments = [[]];
       for (const p of points) {
         segments[segments.length - 1].push([p.lat, p.lng]);
@@ -550,35 +722,40 @@
       segments.forEach((seg, idx) => {
         if (seg.length < 2) return;
         allCoords.push(...seg);
-        const line = L.polyline(seg, { color: '#38bdf8', weight: 4 }).addTo(map);
-        layers.push(line);
+        layers.push(L.polyline(seg, { color: '#38bdf8', weight: 4 }).addTo(map));
 
         const nextSeg = segments[idx + 1];
         if (nextSeg && nextSeg.length > 0) {
-          const bridge = L.polyline([seg[seg.length - 1], nextSeg[0]], {
-            color: '#f59e0b',
-            weight: 2.5,
-            dashArray: '6, 6'
-          }).addTo(map);
-          layers.push(bridge);
+          layers.push(L.polyline([seg[seg.length - 1], nextSeg[0]], { color: '#f59e0b', weight: 2.5, dashArray: '6, 6' }).addTo(map));
         }
       });
 
-      const startMarker = L.circleMarker([points[0].lat, points[0].lng], { radius: 5, color: '#22c55e', fillOpacity: 1 }).addTo(map);
-      const endMarker = L.circleMarker([points[points.length - 1].lat, points[points.length - 1].lng], { radius: 5, color: '#ef4444', fillOpacity: 1 }).addTo(map);
-      layers.push(startMarker, endMarker);
+      const first = points[0];
+      const last = points[points.length - 1];
+      layers.push(L.circleMarker([first.lat, first.lng], { radius: 5, color: '#22c55e', fillOpacity: 1 }).addTo(map));
+
+      if (opts.isLive) {
+        layers.push(L.circleMarker([last.lat, last.lng], { radius: 7, color: '#ffffff', weight: 2, fillColor: '#38bdf8', fillOpacity: 1 }).addTo(map));
+      } else if (points.length >= 2) {
+        layers.push(L.circleMarker([last.lat, last.lng], { radius: 5, color: '#ef4444', fillOpacity: 1 }).addTo(map));
+      }
 
       if (which === 'live') liveLayers = layers;
       else editLayers = layers;
 
       requestAnimationFrame(() => {
         map.invalidateSize();
-        if (allCoords.length >= 2) {
+        if (opts.isLive && opts.follow && !opts.forceFit) {
+          map.setView([last.lat, last.lng], Math.max(map.getZoom() || 15, 15));
+        } else if (allCoords.length >= 2) {
           map.fitBounds(L.latLngBounds(allCoords), { padding: [16, 16] });
+        } else {
+          map.setView([first.lat, first.lng], 15);
         }
       });
     }
 
+    // Edit Trip Modal
     function openEditTripModal(tripId) {
       const trip = loadTrips().find(t => String(t.id) === String(tripId));
       if (!trip) return;
@@ -643,19 +820,289 @@
       closeEditTripModal();
     }
 
-    function exportCsv() {
+    // MPG Analyzer & Fuel Tab Sync
+    function toggleFuelForm() {
+      const form = document.getElementById('fuelLogForm');
+      form.classList.toggle('hidden');
+      form.classList.toggle('grid');
+      if (!form.classList.contains('hidden')) {
+        document.getElementById('fuelDate').value = new Date().toISOString().slice(0, 10);
+        const entries = loadFuelEntries();
+        const lastOdo = entries.length ? Math.max(...entries.map(e => Number(e.odo) || 0)) : loadMeta().lastOdo;
+        if (lastOdo) document.getElementById('fuelOdo').value = lastOdo;
+      }
+    }
+
+    function addFuelEntry(e) {
+      e.preventDefault();
+      const entry = {
+        id: String(Date.now()),
+        date: document.getElementById('fuelDate').value,
+        odo: parseFloat(document.getElementById('fuelOdo').value),
+        gallons: parseFloat(document.getElementById('fuelGallons').value),
+        cost: document.getElementById('fuelTotalCost').value === '' ? null : parseFloat(document.getElementById('fuelTotalCost').value),
+        vehicle: document.getElementById('vehicleInput').value.trim() || '2026 GMC Sierra 1500 Denali (3.0L Duramax)'
+      };
+      if (!Number.isFinite(entry.odo) || !Number.isFinite(entry.gallons) || entry.gallons <= 0) return;
+
+      const entries = loadFuelEntries();
+      entries.push(entry);
+      entries.sort((a, b) => (a.odo - b.odo) || a.date.localeCompare(b.date));
+      saveFuelEntries(entries);
+
+      document.getElementById('fuelLogForm').reset();
+      toggleFuelForm();
+      renderMpgAnalyzer();
+      syncFuelAction({ action: 'upsertFuel', entry });
+    }
+
+    function deleteFuelEntry(id) {
+      const next = loadFuelEntries().filter(e => String(e.id) !== String(id));
+      saveFuelEntries(next);
+      renderMpgAnalyzer();
+      syncFuelAction({ action: 'deleteFuel', id });
+    }
+
+    function computeFuelAnalytics(entries) {
+      const sorted = [...entries].sort((a, b) => (a.odo - b.odo) || a.date.localeCompare(b.date));
+      const rows = [];
+      let totalIntervalMiles = 0;
+      let totalIntervalGallons = 0;
+      let totalCost = 0;
+      let hasCost = false;
+
+      for (let i = 0; i < sorted.length; i++) {
+        const curr = sorted[i];
+        if (typeof curr.cost === 'number' && Number.isFinite(curr.cost)) {
+          totalCost += curr.cost;
+          hasCost = true;
+        }
+        let mpg = null;
+        let deltaMiles = null;
+        if (i > 0) {
+          const prev = sorted[i - 1];
+          deltaMiles = curr.odo - prev.odo;
+          if (deltaMiles > 0 && curr.gallons > 0) {
+            mpg = deltaMiles / curr.gallons;
+            totalIntervalMiles += deltaMiles;
+            totalIntervalGallons += curr.gallons;
+          }
+        }
+        const costPerMile = (deltaMiles && deltaMiles > 0 && typeof curr.cost === 'number') ? curr.cost / deltaMiles : null;
+        rows.push({ ...curr, deltaMiles, mpg, costPerMile });
+      }
+
+      const validMpgs = rows.map(r => r.mpg).filter(m => typeof m === 'number' && Number.isFinite(m));
+      return {
+        rows: rows.reverse(),
+        count: sorted.length,
+        latestMpg: validMpgs.length ? validMpgs[validMpgs.length - 1] : null,
+        rollingMpg: totalIntervalGallons > 0 ? totalIntervalMiles / totalIntervalGallons : null,
+        bestMpg: validMpgs.length ? Math.max(...validMpgs) : null,
+        worstMpg: validMpgs.length ? Math.min(...validMpgs) : null,
+        avgCostPerMile: (hasCost && totalIntervalMiles > 0) ? totalCost / totalIntervalMiles : null
+      };
+    }
+
+    function renderMpgAnalyzer() {
+      const entries = loadFuelEntries();
+      const stats = computeFuelAnalytics(entries);
+
+      document.getElementById('mpgSummarySub').textContent = `2026 GMC Sierra 1500 Denali (3.0L Duramax) • ${stats.count} fill-up(s)`;
+      document.getElementById('mpgLatestVal').textContent = stats.latestMpg ? `${stats.latestMpg.toFixed(1)} mpg` : '—';
+      document.getElementById('mpgRollingVal').textContent = stats.rollingMpg ? `${stats.rollingMpg.toFixed(1)} mpg` : '—';
+      document.getElementById('mpgRangeVal').textContent = (stats.bestMpg && stats.worstMpg) ? `${stats.bestMpg.toFixed(1)} / ${stats.worstMpg.toFixed(1)}` : '—';
+      document.getElementById('mpgCostPerMiVal').textContent = stats.avgCostPerMile ? `$${stats.avgCostPerMile.toFixed(2)}` : '—';
+
+      const tbody = document.getElementById('fuelTableBody');
+      if (!stats.rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">No fill-ups logged yet. Add at least two odometer fill-ups to calculate interval MPG.</td></tr>`;
+      } else {
+        tbody.innerHTML = stats.rows.map(r => {
+          const flagOutlier = r.mpg && stats.rollingMpg && Math.abs(r.mpg - stats.rollingMpg) / stats.rollingMpg > 0.25;
+          const mpgClass = flagOutlier ? 'text-amber-300 font-semibold' : 'text-emerald-400 font-semibold';
+          return `
+            <tr>
+              <td class="py-2 pr-3 whitespace-nowrap text-slate-200">${escapeHtml(r.date)}</td>
+              <td class="py-2 px-3 text-right text-slate-300">${Number(r.odo).toFixed(1)}</td>
+              <td class="py-2 px-3 text-right text-slate-300">${Number(r.gallons).toFixed(3)}</td>
+              <td class="py-2 px-3 text-right ${mpgClass}">${r.mpg ? r.mpg.toFixed(1) : '—'}</td>
+              <td class="py-2 px-3 text-right text-slate-300">${r.costPerMile ? `$${r.costPerMile.toFixed(2)}` : '—'}</td>
+              <td class="py-2 pl-3 text-right">
+                <button type="button" onclick="deleteFuelEntry('${r.id}')" class="text-rose-400 hover:underline">×</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderMpgTrendChart(entries, stats);
+    }
+
+    function renderMpgTrendChart(entries, stats) {
+      const svg = document.getElementById('mpgTrendSvg');
+      const legend = document.getElementById('mpgChartLegend');
+      if (!svg || !legend) return;
+
+      const points = [...stats.rows].reverse().filter(r => typeof r.mpg === 'number' && Number.isFinite(r.mpg));
+      if (points.length < 2) {
+        svg.innerHTML = `<text x="300" y="90" text-anchor="middle" fill="#64748b" font-size="13">Log at least two odometer fill-ups to plot MPG over time.</text>`;
+        legend.textContent = `${entries.length} fill-up(s)`;
+        return;
+      }
+
+      const width = 600, height = 170;
+      const pad = { top: 18, right: 18, bottom: 28, left: 42 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const avg = stats.rollingMpg || (points.reduce((s, p) => s + p.mpg, 0) / points.length);
+      const rawMin = Math.min(...points.map(p => p.mpg), avg);
+      const rawMax = Math.max(...points.map(p => p.mpg), avg);
+      const spread = Math.max(rawMax - rawMin, 2);
+      const minVal = Math.max(0, rawMin - spread * 0.15);
+      const maxVal = rawMax + spread * 0.15;
+
+      const xAt = i => pad.left + (i / (points.length - 1)) * plotW;
+      const yAt = v => pad.top + (1 - (v - minVal) / (maxVal - minVal)) * plotH;
+
+      const coords = points.map((p, i) => ({ x: xAt(i), y: yAt(p.mpg), mpg: p.mpg, date: p.date, odo: p.odo }));
+      const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} Z`;
+      const avgY = yAt(avg).toFixed(1);
+
+      const gridLines = [0, 0.5, 1].map(t => {
+        const val = minVal + (maxVal - minVal) * t;
+        const y = yAt(val).toFixed(1);
+        return `
+          <line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}" stroke="#1e293b" stroke-width="1" />
+          <text x="${pad.left - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#64748b" font-size="10">${val.toFixed(1)}</text>
+        `;
+      }).join('');
+
+      const dots = coords.map(c => {
+        const isOutlier = avg > 0 && Math.abs(c.mpg - avg) / avg > 0.25;
+        const fill = isOutlier ? '#fbbf24' : '#34d399';
+        const title = `${c.date} • ${Number(c.odo).toFixed(1)} mi odo • ${c.mpg.toFixed(1)} MPG`;
+        return `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="${fill}" stroke="#0f172a" stroke-width="1.5"><title>${escapeHtml(title)}</title></circle>`;
+      }).join('');
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="mpgAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0" />
+          </linearGradient>
+        </defs>
+        ${gridLines}
+        <line x1="${pad.left}" y1="${avgY}" x2="${width - pad.right}" y2="${avgY}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4" />
+        <text x="${width - pad.right}" y="${Number(avgY) - 4}" text-anchor="end" fill="#94a3b8" font-size="10">Avg ${avg.toFixed(1)}</text>
+        <path d="${areaPath}" fill="url(#mpgAreaGrad)" />
+        <path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+        ${dots}
+        <text x="${pad.left}" y="${height - 6}" text-anchor="start" fill="#64748b" font-size="10">${escapeHtml(coords[0].date.slice(5))}</text>
+        <text x="${width - pad.right}" y="${height - 6}" text-anchor="end" fill="#64748b" font-size="10">${escapeHtml(coords[coords.length - 1].date.slice(5))}</text>
+      `;
+
+      legend.textContent = `${points.length} intervals • Avg ${avg.toFixed(1)} MPG`;
+    }
+
+    function normalizeFuelRow(row, i) {
+      const dateRaw = row.date ?? row.Date ?? '';
+      const date = dateRaw instanceof Date ? dateRaw.toISOString().slice(0, 10) : String(dateRaw).slice(0, 10);
+      const odo = Number(row.odo ?? row.Odometer ?? row.odometer);
+      const gallons = Number(row.gallons ?? row.Gallons ?? row.gal);
+      const costRaw = row.cost ?? row.TotalCost ?? row['Total Cost'] ?? row.totalCost ?? '';
+      const cost = costRaw === '' || costRaw === null || costRaw === undefined ? null : Number(costRaw);
+
+      return {
+        id: String(row.id ?? row.ID ?? `${date}-${odo}-${i}`),
+        date,
+        odo: Number.isFinite(odo) ? odo : NaN,
+        gallons: Number.isFinite(gallons) ? gallons : NaN,
+        cost: cost !== null && Number.isFinite(cost) ? cost : null,
+        vehicle: String(row.vehicle ?? row.Vehicle ?? '2026 GMC Sierra 1500 Denali (3.0L Duramax)')
+      };
+    }
+
+    async function pullFuelFromSheets() {
+      if (!APPS_SCRIPT_URL) return;
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?sheet=${encodeURIComponent(FUEL_SHEET_NAME)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.rows)) return;
+        const cleaned = data.rows.map(normalizeFuelRow).filter(r => r.date && Number.isFinite(r.odo) && Number.isFinite(r.gallons) && r.gallons > 0);
+        saveFuelEntries(cleaned);
+        renderMpgAnalyzer();
+      } catch (err) {
+        console.warn('Fuel pull failed, using local cache:', err);
+      }
+    }
+
+    async function syncFuelAction(payload) {
+      if (!APPS_SCRIPT_URL) return;
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn('Fuel sync skipped:', err);
+      }
+    }
+
+    async function syncTripToSheets(trip) {
+      if (!APPS_SCRIPT_URL) return;
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sheet: 'trips', trip })
+        });
+      } catch (err) {
+        console.warn('Trip sync skipped:', err);
+      }
+    }
+
+    async function syncNow() {
+      await pullFuelFromSheets();
       const trips = loadTrips();
-      const header = ['Date', 'Type', 'StartAddress', 'EndAddress', 'Miles', 'StartOdo', 'EndOdo', 'Notes', 'Vehicle'];
-      const rows = trips.map(t => [
-        t.date, t.type, t.startAddress, t.endAddress, t.miles, t.startOdo ?? '', t.endOdo ?? '', t.notes ?? '', t.vehicle ?? ''
-      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
-      const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const fuel = loadFuelEntries();
+      document.getElementById('syncStatusText').textContent = `Synced (${trips.length} trips, ${fuel.length} fuel)`;
+      if (APPS_SCRIPT_URL && trips[0]) syncTripToSheets(trips[0]);
+    }
+
+    function downloadCsv(filename, header, rows) {
+      const csv = [header.join(','), ...rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `sju-mileage-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    function exportCsv() {
+      const trips = loadTrips();
+      downloadCsv(
+        `sju-mileage-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['Date', 'Type', 'StartAddress', 'EndAddress', 'Miles', 'StartOdo', 'EndOdo', 'Notes', 'Vehicle'],
+        trips.map(t => [t.date, t.type, t.startAddress, t.endAddress, t.miles, t.startOdo ?? '', t.endOdo ?? '', t.notes ?? '', t.vehicle ?? ''])
+      );
+    }
+
+    function exportFuelCsv() {
+      const fuel = loadFuelEntries();
+      downloadCsv(
+        `sju-fuel-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['Date', 'Odometer', 'Gallons', 'TotalCost', 'Vehicle'],
+        fuel.map(f => [f.date, f.odo, f.gallons, f.cost ?? '', f.vehicle ?? ''])
+      );
     }
 
     function resetCache() {
@@ -672,26 +1119,6 @@
       updateSummaryCards();
     }
 
-    async function syncTripToSheets(trip) {
-      if (!APPS_SCRIPT_URL) return;
-      try {
-        await fetch(APPS_SCRIPT_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(trip)
-        });
-      } catch (err) {
-        console.warn('Sheets sync skipped:', err);
-      }
-    }
-
-    function syncNow() {
-      const trips = loadTrips();
-      document.getElementById('syncStatusText').textContent = `Synced (${trips.length} trips)`;
-      if (APPS_SCRIPT_URL && trips[0]) syncTripToSheets(trips[0]);
-    }
-
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
@@ -699,16 +1126,31 @@
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('tripDate').value = new Date().toISOString().slice(0, 10);
       const meta = loadMeta();
-      if (typeof meta.lastOdo === 'number') {
-        document.getElementById('startOdoInput').value = meta.lastOdo;
-      }
+      if (typeof meta.lastOdo === 'number') document.getElementById('startOdoInput').value = meta.lastOdo;
+
       renderTrips();
       updateSummaryCards();
+      renderMpgAnalyzer();
       syncGpsControlsUI();
+
+      if (activeGps.status !== 'idle' && activeGps.routePoints.length > 0) {
+        renderSegmentedMap(
+          'live',
+          'liveMiniMapWrap',
+          'liveMiniMap',
+          'liveMiniMapLabel',
+          activeGps.routePoints,
+          activeGps.status === 'paused' ? 'Paused GPS Route' : 'Live GPS Route',
+          { isLive: true, follow: true }
+        );
+      }
+
       if (activeGps.status === 'recording') {
         attachGeolocationWatcher();
         requestScreenWakeLock();
       }
+
+      pullFuelFromSheets();
     });
 
     document.addEventListener('visibilitychange', () => {
