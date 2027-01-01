@@ -288,6 +288,16 @@
       color: #e2e8f0;
     }
 
+    .btn-danger-sm {
+      min-height: 34px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      background: #2a1215;
+      border-color: #7f1d1d;
+      color: #fca5a5;
+      align-self: center;
+    }
+
     .kpis {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -336,15 +346,42 @@
       margin-bottom: 5px;
     }
 
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .log-item {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       gap: 12px;
       padding: 12px;
       border-radius: 10px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       font-size: 0.9rem;
+    }
+
+    .log-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: right;
+    }
+
+    .trend-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .trend-svg {
+      width: 100%;
+      height: 150px;
+      display: block;
     }
 
     .toast {
@@ -399,7 +436,7 @@
       </button>
 
       <div id="actionsMenu" class="actions-menu" hidden role="menu">
-        <button id="syncPushBtn" type="button" role="menuitem">Sync Trips to Sheet</button>
+        <button id="syncPushBtn" type="button" role="menuitem">Sync Trips &amp; Fuel to Sheet</button>
         <button id="syncPullBtn" type="button" role="menuitem">Update from Sheet (Pull)</button>
         <button id="goFringeBtn" type="button" role="menuitem">Fringe &amp; Valuation</button>
         <button id="menuExportBtn" type="button" role="menuitem">Export CSV</button>
@@ -409,7 +446,7 @@
     <div class="tabs" role="tablist">
       <button class="tab active" role="tab" data-view="home" type="button">Home</button>
       <button class="tab" role="tab" data-view="log" id="logTabBtn" type="button">Mileage Log (13)</button>
-      <button class="tab" role="tab" data-view="mpg" id="mpgTabBtn" type="button">MPG (2)</button>
+      <button class="tab" role="tab" data-view="mpg" id="mpgTabBtn" type="button">MPG (0)</button>
       <button class="tab" role="tab" data-view="fringe" type="button">Fringe</button>
     </div>
 
@@ -469,15 +506,92 @@
           <h2>Mileage Log</h2>
           <button id="exportCsvBtn" class="btn-secondary" type="button">Export CSV</button>
         </div>
-        <div id="logList"></div>
+        <div id="logList" class="log-list"></div>
       </div>
     </section>
 
     <!-- MPG -->
     <section id="view-mpg" class="view" hidden>
       <div class="card">
-        <h2>Fuel &amp; MPG</h2>
-        <p class="status" style="margin:0;">2026 GMC Sierra 1500 Denali (3.0L Duramax) • Fuel tab sync ready</p>
+        <div class="card-header">
+          <div>
+            <h2 style="margin:0;">Fuel &amp; MPG</h2>
+            <p class="status" style="margin:4px 0 0;">2026 GMC Sierra 1500 Denali (3.0L Duramax) • Fuel tab sync ready</p>
+          </div>
+          <button id="exportFuelCsvBtn" class="btn-secondary" type="button">Export Fuel CSV</button>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Latest MPG</div>
+          <div class="kpi-val green" id="kpiLatestMpg">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Avg MPG</div>
+          <div class="kpi-val blue" id="kpiAvgMpg">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Fuel Spend</div>
+          <div class="kpi-val amber" id="kpiFuelSpend">$0.00</div>
+        </div>
+      </div>
+
+      <form id="fuelForm" class="card">
+        <div class="card-header">
+          <h2 style="margin:0;">Log Fill-Up</h2>
+          <span class="status" id="fuelCalcHint">Enter odometer &amp; gallons for MPG</span>
+        </div>
+
+        <div class="row-3-equal">
+          <div>
+            <span class="field-label">Date</span>
+            <input id="fuelDate" type="date" value="2027-01-01" required />
+          </div>
+          <div>
+            <span class="field-label">Odometer (mi)</span>
+            <input id="fuelOdo" type="number" step="0.1" placeholder="e.g. 2450" required />
+          </div>
+          <div>
+            <span class="field-label">Gallons</span>
+            <input id="fuelGallons" type="number" step="0.001" placeholder="e.g. 22.4" required />
+          </div>
+        </div>
+
+        <div class="row-3-equal">
+          <div>
+            <span class="field-label">Price / Gal ($)</span>
+            <input id="fuelPrice" type="number" step="0.001" placeholder="e.g. 3.69" />
+          </div>
+          <div>
+            <span class="field-label">Total Cost ($)</span>
+            <input id="fuelCost" type="number" step="0.01" placeholder="Auto or manual" />
+          </div>
+          <div>
+            <span class="field-label">Notes / Station</span>
+            <input id="fuelNotes" type="text" placeholder="e.g. Full tank, Diesel" />
+          </div>
+        </div>
+
+        <button class="btn-save" type="submit">Save Fuel Entry</button>
+      </form>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 style="margin:0;">MPG Trends</h2>
+          <span class="status" id="mpgTrendMeta">0 fill-ups • 0.0 gal</span>
+        </div>
+        <div class="trend-wrap">
+          <svg id="mpgTrendSvg" class="trend-svg" viewBox="0 0 600 150" role="img" aria-label="MPG trend chart"></svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 style="margin:0;">Fuel Logs</h2>
+          <span class="status" id="fuelLogMeta">0 entries</span>
+        </div>
+        <div id="fuelLogList" class="log-list"></div>
       </div>
     </section>
 
@@ -571,10 +685,41 @@
     let syncPending = false;
     let isSyncing = false;
 
+    function normalizeFuelEntry(item, idx = 0) {
+      const gallons = Number(item.gallons ?? item.gal ?? item.fuelGallons ?? 0) || 0;
+      const pricePerGal = Number(item.pricePerGal ?? item.price ?? item.ppg ?? 0) || 0;
+      const rawCost = Number(item.cost ?? item.totalCost ?? item.amount ?? 0) || 0;
+      const cost = rawCost > 0 ? rawCost : (gallons > 0 && pricePerGal > 0 ? gallons * pricePerGal : 0);
+      const odo = Number(item.odo ?? item.odometer ?? item.currOdo ?? 0) || 0;
+      const explicitMpg = Number(item.mpg ?? 0) || 0;
+      return {
+        id: item.id ?? `fuel-${Date.now()}-${idx}`,
+        date: String(item.date || "2027-01-01").slice(0, 10),
+        odo,
+        gallons,
+        pricePerGal: pricePerGal || (gallons > 0 && cost > 0 ? cost / gallons : 0),
+        cost,
+        notes: String(item.notes ?? item.station ?? item.vehicle ?? "").trim(),
+        explicitMpg
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            trips: Array.isArray(parsed.trips) ? parsed.trips : [],
+            fuelLogs: Array.isArray(parsed.fuelLogs)
+              ? parsed.fuelLogs.map(normalizeFuelEntry)
+              : [],
+            year: parsed.year || "2027",
+            periods: parsed.periods || PERIOD_DEFAULTS,
+            valuation: parsed.valuation || { fmv: "", alv: "", fuelIncluded: "no" },
+            lastSync: parsed.lastSync || null
+          };
+        }
       } catch (_) {}
       return {
         trips: Array.from({ length: 13 }, (_, i) => ({
@@ -585,6 +730,7 @@
           purpose: "Seeded trip",
           vehicle: "2026 GMC Sierra 1500 Denali (3.0L Duramax)"
         })),
+        fuelLogs: [],
         year: "2027",
         periods: PERIOD_DEFAULTS,
         valuation: { fmv: "", alv: "", fuelIncluded: "no" },
@@ -618,8 +764,108 @@
         vehicle: "2026 GMC Sierra 1500 Denali (3.0L Duramax)",
         year: state.year,
         valuation: state.valuation,
-        trips: state.trips
+        trips: state.trips,
+        fuelLogs: state.fuelLogs
       });
+    }
+
+    // Compute MPG per fill-up in chronological odometer order
+    function computeFuelAnalytics() {
+      const asc = [...state.fuelLogs].sort((a, b) => {
+        if (a.odo && b.odo && a.odo !== b.odo) return a.odo - b.odo;
+        return a.date.localeCompare(b.date);
+      });
+
+      const mpgById = new Map();
+      const series = [];
+      let totalGallons = 0;
+      let totalCost = 0;
+      let totalDeltaMiles = 0;
+      let totalDeltaGallons = 0;
+
+      for (let i = 0; i < asc.length; i++) {
+        const entry = asc[i];
+        totalGallons += entry.gallons || 0;
+        totalCost += entry.cost || 0;
+
+        let mpg = null;
+        if (i > 0 && entry.odo > 0 && asc[i - 1].odo > 0 && entry.gallons > 0) {
+          const deltaMi = entry.odo - asc[i - 1].odo;
+          if (deltaMi > 0) {
+            mpg = deltaMi / entry.gallons;
+            totalDeltaMiles += deltaMi;
+            totalDeltaGallons += entry.gallons;
+          }
+        } else if (entry.explicitMpg > 0) {
+          mpg = entry.explicitMpg;
+        }
+
+        if (mpg && Number.isFinite(mpg)) {
+          mpgById.set(entry.id, mpg);
+          series.push({ date: entry.date, mpg, odo: entry.odo });
+        }
+      }
+
+      const avgMpg = totalDeltaGallons > 0
+        ? totalDeltaMiles / totalDeltaGallons
+        : series.length
+          ? series.reduce((s, x) => s + x.mpg, 0) / series.length
+          : null;
+
+      const latestMpg = series.length ? series[series.length - 1].mpg : null;
+
+      const desc = [...asc].reverse().map((entry) => ({
+        ...entry,
+        mpg: mpgById.get(entry.id) ?? null
+      }));
+
+      return { desc, series, totalGallons, totalCost, avgMpg, latestMpg };
+    }
+
+    function renderMpgChart(series) {
+      const svg = document.getElementById("mpgTrendSvg");
+      if (!series.length) {
+        svg.innerHTML = `<text x="300" y="78" text-anchor="middle" fill="#64748b" font-size="14">Log at least 2 fill-ups with odometers to plot MPG trends</text>`;
+        return;
+      }
+
+      const W = 600, H = 150, padL = 42, padR = 16, padT = 16, padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const vals = series.map((d) => d.mpg);
+      const minV = Math.floor(Math.min(...vals) - 1);
+      const maxV = Math.ceil(Math.max(...vals) + 1);
+      const span = Math.max(1, maxV - minV);
+
+      const pts = series.map((d, i) => {
+        const x = series.length === 1
+          ? padL + plotW / 2
+          : padL + (i / (series.length - 1)) * plotW;
+        const y = padT + plotH - ((d.mpg - minV) / span) * plotH;
+        return { x, y, d };
+      });
+
+      const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+      const dots = pts.map((p) =>
+        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#34d399" stroke="#070b14" stroke-width="1.5" />`
+      ).join("");
+
+      const firstLabel = series[0].date.slice(5);
+      const lastLabel = series[series.length - 1].date.slice(5);
+
+      svg.innerHTML = `
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#1e293b" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#334155" />
+        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" fill="#94a3b8" font-size="11">${maxV}</text>
+        <text x="${padL - 6}" y="${padT + plotH}" text-anchor="end" fill="#94a3b8" font-size="11">${minV}</text>
+        <text x="${padL}" y="${H - 6}" fill="#94a3b8" font-size="11">${firstLabel}</text>
+        <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="#94a3b8" font-size="11">${lastLabel}</text>
+        <path d="${areaPath}" fill="rgba(52, 211, 153, 0.14)" />
+        <path d="${linePath}" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        ${dots}
+      `;
     }
 
     // Tab switching + viewport fit guard
@@ -669,7 +915,7 @@
       }
       isSyncing = true;
       render();
-      if (!silent) showToast("Syncing trips to Google Sheets…");
+      if (!silent) showToast("Syncing trips & fuel to Google Sheets…");
 
       try {
         const res = await fetch(SHEET_URL, {
@@ -681,7 +927,7 @@
         state.lastSync = new Date().toISOString();
         syncPending = false;
         saveState();
-        if (!silent) showToast("Synced trips to Sheet");
+        if (!silent) showToast("Synced trips & fuel to Sheet");
       } catch (err) {
         syncPending = true;
         if (!silent) showToast(`Sync failed: ${err.message}`);
@@ -729,17 +975,24 @@
         const res = await fetch(`${SHEET_URL}?action=getData`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (Array.isArray(data.trips)) {
-          state.trips = data.trips;
+        const incomingFuel = Array.isArray(data.fuelLogs)
+          ? data.fuelLogs
+          : Array.isArray(data.fuel)
+            ? data.fuel
+            : null;
+
+        if (Array.isArray(data.trips) || incomingFuel) {
+          if (Array.isArray(data.trips)) state.trips = data.trips;
+          if (incomingFuel) state.fuelLogs = incomingFuel.map(normalizeFuelEntry);
           if (data.valuation) state.valuation = { ...state.valuation, ...data.valuation };
           state.lastSync = new Date().toISOString();
           syncPending = false;
           saveState();
           syncPeriodInputs();
           render();
-          showToast(`Updated (${data.trips.length} trips)`);
+          showToast(`Updated (${state.trips.length} trips, ${state.fuelLogs.length} fuel)`);
         } else {
-          showToast("Sheet responded, no trips array");
+          showToast("Sheet responded, no trips or fuel array");
         }
       } catch (err) {
         showToast(`Pull failed: ${err.message}`);
@@ -922,6 +1175,58 @@
       showToast("Trip saved • auto-syncing");
     });
 
+    // Fuel form auto-cost & save
+    const fuelGalEl = document.getElementById("fuelGallons");
+    const fuelPriceEl = document.getElementById("fuelPrice");
+    const fuelCostEl = document.getElementById("fuelCost");
+
+    function syncFuelCostCalc() {
+      const g = parseFloat(fuelGalEl.value);
+      const p = parseFloat(fuelPriceEl.value);
+      const c = parseFloat(fuelCostEl.value);
+      if (g > 0 && p > 0 && !fuelCostEl.dataset.manual) {
+        fuelCostEl.value = (g * p).toFixed(2);
+      } else if (g > 0 && c > 0 && !fuelPriceEl.dataset.manual) {
+        fuelPriceEl.value = (c / g).toFixed(3);
+      }
+    }
+
+    fuelGalEl.addEventListener("input", syncFuelCostCalc);
+    fuelPriceEl.addEventListener("input", () => { fuelCostEl.dataset.manual = ""; syncFuelCostCalc(); });
+    fuelCostEl.addEventListener("input", () => { fuelCostEl.dataset.manual = "1"; syncFuelCostCalc(); });
+
+    document.getElementById("fuelForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const gallons = parseFloat(fuelGalEl.value) || 0;
+      const odo = parseFloat(document.getElementById("fuelOdo").value) || 0;
+      const pricePerGal = parseFloat(fuelPriceEl.value) || 0;
+      const cost = parseFloat(fuelCostEl.value) || (gallons * pricePerGal);
+      const entry = normalizeFuelEntry({
+        id: Date.now(),
+        date: document.getElementById("fuelDate").value,
+        odo,
+        gallons,
+        pricePerGal,
+        cost,
+        notes: document.getElementById("fuelNotes").value.trim()
+      });
+      state.fuelLogs.push(entry);
+      delete fuelCostEl.dataset.manual;
+      e.target.reset();
+      document.getElementById("fuelDate").value = "2027-01-01";
+      scheduleAutoSync("save_fuel");
+      showToast("Fuel entry saved • auto-syncing");
+    });
+
+    document.getElementById("fuelLogList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-delete-fuel]");
+      if (!btn) return;
+      const id = String(btn.dataset.deleteFuel);
+      state.fuelLogs = state.fuelLogs.filter((f) => String(f.id) !== id);
+      scheduleAutoSync("delete_fuel");
+      showToast("Fuel entry removed");
+    });
+
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       const rows = [
         "date,type,miles,purpose,vehicle",
@@ -940,8 +1245,30 @@
       a.click();
     });
 
+    document.getElementById("exportFuelCsvBtn").addEventListener("click", () => {
+      const { desc } = computeFuelAnalytics();
+      const rows = [
+        "date,odo,gallons,price_per_gal,cost,mpg,notes",
+        ...desc.map((f) => [
+          f.date,
+          f.odo,
+          f.gallons,
+          (f.pricePerGal || 0).toFixed(3),
+          (f.cost || 0).toFixed(2),
+          f.mpg ? f.mpg.toFixed(1) : "",
+          `"${(f.notes || "").replace(/"/g, '""')}"`
+        ].join(","))
+      ];
+      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "davids-fuel-mpg.csv";
+      a.click();
+    });
+
     function render() {
       const count = state.trips.length;
+      const fuelCount = state.fuelLogs.length;
       const syncState = !navigator.onLine
         ? " • offline"
         : isSyncing
@@ -953,6 +1280,7 @@
               : "";
       document.getElementById("cacheStatus").textContent = `Local cache ready (${count} trips)${syncState}`;
       document.getElementById("logTabBtn").textContent = `Mileage Log (${count})`;
+      document.getElementById("mpgTabBtn").textContent = `MPG (${fuelCount})`;
 
       const businessMi = state.trips
         .filter((t) => t.type === "Business")
@@ -982,6 +1310,32 @@
           <strong>${(Number(t.miles) || 0).toFixed(1)} mi</strong>
         </div>
       `).join("");
+
+      // MPG analytics, chart, and logs
+      const fuel = computeFuelAnalytics();
+      document.getElementById("kpiLatestMpg").textContent = fuel.latestMpg ? fuel.latestMpg.toFixed(1) : "—";
+      document.getElementById("kpiAvgMpg").textContent = fuel.avgMpg ? fuel.avgMpg.toFixed(1) : "—";
+      document.getElementById("kpiFuelSpend").textContent = `$${fuel.totalCost.toFixed(2)}`;
+      document.getElementById("mpgTrendMeta").textContent =
+        `${fuelCount} fill-ups • ${fuel.totalGallons.toFixed(1)} gal`;
+      document.getElementById("fuelLogMeta").textContent = `${fuelCount} entries`;
+
+      renderMpgChart(fuel.series);
+
+      document.getElementById("fuelLogList").innerHTML = fuelCount
+        ? fuel.desc.map((f) => `
+          <div class="log-item">
+            <div>
+              <strong>${f.date}</strong> • ${f.gallons.toFixed(2)} gal @ $${(f.pricePerGal || 0).toFixed(2)}<br />
+              <span class="status">Odo ${f.odo || "—"} • $${(f.cost || 0).toFixed(2)}${f.notes ? ` • ${f.notes}` : ""}</span>
+            </div>
+            <div class="log-right">
+              <strong>${f.mpg ? `${f.mpg.toFixed(1)} MPG` : "Baseline"}</strong>
+              <button class="btn-danger-sm" type="button" data-delete-fuel="${f.id}">Delete</button>
+            </div>
+          </div>
+        `).join("")
+        : `<p class="status" style="margin:0;">No fuel entries yet. Add a fill-up above or pull from Google Sheets.</p>`;
     }
 
     syncPeriodInputs();
