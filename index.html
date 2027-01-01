@@ -95,7 +95,7 @@
         <input id="endAddress" type="text" placeholder="Destination address" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
         <input id="purposeInput" type="text" placeholder="Purpose (IRS)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
         <input id="vehicleInput" type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        <input id="milesInput" type="number" step="0.1" min="0" placeholder="Miles" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        <input id="milesInput" type="number" step="0.01" min="0" placeholder="Miles" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
         <div class="grid grid-cols-2 gap-2">
           <input id="startOdoInput" type="number" step="0.1" value="9" placeholder="Start Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
           <input id="currentOdoInput" type="number" step="0.1" placeholder="Current Odo" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
@@ -230,6 +230,17 @@
           </label>
         </div>
 
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label class="block text-xs text-slate-300">
+            Start Address
+            <input id="editStartAddress" type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+          </label>
+          <label class="block text-xs text-slate-300">
+            Destination Address
+            <input id="editEndAddress" type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+          </label>
+        </div>
+
         <div class="grid grid-cols-3 gap-2.5">
           <label class="block text-xs text-slate-300">
             Start Odo
@@ -241,12 +252,12 @@
           </label>
           <label class="block text-xs text-slate-300">
             Miles
-            <input id="editMiles" type="number" step="0.1" min="0" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
+            <input id="editMiles" type="number" step="0.01" min="0" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white" />
           </label>
         </div>
 
         <label class="block text-xs text-slate-300">
-          Notes / Purpose
+          Purpose / Notes
           <input id="editNotes" type="text" placeholder="Optional route or IRS note" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
         </label>
 
@@ -279,6 +290,7 @@
     const ACTIVE_GPS_KEY = 'sju_mt_v3_active_gps';
     const FUEL_STORAGE_KEY = 'sju_mt_v3_fuel';
     const SYNC_URL_STORAGE_KEY = 'sju_mt_v3_sync_url';
+    const TRIPS_SHEET_NAME = 'trips';
     const FUEL_SHEET_NAME = 'Fuel';
     const ALV = 17042.25;
     const DEFAULT_APPS_SCRIPT_URL = '';
@@ -316,8 +328,52 @@
       try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
     }
     function saveJson(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
-    function loadTrips() { return loadJson(TRIPS_STORAGE_KEY, []); }
-    function saveTrips(trips) { saveJson(TRIPS_STORAGE_KEY, trips); }
+
+    function normalizeTripRow(row, i = 0) {
+      const dateRaw = row.date ?? row.Date ?? '';
+      const date = dateRaw instanceof Date ? dateRaw.toISOString().slice(0, 10) : String(dateRaw).slice(0, 10);
+      const category = String(row.category ?? row.type ?? row.Type ?? 'Business').trim() || 'Business';
+      const startAddress = String(row.start ?? row.startAddress ?? row.Start ?? '').trim();
+      const endAddress = String(row.destination ?? row.endAddress ?? row.Destination ?? '').trim();
+      const notes = String(row.purpose ?? row.notes ?? row.Purpose ?? '').trim();
+      const miles = Number(row.miles ?? row.Miles ?? 0);
+
+      let routePoints = Array.isArray(row.routePoints) ? row.routePoints : [];
+      if (!routePoints.length && row.routeJson) {
+        try {
+          const parsed = typeof row.routeJson === 'string' ? JSON.parse(row.routeJson) : row.routeJson;
+          if (Array.isArray(parsed)) routePoints = parsed;
+        } catch {}
+      }
+
+      return {
+        id: String(row.id ?? row.ID ?? `t_${date}_${i}`),
+        date,
+        category,
+        type: category,
+        start: startAddress,
+        startAddress,
+        destination: endAddress,
+        endAddress,
+        purpose: notes,
+        notes,
+        vehicle: String(row.vehicle ?? row.Vehicle ?? '2026 GMC Sierra 1500 Denali (3.0L Duramax)'),
+        startOdo: row.startOdo === '' || row.startOdo == null ? null : Number(row.startOdo),
+        endOdo: row.endOdo === '' || row.endOdo == null ? null : Number(row.endOdo),
+        miles: Number.isFinite(miles) ? miles : 0,
+        pauseCount: Number(row.pauseCount ?? 0) || 0,
+        pausedMs: Number(row.pausedMs ?? 0) || 0,
+        routePoints,
+        source: String(row.source ?? 'sheets'),
+        updatedAt: Number(row.updatedAt) || Date.now()
+      };
+    }
+
+    function loadTrips() {
+      const raw = loadJson(TRIPS_STORAGE_KEY, []);
+      return Array.isArray(raw) ? raw.map(normalizeTripRow) : [];
+    }
+    function saveTrips(trips) { saveJson(TRIPS_STORAGE_KEY, trips.map(normalizeTripRow)); }
     function loadMeta() { return loadJson(META_STORAGE_KEY, { lastOdo: 9, days: 34 }); }
     function saveMeta(patch) { saveJson(META_STORAGE_KEY, { ...loadMeta(), ...patch }); }
     function loadFuelEntries() { return loadJson(FUEL_STORAGE_KEY, []); }
@@ -427,19 +483,30 @@
 
     function finishGpsTrip() {
       detachGeolocationWatcher(); releaseScreenWakeLock();
-      const miles = Number(activeGps.distanceMiles.toFixed(1));
+      const miles = Number(activeGps.distanceMiles.toFixed(2));
       const startOdo = typeof activeGps.startOdo === 'number' ? activeGps.startOdo : 9;
       const endOdo = Number((startOdo + miles).toFixed(1));
-      const trip = {
+      const category = document.getElementById('tripType').value || 'Business';
+      const startAddress = document.getElementById('startAddress').value.trim() || 'GPS Start';
+      const endAddress = document.getElementById('endAddress').value.trim() || 'GPS End';
+      const notes = document.getElementById('purposeInput').value.trim() || 'GPS Trip';
+
+      const trip = normalizeTripRow({
         id: String(Date.now()),
         date: document.getElementById('tripDate').value || new Date().toISOString().slice(0, 10),
-        type: document.getElementById('tripType').value || 'Business',
-        startAddress: document.getElementById('startAddress').value.trim() || 'GPS Start',
-        endAddress: document.getElementById('endAddress').value.trim() || 'GPS End',
-        notes: document.getElementById('purposeInput').value.trim() || 'GPS Trip',
+        category,
+        type: category,
+        start: startAddress,
+        startAddress,
+        destination: endAddress,
+        endAddress,
+        purpose: notes,
+        notes,
         vehicle: document.getElementById('vehicleInput').value.trim() || '2026 GMC Sierra 1500 Denali (3.0L Duramax)',
-        startOdo, endOdo, miles, pauseCount: activeGps.pauseCount, pausedMs: activeGps.pausedMs, routePoints: activeGps.routePoints, source: 'gps'
-      };
+        startOdo, endOdo, miles, pauseCount: activeGps.pauseCount, pausedMs: activeGps.pausedMs, routePoints: activeGps.routePoints, source: 'gps',
+        updatedAt: Date.now()
+      });
+
       const trips = loadTrips(); trips.unshift(trip); saveTrips(trips); saveMeta({ lastOdo: endOdo });
       activeGps = { status: 'idle', startedAt: null, pausedAt: null, pausedMs: 0, pauseCount: 0, startOdo: endOdo, distanceMiles: 0, routePoints: [] };
       localStorage.removeItem(ACTIVE_GPS_KEY);
@@ -467,21 +534,48 @@
       let miles = parseFloat(document.getElementById('milesInput').value);
       if ((!Number.isFinite(miles) || miles <= 0) && startOdo !== null && endRaw !== '') {
         const endOdo = parseFloat(endRaw);
-        if (Number.isFinite(endOdo) && endOdo >= startOdo) miles = Number((endOdo - startOdo).toFixed(1));
+        if (Number.isFinite(endOdo) && endOdo >= startOdo) miles = Number((endOdo - startOdo).toFixed(2));
       }
-      const trip = {
+      const category = document.getElementById('tripType').value || 'Business';
+      const startAddress = document.getElementById('startAddress').value.trim();
+      const endAddress = document.getElementById('endAddress').value.trim();
+      const notes = document.getElementById('purposeInput').value.trim();
+
+      const trip = normalizeTripRow({
         id: String(Date.now()),
         date: document.getElementById('tripDate').value || new Date().toISOString().slice(0, 10),
-        type: document.getElementById('tripType').value || 'Business',
-        startAddress: document.getElementById('startAddress').value.trim(),
-        endAddress: document.getElementById('endAddress').value.trim(),
-        notes: document.getElementById('purposeInput').value.trim(),
+        category,
+        type: category,
+        start: startAddress,
+        startAddress,
+        destination: endAddress,
+        endAddress,
+        purpose: notes,
+        notes,
         vehicle: document.getElementById('vehicleInput').value.trim(),
-        startOdo, endOdo: endRaw === '' ? null : parseFloat(endRaw), miles: Number.isFinite(miles) ? Number(miles.toFixed(1)) : 0, routePoints: [], source: 'manual'
-      };
+        startOdo, endOdo: endRaw === '' ? null : parseFloat(endRaw), miles: Number.isFinite(miles) ? Number(miles.toFixed(2)) : 0, routePoints: [], source: 'manual',
+        updatedAt: Date.now()
+      });
+
       const trips = loadTrips(); trips.unshift(trip); saveTrips(trips);
       if (trip.endOdo !== null && Number.isFinite(trip.endOdo)) saveMeta({ lastOdo: trip.endOdo });
+
+      document.getElementById('startAddress').value = '';
+      document.getElementById('endAddress').value = '';
+      document.getElementById('purposeInput').value = '';
+      document.getElementById('milesInput').value = '';
+      document.getElementById('currentOdoInput').value = '';
+
       renderTrips(); updateSummaryCards(); syncTripToSheets(trip);
+    }
+
+    function formatRouteLabel(t) {
+      const start = (t.startAddress || t.start || '').trim();
+      const end = (t.endAddress || t.destination || '').trim();
+      if (start && end) return `${escapeHtml(start)} → ${escapeHtml(end)}`;
+      if (start || end) return `${escapeHtml(start || end)} → (not set)`;
+      if (t.notes) return escapeHtml(t.notes);
+      return '(no route)';
     }
 
     function renderTrips() {
@@ -489,13 +583,13 @@
       document.getElementById('syncStatusText').textContent = `Local cache ready (${trips.length} trips)`;
       if (!trips.length) { tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No trips logged yet.</td></tr>`; return; }
       tbody.innerHTML = trips.map(t => {
-        const route = `${escapeHtml(t.startAddress || '')} → ${escapeHtml(t.endAddress || '')}`;
         const hasMap = Array.isArray(t.routePoints) && t.routePoints.length >= 2;
+        const subtitle = t.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(t.notes)}</div>` : '';
         return `
           <tr class="hover:bg-slate-800/40">
             <td class="px-4 py-3 whitespace-nowrap text-slate-200">${escapeHtml(t.date || '')}</td>
-            <td class="px-4 py-3 text-slate-300">${route}</td>
-            <td class="px-4 py-3 whitespace-nowrap text-slate-200">${escapeHtml(t.type || 'Business')}</td>
+            <td class="px-4 py-3 text-slate-300">${formatRouteLabel(t)}${subtitle}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-slate-200">${escapeHtml(t.category || t.type || 'Business')}</td>
             <td class="px-4 py-3 whitespace-nowrap text-right font-semibold text-white">${Number(t.miles || 0).toFixed(1)}</td>
             <td class="px-4 py-3 whitespace-nowrap text-right space-x-2">
               ${hasMap ? `<button type="button" onclick="previewTripMap('${t.id}')" class="text-xs text-sky-400 hover:underline">Map</button>` : ''}
@@ -544,7 +638,12 @@
     function updateSummaryCards() {
       const trips = loadTrips(), meta = loadMeta();
       let business = 0, personal = 0;
-      for (const t of trips) { const m = Number(t.miles) || 0; if (t.type === 'Business') business += m; else personal += m; }
+      for (const t of trips) {
+        const m = Number(t.miles) || 0;
+        const cat = (t.category || t.type || 'Business').toLowerCase();
+        if (cat === 'business') business += m;
+        else personal += m;
+      }
       const total = business + personal, pShare = total > 0 ? personal / total : 0, days = Number(meta.days) || 34;
       document.getElementById('businessMilesVal').textContent = business.toFixed(1);
       document.getElementById('personalMilesVal').textContent = personal.toFixed(1);
@@ -601,11 +700,13 @@
       if (!trip) return;
       document.getElementById('editTripId').value = trip.id;
       document.getElementById('editDate').value = trip.date || '';
-      document.getElementById('editPurpose').value = trip.type || 'Business';
+      document.getElementById('editPurpose').value = trip.category || trip.type || 'Business';
+      document.getElementById('editStartAddress').value = trip.startAddress || trip.start || '';
+      document.getElementById('editEndAddress').value = trip.endAddress || trip.destination || '';
       document.getElementById('editStartOdo').value = trip.startOdo ?? '';
       document.getElementById('editEndOdo').value = trip.endOdo ?? '';
       document.getElementById('editMiles').value = trip.miles ?? '';
-      document.getElementById('editNotes').value = trip.notes || '';
+      document.getElementById('editNotes').value = trip.notes || trip.purpose || '';
       const modal = document.getElementById('editTripModal');
       modal.classList.remove('hidden'); modal.classList.add('flex');
       const pts = trip.routePoints || [];
@@ -622,13 +723,27 @@
       const id = document.getElementById('editTripId').value, trips = loadTrips(), idx = trips.findIndex(t => String(t.id) === String(id));
       if (idx === -1) return;
       const startRaw = document.getElementById('editStartOdo').value, endRaw = document.getElementById('editEndOdo').value;
-      trips[idx] = {
+      const category = document.getElementById('editPurpose').value;
+      const startAddress = document.getElementById('editStartAddress').value.trim();
+      const endAddress = document.getElementById('editEndAddress').value.trim();
+      const notes = document.getElementById('editNotes').value.trim();
+
+      trips[idx] = normalizeTripRow({
         ...trips[idx],
-        date: document.getElementById('editDate').value, type: document.getElementById('editPurpose').value,
-        startOdo: startRaw === '' ? null : parseFloat(startRaw), endOdo: endRaw === '' ? null : parseFloat(endRaw),
-        miles: Number((parseFloat(document.getElementById('editMiles').value) || 0).toFixed(1)),
-        notes: document.getElementById('editNotes').value.trim(), updatedAt: new Date().toISOString()
-      };
+        date: document.getElementById('editDate').value,
+        category,
+        type: category,
+        start: startAddress,
+        startAddress,
+        destination: endAddress,
+        endAddress,
+        purpose: notes,
+        notes,
+        startOdo: startRaw === '' ? null : parseFloat(startRaw),
+        endOdo: endRaw === '' ? null : parseFloat(endRaw),
+        miles: Number((parseFloat(document.getElementById('editMiles').value) || 0).toFixed(2)),
+        updatedAt: Date.now()
+      });
       saveTrips(trips); renderTrips(); updateSummaryCards(); syncTripToSheets(trips[idx]); closeEditTripModal();
     }
 
@@ -769,6 +884,35 @@
       };
     }
 
+    async function pullTripsFromSheets() {
+      const url = getAppsScriptUrl();
+      if (!url) return false;
+      try {
+        const res = await fetch(`${url}?sheet=${encodeURIComponent(TRIPS_SHEET_NAME)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.rows)) throw new Error(data.error || 'Bad trips response');
+
+        const localById = new Map(loadTrips().map(t => [String(t.id), t]));
+        const merged = data.rows.map((r, i) => {
+          const norm = normalizeTripRow(r, i);
+          const existing = localById.get(String(norm.id));
+          if (!norm.routePoints.length && existing?.routePoints?.length) {
+            norm.routePoints = existing.routePoints;
+          }
+          return norm;
+        }).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
+
+        saveTrips(merged);
+        renderTrips();
+        updateSummaryCards();
+        return true;
+      } catch (err) {
+        console.warn('Trips pull failed, using local cache:', err);
+        return false;
+      }
+    }
+
     async function pullFuelFromSheets() {
       const url = getAppsScriptUrl();
       if (!url) {
@@ -798,22 +942,31 @@
     async function syncTripToSheets(trip) {
       const url = getAppsScriptUrl();
       if (!url) return;
-      try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'upsertTrip', sheet: 'trips', trip }) }); } catch {}
+      const payloadTrip = {
+        ...trip,
+        category: trip.category || trip.type || 'Business',
+        start: trip.startAddress || trip.start || '',
+        destination: trip.endAddress || trip.destination || '',
+        purpose: trip.notes || trip.purpose || ''
+      };
+      try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'upsertTrip', sheet: TRIPS_SHEET_NAME, trip: payloadTrip }) }); } catch {}
     }
     async function syncTripDeleteToSheets(tripId) {
       const url = getAppsScriptUrl();
       if (!url) return;
-      try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'deleteTrip', sheet: 'trips', id: tripId }) }); } catch {}
+      try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'deleteTrip', sheet: TRIPS_SHEET_NAME, id: tripId }) }); } catch {}
     }
 
     async function syncNow() {
-      const ok = await pullFuelFromSheets();
+      if (!getAppsScriptUrl()) {
+        document.getElementById('syncStatusText').textContent = `Local cache (${loadTrips().length} trips) • Set Sheets URL in Actions`;
+        return;
+      }
+      const [tripsOk, fuelOk] = await Promise.all([pullTripsFromSheets(), pullFuelFromSheets()]);
       const trips = loadTrips(), fuel = loadFuelEntries();
-      if (!getAppsScriptUrl()) return;
-      document.getElementById('syncStatusText').textContent = ok
+      document.getElementById('syncStatusText').textContent = (tripsOk || fuelOk)
         ? `Synced (${trips.length} trips, ${fuel.length} fuel)`
         : `Sync failed • Using cache (${trips.length} trips, ${fuel.length} fuel)`;
-      if (trips[0]) syncTripToSheets(trips[0]);
     }
 
     function downloadCsv(filename, header, rows) {
@@ -824,7 +977,11 @@
     }
     function exportCsv() {
       const trips = loadTrips();
-      downloadCsv(`sju-mileage-${new Date().toISOString().slice(0, 10)}.csv`, ['Date', 'Type', 'StartAddress', 'EndAddress', 'Miles', 'StartOdo', 'EndOdo', 'Notes', 'Vehicle'], trips.map(t => [t.date, t.type, t.startAddress, t.endAddress, t.miles, t.startOdo ?? '', t.endOdo ?? '', t.notes ?? '', t.vehicle ?? '']));
+      downloadCsv(
+        `sju-mileage-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['id', 'date', 'category', 'start', 'destination', 'purpose', 'vehicle', 'miles', 'updatedAt'],
+        trips.map(t => [t.id, t.date, t.category || t.type, t.startAddress || t.start, t.endAddress || t.destination, t.notes || t.purpose, t.vehicle || '', t.miles, t.updatedAt || ''])
+      );
     }
     function exportFuelCsv() {
       const fuel = loadFuelEntries();
@@ -851,6 +1008,7 @@
         renderSegmentedMap('live', 'liveMiniMapWrap', 'liveMiniMap', 'liveMiniMapLabel', activeGps.routePoints, activeGps.status === 'paused' ? 'Paused GPS Route' : 'Live GPS Route', { isLive: true, follow: true });
       }
       if (activeGps.status === 'recording') { attachGeolocationWatcher(); requestScreenWakeLock(); }
+      pullTripsFromSheets();
       pullFuelFromSheets();
     });
 
