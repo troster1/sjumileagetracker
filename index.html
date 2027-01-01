@@ -36,9 +36,9 @@
       gap: 14px;
     }
 
-    /* Base tap-friendly buttons */
     button,
-    select {
+    select,
+    input {
       font-family: inherit;
       touch-action: manipulation;
     }
@@ -56,15 +56,9 @@
       transition: filter 0.15s ease, transform 0.08s ease;
     }
 
-    button:active {
-      transform: scale(0.98);
-    }
+    button:active { transform: scale(0.98); }
+    button:hover { filter: brightness(1.08); }
 
-    button:hover {
-      filter: brightness(1.08);
-    }
-
-    /* Header */
     .header {
       display: flex;
       justify-content: space-between;
@@ -92,10 +86,9 @@
       white-space: nowrap;
     }
 
-    /* Tabs */
     .tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -107,8 +100,8 @@
       background: transparent;
       color: #cbd5e1;
       min-height: 46px;
-      padding: 10px 12px;
-      font-size: 0.95rem;
+      padding: 10px 10px;
+      font-size: 0.92rem;
       border-radius: 10px;
       white-space: nowrap;
     }
@@ -118,7 +111,14 @@
       color: #04121f;
     }
 
-    /* Card */
+    .view[hidden] { display: none; }
+
+    .view {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -173,7 +173,6 @@
       white-space: nowrap;
     }
 
-    /* Inputs & Rows */
     .row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -183,6 +182,12 @@
     .row-3 {
       display: grid;
       grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row-3-equal {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 10px;
     }
 
@@ -205,9 +210,7 @@
       font-size: 0.95rem;
     }
 
-    input::placeholder {
-      color: #64748b;
-    }
+    input::placeholder { color: #64748b; }
 
     .btn-inline-gps {
       background: #172554;
@@ -230,7 +233,12 @@
       border-radius: 12px;
     }
 
-    /* KPI Strip */
+    .btn-secondary {
+      background: #1e293b;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+
     .kpis {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -259,7 +267,6 @@
     .kpi-val.blue { color: #38bdf8; }
     .kpi-val.amber { color: #fbbf24; }
 
-    /* Fringe Period */
     .period-top {
       display: flex;
       justify-content: space-between;
@@ -281,129 +288,399 @@
       margin-bottom: 5px;
     }
 
-    @media (max-width: 560px) {
-      .row-2, .row-3, .kpis {
-        grid-template-columns: 1fr;
-      }
-      .tab {
-        font-size: 0.85rem;
-        padding: 10px 6px;
-      }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #38bdf8;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      z-index: 50;
+    }
+
+    @media (max-width: 600px) {
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+      .row-2, .row-3, .row-3-equal, .kpis { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <!-- Header -->
     <div class="header">
       <div class="title">
         <h1>David's Mileage Tracker</h1>
-        <p>Local cache ready (13 trips)</p>
+        <p id="cacheStatus">Local cache ready (13 trips)</p>
       </div>
-      <button class="btn-actions" type="button">Actions ▾</button>
+      <button id="actionsBtn" class="btn-actions" type="button">Actions ▾</button>
     </div>
 
-    <!-- Navigation Tabs -->
     <div class="tabs" role="tablist">
-      <button class="tab active" role="tab" type="button">Home</button>
-      <button class="tab" role="tab" type="button">Mileage Log (13)</button>
-      <button class="tab" role="tab" type="button">MPG (2)</button>
+      <button class="tab active" role="tab" data-view="home" type="button">Home</button>
+      <button class="tab" role="tab" data-view="log" id="logTabBtn" type="button">Mileage Log (13)</button>
+      <button class="tab" role="tab" data-view="mpg" id="mpgTabBtn" type="button">MPG (2)</button>
+      <button class="tab" role="tab" data-view="fringe" type="button">Fringe</button>
     </div>
 
-    <!-- Log Trip Card -->
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">
-          <h2>Log Trip</h2>
-          <span class="status">Idle • 0p • 0.0m</span>
+    <!-- HOME: Focused strictly on Log Trip + Save Trip -->
+    <section id="view-home" class="view">
+      <form id="tripForm" class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <h2>Log Trip</h2>
+            <span class="status" id="gpsStatus">Idle • 0p • 0.0m</span>
+          </div>
+          <div class="gps-controls">
+            <button class="btn-start-gps" id="startGpsBtn" type="button">Start GPS</button>
+            <button class="btn-pause" id="pauseGpsBtn" type="button">Pause</button>
+          </div>
         </div>
-        <div class="gps-controls">
-          <button class="btn-start-gps" type="button">Start GPS</button>
-          <button class="btn-pause" type="button">Pause</button>
+
+        <div class="row-2">
+          <input id="tripDate" type="date" value="2027-01-01" />
+          <select id="tripType">
+            <option selected>Business</option>
+            <option>Personal</option>
+            <option>Medical</option>
+            <option>Charity</option>
+          </select>
         </div>
-      </div>
 
-      <div class="row-2">
-        <input type="date" value="2027-01-01" />
-        <select>
-          <option selected>Business</option>
-          <option>Personal</option>
-          <option>Medical</option>
-          <option>Charity</option>
-        </select>
-      </div>
-
-      <div class="input-with-btn">
-        <input type="text" placeholder="Start address" />
-        <button class="btn-inline-gps" type="button">GPS</button>
-      </div>
-
-      <div class="input-with-btn">
-        <input type="text" placeholder="Destination address" />
-        <button class="btn-inline-gps" type="button">GPS</button>
-      </div>
-
-      <div class="row-2">
-        <input type="text" placeholder="Purpose (IRS)" />
-        <input type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" />
-      </div>
-
-      <div class="row-3">
-        <input type="number" step="0.1" placeholder="Miles" />
-        <input type="number" value="2137" />
-        <input type="number" placeholder="Curr Odo" />
-      </div>
-
-      <button class="btn-save" type="button">Save Trip</button>
-    </div>
-
-    <!-- Summary KPIs -->
-    <div class="kpis">
-      <div class="kpi">
-        <div class="kpi-label">Business Mi</div>
-        <div class="kpi-val green">0.0</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Personal (Est.)</div>
-        <div class="kpi-val blue">0.0</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Fringe Est.</div>
-        <div class="kpi-val amber">$0.00</div>
-      </div>
-    </div>
-
-    <!-- Fringe Benefit Period -->
-    <div class="card">
-      <div class="period-top">
-        <div>
-          <h2 style="margin:0; font-size:1.02rem;">Fringe Benefit Period</h2>
-          <p class="status" style="margin:4px 0 0;">2027: 365d • 0.0 mi logged</p>
+        <div class="input-with-btn">
+          <input id="startAddr" type="text" placeholder="Start address" />
+          <button class="btn-inline-gps" data-target="startAddr" type="button">GPS</button>
         </div>
-        <select>
-          <option>2026</option>
-          <option selected>2027</option>
-          <option>2028</option>
-          <option>2029</option>
-          <option>2030</option>
-        </select>
-      </div>
 
-      <div class="row-3">
-        <div>
-          <span class="field-label">Start Date</span>
-          <input type="date" value="2027-01-01" />
+        <div class="input-with-btn">
+          <input id="destAddr" type="text" placeholder="Destination address" />
+          <button class="btn-inline-gps" data-target="destAddr" type="button">GPS</button>
         </div>
-        <div>
-          <span class="field-label">End Date</span>
-          <input type="date" value="2027-12-31" />
+
+        <div class="row-2">
+          <input id="tripPurpose" type="text" placeholder="Purpose (IRS)" />
+          <input id="tripVehicle" type="text" value="2026 GMC Sierra 1500 Denali (3.0L Duramax)" />
         </div>
-        <div>
-          <span class="field-label">Start Odo</span>
-          <input type="number" value="2137" />
+
+        <div class="row-3">
+          <input id="tripMiles" type="number" step="0.1" placeholder="Miles" />
+          <input id="startOdoInput" type="number" value="2137" />
+          <input id="currOdoInput" type="number" placeholder="Curr Odo" />
+        </div>
+
+        <button class="btn-save" type="submit">Save Trip</button>
+      </form>
+    </section>
+
+    <!-- MILEAGE LOG -->
+    <section id="view-log" class="view" hidden>
+      <div class="card">
+        <div class="card-header">
+          <h2>Mileage Log</h2>
+          <button id="exportCsvBtn" class="btn-secondary" type="button">Export CSV</button>
+        </div>
+        <div id="logList"></div>
+      </div>
+    </section>
+
+    <!-- MPG -->
+    <section id="view-mpg" class="view" hidden>
+      <div class="card">
+        <h2>Fuel &amp; MPG</h2>
+        <p class="status" style="margin:0;">2026 GMC Sierra 1500 Denali (3.0L Duramax) • Fuel tab sync ready</p>
+      </div>
+    </section>
+
+    <!-- FRINGE: KPIs + Fringe Benefit Period + Vehicle Valuation / ALV -->
+    <section id="view-fringe" class="view" hidden>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Business Mi</div>
+          <div class="kpi-val green" id="kpiBusiness">0.0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Personal (Est.)</div>
+          <div class="kpi-val blue" id="kpiPersonal">0.0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Fringe Est.</div>
+          <div class="kpi-val amber" id="kpiFringe">$0.00</div>
         </div>
       </div>
-    </div>
+
+      <div class="card">
+        <div class="period-top">
+          <div>
+            <h2 style="margin:0; font-size:1.02rem;">Fringe Benefit Period</h2>
+            <p class="status" id="periodSummary" style="margin:4px 0 0;">2027: 365d • 0.0 mi logged</p>
+          </div>
+          <select id="periodYear">
+            <option>2026</option>
+            <option selected>2027</option>
+            <option>2028</option>
+            <option>2029</option>
+            <option>2030</option>
+          </select>
+        </div>
+
+        <div class="row-3-equal">
+          <div>
+            <span class="field-label">Start Date</span>
+            <input id="periodStart" type="date" value="2027-01-01" />
+          </div>
+          <div>
+            <span class="field-label">End Date</span>
+            <input id="periodEnd" type="date" value="2027-12-31" />
+          </div>
+          <div>
+            <span class="field-label">Start Odo</span>
+            <input id="periodStartOdo" type="number" value="2137" />
+          </div>
+        </div>
+
+        <div class="row-3-equal">
+          <div>
+            <span class="field-label">Vehicle FMV (ALV)</span>
+            <input id="vehicleFmv" type="number" step="100" placeholder="e.g. 78000" />
+          </div>
+          <div>
+            <span class="field-label">Annual Lease Value</span>
+            <input id="annualLeaseValue" type="number" step="50" placeholder="Auto IRS table" />
+          </div>
+          <div>
+            <span class="field-label">Fuel Included</span>
+            <select id="fuelIncluded">
+              <option value="no" selected>No (ALV only)</option>
+              <option value="yes">Yes (+5.5¢/mi)</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="saveFringeBtn" class="btn-secondary" type="button">Save Valuation &amp; Recalculate</button>
+      </div>
+    </section>
   </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script>
+    const STORAGE_KEY = "dm_tracker_v1";
+    const PERIOD_DEFAULTS = {
+      2026: { start: "2026-01-01", end: "2026-12-31", odo: 2137 },
+      2027: { start: "2027-01-01", end: "2027-12-31", odo: 2137 },
+      2028: { start: "2028-01-01", end: "2028-12-31", odo: 2137 },
+      2029: { start: "2029-01-01", end: "2029-12-31", odo: 2137 },
+      2030: { start: "2030-01-01", end: "2030-12-31", odo: 2137 }
+    };
+
+    const state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        trips: Array.from({ length: 13 }, (_, i) => ({
+          id: i + 1,
+          date: "2027-01-01",
+          type: i % 3 === 0 ? "Personal" : "Business",
+          miles: 0,
+          purpose: "Seeded trip",
+          vehicle: "2026 GMC Sierra 1500 Denali (3.0L Duramax)"
+        })),
+        year: "2027",
+        periods: PERIOD_DEFAULTS,
+        valuation: { fmv: "", alv: "", fuelIncluded: "no" }
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.hidden = false;
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.hidden = true; }, 2200);
+    }
+
+    // Approximate IRS Pub 15-B ALV lookup helper (verify exact table annually)
+    function lookupAlvFromFmv(fmv) {
+      const v = Number(fmv);
+      if (!v || v <= 0) return 0;
+      if (v < 60000) return Math.round(v * 0.25);
+      return Math.round(13500 + (v - 59999) * 0.25);
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tabs .tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const view = tab.dataset.view;
+        document.querySelectorAll(".tabs .tab").forEach((t) => t.classList.toggle("active", t === tab));
+        document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${view}`; });
+      });
+    });
+
+    // Period sync
+    const yearEl = document.getElementById("periodYear");
+    const startEl = document.getElementById("periodStart");
+    const endEl = document.getElementById("periodEnd");
+    const startOdoPeriodEl = document.getElementById("periodStartOdo");
+    const fmvEl = document.getElementById("vehicleFmv");
+    const alvEl = document.getElementById("annualLeaseValue");
+    const fuelEl = document.getElementById("fuelIncluded");
+
+    function syncPeriodInputs() {
+      const y = state.year || "2027";
+      const p = state.periods[y] || PERIOD_DEFAULTS[2027];
+      yearEl.value = y;
+      startEl.value = p.start;
+      endEl.value = p.end;
+      startOdoPeriodEl.value = p.odo;
+      document.getElementById("startOdoInput").value = p.odo;
+      fmvEl.value = state.valuation.fmv;
+      alvEl.value = state.valuation.alv;
+      fuelEl.value = state.valuation.fuelIncluded;
+    }
+
+    yearEl.addEventListener("change", () => {
+      state.year = yearEl.value;
+      syncPeriodInputs();
+      saveState();
+      render();
+    });
+
+    fmvEl.addEventListener("input", () => {
+      const autoAlv = lookupAlvFromFmv(fmvEl.value);
+      if (autoAlv && !alvEl.dataset.manual) alvEl.value = autoAlv;
+    });
+
+    alvEl.addEventListener("input", () => { alvEl.dataset.manual = "1"; });
+
+    document.getElementById("saveFringeBtn").addEventListener("click", () => {
+      const y = yearEl.value;
+      state.periods[y] = {
+        start: startEl.value,
+        end: endEl.value,
+        odo: Number(startOdoPeriodEl.value) || 2137
+      };
+      state.valuation = {
+        fmv: fmvEl.value,
+        alv: alvEl.value || String(lookupAlvFromFmv(fmvEl.value) || ""),
+        fuelIncluded: fuelEl.value
+      };
+      saveState();
+      render();
+      showToast("Valuation & period saved");
+    });
+
+    // Inline GPS buttons
+    document.querySelectorAll(".btn-inline-gps").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!navigator.geolocation) return showToast("Geolocation unavailable");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            input.value = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+            showToast("Coordinates captured");
+          },
+          () => showToast("Location permission denied")
+        );
+      });
+    });
+
+    // Save Trip
+    document.getElementById("tripForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const miles = parseFloat(document.getElementById("tripMiles").value) || 0;
+      const trip = {
+        id: Date.now(),
+        date: document.getElementById("tripDate").value,
+        type: document.getElementById("tripType").value,
+        start: document.getElementById("startAddr").value.trim(),
+        dest: document.getElementById("destAddr").value.trim(),
+        purpose: document.getElementById("tripPurpose").value.trim(),
+        vehicle: document.getElementById("tripVehicle").value.trim(),
+        miles
+      };
+      state.trips.unshift(trip);
+      saveState();
+      e.target.reset();
+      document.getElementById("tripDate").value = "2027-01-01";
+      document.getElementById("tripVehicle").value = "2026 GMC Sierra 1500 Denali (3.0L Duramax)";
+      syncPeriodInputs();
+      render();
+      showToast("Trip saved");
+    });
+
+    document.getElementById("actionsBtn").addEventListener("click", () => {
+      document.querySelector('.tab[data-view="fringe"]').click();
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const rows = ["date,type,miles,purpose,vehicle", ...state.trips.map(t =>
+        [t.date, t.type, t.miles, `"${(t.purpose || "").replace(/"/g, '""')}"`, `"${(t.vehicle || "").replace(/"/g, '""')}"`].join(",")
+      )];
+      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "davids-mileage-tracker.csv";
+      a.click();
+    });
+
+    function render() {
+      const count = state.trips.length;
+      document.getElementById("cacheStatus").textContent = `Local cache ready (${count} trips)`;
+      document.getElementById("logTabBtn").textContent = `Mileage Log (${count})`;
+
+      const businessMi = state.trips
+        .filter((t) => t.type === "Business")
+        .reduce((sum, t) => sum + (Number(t.miles) || 0), 0);
+      const personalMi = state.trips
+        .filter((t) => t.type === "Personal")
+        .reduce((sum, t) => sum + (Number(t.miles) || 0), 0);
+
+      const alv = Number(state.valuation.alv) || lookupAlvFromFmv(state.valuation.fmv) || 0;
+      const fuelAdd = state.valuation.fuelIncluded === "yes" ? personalMi * 0.055 : 0;
+      const fringeEst = alv > 0 ? alv + fuelAdd : 0;
+
+      document.getElementById("kpiBusiness").textContent = businessMi.toFixed(1);
+      document.getElementById("kpiPersonal").textContent = personalMi.toFixed(1);
+      document.getElementById("kpiFringe").textContent = `$${fringeEst.toFixed(2)}`;
+
+      const totalMi = businessMi + personalMi;
+      document.getElementById("periodSummary").textContent =
+        `${state.year}: 365d • ${totalMi.toFixed(1)} mi logged`;
+
+      document.getElementById("logList").innerHTML = state.trips.slice(0, 25).map((t) => `
+        <div class="log-item">
+          <div>
+            <strong>${t.date}</strong> • ${t.type}<br />
+            <span class="status">${t.purpose || t.vehicle || ""}</span>
+          </div>
+          <strong>${(Number(t.miles) || 0).toFixed(1)} mi</strong>
+        </div>
+      `).join("");
+    }
+
+    syncPeriodInputs();
+    render();
+  </script>
 </body>
 </html>
