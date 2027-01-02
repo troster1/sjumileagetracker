@@ -935,7 +935,22 @@
       return { proratedAlv, ...info };
     }
 
+    function compareTripsNewestFirst(a, b) {
+      const da = String(a?.date || "");
+      const db = String(b?.date || "");
+      if (da !== db) return db.localeCompare(da);
+      const ta = Number(a?.updatedAt || a?.id || 0);
+      const tb = Number(b?.updatedAt || b?.id || 0);
+      return tb - ta;
+    }
+
+    function sortTripsNewestFirst() {
+      if (Array.isArray(state.trips)) state.trips.sort(compareTripsNewestFirst);
+    }
+
     const state = loadState();
+    sortTripsNewestFirst();
+
     let syncTimer = null;
     let syncPending = false;
     let isSyncing = false;
@@ -947,7 +962,6 @@
     let map = null, startMarker = null, destMarker = null, routeLayer = null;
     let historyMap = null, historyLayer = null, historyStart = null, historyEnd = null;
 
-    // Wake Lock + GPS recovery state
     let wakeLock = null;
     let gpsWatchId = null, gpsPaused = false, gpsPoints = 0, gpsMiles = 0, lastCoord = null, lastPointTs = null;
     let gpsGaps = [];
@@ -1413,7 +1427,10 @@
           if (pullRes.ok) {
             const data = await pullRes.json();
             const incomingFuel = Array.isArray(data.fuelLogs) ? data.fuelLogs : Array.isArray(data.fuel) ? data.fuel : null;
-            if (Array.isArray(data.trips)) state.trips = data.trips;
+            if (Array.isArray(data.trips)) {
+              state.trips = data.trips;
+              sortTripsNewestFirst();
+            }
             if (incomingFuel) state.fuelLogs = incomingFuel.map(normalizeFuelEntry);
             if (data.valuation) state.valuation = { ...state.valuation, ...data.valuation, fuelIncluded: "no" };
             syncPeriodInputs();
@@ -1485,7 +1502,10 @@
         const data = await res.json();
         const incomingFuel = Array.isArray(data.fuelLogs) ? data.fuelLogs : Array.isArray(data.fuel) ? data.fuel : null;
         if (Array.isArray(data.trips) || incomingFuel) {
-          if (Array.isArray(data.trips)) state.trips = data.trips;
+          if (Array.isArray(data.trips)) {
+            state.trips = data.trips;
+            sortTripsNewestFirst();
+          }
           if (incomingFuel) state.fuelLogs = incomingFuel.map(normalizeFuelEntry);
           if (data.valuation) state.valuation = { ...state.valuation, ...data.valuation, fuelIncluded: "no" };
           state.lastSync = new Date().toISOString();
@@ -1565,7 +1585,7 @@
       showToast("Valuation saved • syncing");
     });
 
-    // Mileage Log filters & search
+    // Mileage Log filters, search, and newest-first sorting
     const logYearEl = document.getElementById("logYearFilter");
     const logCategoryEl = document.getElementById("logCategoryFilter");
     const logSearchEl = document.getElementById("logSearchInput");
@@ -1589,25 +1609,27 @@
       const selectedCategory = state.logCategory || "all";
       const query = String(state.logSearch || "").trim().toLowerCase();
 
-      return state.trips.filter((t) => {
-        const yearMatch = selectedYear === "all" || String(t.date || "").startsWith(`${selectedYear}-`);
-        const cat = t.type || t.category || "Business";
-        const catMatch = selectedCategory === "all" || cat === selectedCategory;
+      return state.trips
+        .filter((t) => {
+          const yearMatch = selectedYear === "all" || String(t.date || "").startsWith(`${selectedYear}-`);
+          const cat = t.type || t.category || "Business";
+          const catMatch = selectedCategory === "all" || cat === selectedCategory;
 
-        if (!yearMatch || !catMatch) return false;
-        if (!query) return true;
+          if (!yearMatch || !catMatch) return false;
+          if (!query) return true;
 
-        const haystack = [
-          t.purpose,
-          t.start,
-          t.startAddress,
-          t.dest,
-          t.destination,
-          t.endAddress
-        ].filter(Boolean).join(" ").toLowerCase();
+          const haystack = [
+            t.purpose,
+            t.start,
+            t.startAddress,
+            t.dest,
+            t.destination,
+            t.endAddress
+          ].filter(Boolean).join(" ").toLowerCase();
 
-        return haystack.includes(query);
-      });
+          return haystack.includes(query);
+        })
+        .sort(compareTripsNewestFirst);
     }
 
     logYearEl.addEventListener("change", () => { state.logYear = logYearEl.value; saveState(); render(); });
@@ -1748,6 +1770,7 @@
         gpsGaps,
         updatedAt: Date.now()
       });
+      sortTripsNewestFirst();
       gpsPoints = 0; gpsMiles = 0; gpsPaused = false; lastCoord = null; routePoints = [];
       coordsCache.start = null; coordsCache.dest = null;
       clearActiveGpsCache();
@@ -1858,6 +1881,7 @@
             endOdo: fd.get("endOdo") === "" ? "" : Number(fd.get("endOdo")),
             vehicle: String(fd.get("vehicle") || "").trim(), updatedAt: Date.now()
           };
+          sortTripsNewestFirst();
           scheduleAutoSync("edit_trip"); showToast("Trip updated • syncing");
         }
       } else {
