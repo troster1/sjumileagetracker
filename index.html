@@ -876,6 +876,9 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     const STORAGE_KEY = "dm_tracker_v1";
+    const ACTIVE_GPS_KEY = "dm_active_gps_v1";
+    const GAP_THRESHOLD_MS = 20000;
+    const MAX_ACCURACY_METERS = 35;
     const SHEET_URL =
       "https://script.google.com/macros/s/AKfycbygXSQ5QJ1XYRZRfT3miBuAmd8oL7mikJdFrsG4CLHp7bDuhHbxeaCtgkk8IdTBuGRdXg/exec";
 
@@ -943,6 +946,63 @@
     const tripMapEl = document.getElementById("tripMap");
     let map = null, startMarker = null, destMarker = null, routeLayer = null;
     let historyMap = null, historyLayer = null, historyStart = null, historyEnd = null;
+
+    // Wake Lock + GPS recovery state
+    let wakeLock = null;
+    let gpsWatchId = null, gpsPaused = false, gpsPoints = 0, gpsMiles = 0, lastCoord = null, lastPointTs = null;
+    let gpsGaps = [];
+
+    function loadActiveGpsCache() {
+      try {
+        const raw = localStorage.getItem(ACTIVE_GPS_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.points) || !parsed.points.length) return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveActiveGpsCache(active = true) {
+      try {
+        if (!active && !routePoints.length) {
+          localStorage.removeItem(ACTIVE_GPS_KEY);
+          return;
+        }
+        localStorage.setItem(ACTIVE_GPS_KEY, JSON.stringify({
+          active,
+          paused: gpsPaused,
+          points: routePoints.slice(-240),
+          pointCount: gpsPoints,
+          miles: gpsMiles,
+          gaps: gpsGaps,
+          startCoord: coordsCache.start,
+          startAddr: document.getElementById("startAddr").value,
+          savedAt: Date.now()
+        }));
+      } catch (_) {}
+    }
+
+    function clearActiveGpsCache() {
+      gpsGaps = [];
+      lastPointTs = null;
+      try { localStorage.removeItem(ACTIVE_GPS_KEY); } catch (_) {}
+    }
+
+    async function requestWakeLock() {
+      if (!("wakeLock" in navigator) || wakeLock !== null) return;
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+      } catch (_) {}
+    }
+
+    async function releaseWakeLock() {
+      if (!wakeLock) return;
+      try { await wakeLock.release(); } catch (_) {}
+      wakeLock = null;
+    }
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -1395,13 +1455,23 @@
     window.addEventListener("focus", () => triggerReconnectSync("focus"));
     window.addEventListener("pageshow", () => triggerReconnectSync("pageshow"));
     window.addEventListener("offline", render);
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden" && syncPending && navigator.onLine && navigator.sendBeacon) {
-        navigator.sendBeacon(SHEET_URL, new Blob([buildSyncPayload("hidden")], { type: "text/plain;charset=utf-8" }));
+
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState === "hidden") {
+        if (gpsWatchId !== null || routePoints.length) saveActiveGpsCache(!gpsPaused);
+        if (syncPending && navigator.onLine && navigator.sendBeacon) {
+          navigator.sendBeacon(SHEET_URL, new Blob([buildSyncPayload("hidden")], { type: "text/plain;charset=utf-8" }));
+        }
       } else if (document.visibilityState === "visible") {
+        if (gpsWatchId !== null && !gpsPaused) {
+          await requestWakeLock();
+          startGpsWatch();
+          if (map) setTimeout(() => map.invalidateSize(), 60);
+        }
         triggerReconnectSync("visible");
       }
     });
+
     setInterval(() => {
       if (navigator.onLine && !isSyncing && gpsWatchId === null) triggerReconnectSync("interval");
     }, 60000);
@@ -1556,10 +1626,12 @@
       showToast("Filters cleared");
     });
 
-    // GPS tracking (map visible only while actively tracking)
-    let gpsWatchId = null, gpsPaused = false, gpsPoints = 0, gpsMiles = 0, lastCoord = null;
+    // GPS tracking with Wake Lock, accuracy filter, gap logging, and recovery
     const gpsStatusEl = document.getElementById("gpsStatus"), startGpsBtn = document.getElementById("startGpsBtn"), pauseGpsBtn = document.getElementById("pauseGpsBtn");
-    function updateGpsStatus(label) { gpsStatusEl.textContent = `${label} • ${gpsPoints}p • ${gpsMiles.toFixed(1)}m`; }
+    function updateGpsStatus(label) {
+      const gapTag = gpsGaps.length ? ` • ${gpsGaps.length} gap` : "";
+      gpsStatusEl.textContent = `${label} • ${gpsPoints}p • ${gpsMiles.toFixed(1)}m${gapTag}`;
+    }
     function haversineMiles(a, b) {
       const R = 3958.8, toRad = (d) => (d * Math.PI) / 180;
       const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
@@ -1567,9 +1639,48 @@
       return 2 * R * Math.asin(Math.sqrt(h));
     }
 
-    startGpsBtn.addEventListener("click", () => {
+    function startGpsWatch() {
+      if (!navigator.geolocation) return;
+      if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = navigator.geolocation.watchPosition(
+        async (pos) => {
+          if (gpsPaused) return;
+          const accuracy = Number(pos.coords.accuracy) || 0;
+          if (accuracy > MAX_ACCURACY_METERS) return;
+          const lat = pos.coords.latitude, lon = pos.coords.longitude, coord = { lat, lon };
+          const ts = pos.timestamp || Date.now();
+          if (!lastCoord) {
+            coordsCache.start = [lat, lon];
+            const startInput = document.getElementById("startAddr");
+            if (!startInput.value) startInput.value = await reverseGeocode(lat, lon);
+          } else {
+            const dt = lastPointTs ? ts - lastPointTs : 0;
+            const dist = haversineMiles(lastCoord, coord);
+            if (dist < 0.005 && dt < GAP_THRESHOLD_MS) return;
+            if (lastPointTs && dt > GAP_THRESHOLD_MS) {
+              gpsGaps.push({ fromTs: lastPointTs, toTs: ts, sec: Math.round(dt / 1000) });
+            }
+            gpsMiles += dist;
+          }
+          lastCoord = coord;
+          lastPointTs = ts;
+          routePoints.push([lat, lon]);
+          gpsPoints += 1;
+          saveActiveGpsCache(true);
+          updateGpsStatus("Tracking");
+          updateMapOverlay();
+        },
+        () => showToast("GPS error"),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
+    }
+
+    startGpsBtn.addEventListener("click", async () => {
       if (gpsWatchId !== null) {
-        navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; gpsPaused = false;
+        if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+        gpsPaused = false;
+        await releaseWakeLock();
+        saveActiveGpsCache(false);
         startGpsBtn.textContent = "Start GPS"; pauseGpsBtn.textContent = "Pause";
         tripMapEl.hidden = true;
         document.getElementById("tripMiles").value = gpsMiles.toFixed(1);
@@ -1580,32 +1691,23 @@
         return;
       }
       if (!navigator.geolocation) return showToast("Geolocation unavailable");
-      routePoints = []; gpsPaused = false;
+      routePoints = []; gpsPaused = false; gpsGaps = []; lastPointTs = null;
       startGpsBtn.textContent = "Stop GPS";
       tripMapEl.hidden = false;
       initMap();
       setTimeout(() => map && map.invalidateSize(), 60);
+      await requestWakeLock();
       updateGpsStatus("Tracking");
-      gpsWatchId = navigator.geolocation.watchPosition(
-        async (pos) => {
-          if (gpsPaused) return;
-          const lat = pos.coords.latitude, lon = pos.coords.longitude, coord = { lat, lon };
-          if (!lastCoord) {
-            coordsCache.start = [lat, lon];
-            const startInput = document.getElementById("startAddr");
-            if (!startInput.value) startInput.value = await reverseGeocode(lat, lon);
-          } else gpsMiles += haversineMiles(lastCoord, coord);
-          lastCoord = coord; routePoints.push([lat, lon]); gpsPoints += 1;
-          updateGpsStatus("Tracking"); updateMapOverlay();
-        },
-        () => showToast("GPS error"),
-        { enableHighAccuracy: true }
-      );
+      startGpsWatch();
     });
 
-    pauseGpsBtn.addEventListener("click", () => {
+    pauseGpsBtn.addEventListener("click", async () => {
       if (gpsWatchId === null) return;
-      gpsPaused = !gpsPaused; pauseGpsBtn.textContent = gpsPaused ? "Resume" : "Pause";
+      gpsPaused = !gpsPaused;
+      pauseGpsBtn.textContent = gpsPaused ? "Resume" : "Pause";
+      if (gpsPaused) await releaseWakeLock();
+      else await requestWakeLock();
+      saveActiveGpsCache(!gpsPaused);
       updateGpsStatus(gpsPaused ? "Paused" : "Tracking");
     });
 
@@ -1626,23 +1728,30 @@
     wireAutocomplete("startAddr", "startSuggestions", "start");
     wireAutocomplete("destAddr", "destSuggestions", "dest");
 
-    document.getElementById("tripForm").addEventListener("submit", (e) => {
+    document.getElementById("tripForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+      await releaseWakeLock();
       const miles = parseFloat(document.getElementById("tripMiles").value) || 0;
+      const basePurpose = document.getElementById("tripPurpose").value.trim();
+      const gapSummary = gpsGaps.length ? ` [GPS gap: ${gpsGaps.length}x]` : "";
       state.trips.unshift({
         id: Date.now(),
         date: document.getElementById("tripDate").value,
         type: document.getElementById("tripType").value,
         start: document.getElementById("startAddr").value.trim(),
         dest: document.getElementById("destAddr").value.trim(),
-        purpose: document.getElementById("tripPurpose").value.trim(),
+        purpose: `${basePurpose}${gapSummary}`.trim(),
         vehicle: document.getElementById("tripVehicle").value.trim(),
         miles,
         routePoints: routePoints.slice(-60),
+        gpsGaps,
         updatedAt: Date.now()
       });
-      gpsPoints = 0; gpsMiles = 0; lastCoord = null; routePoints = [];
+      gpsPoints = 0; gpsMiles = 0; gpsPaused = false; lastCoord = null; routePoints = [];
       coordsCache.start = null; coordsCache.dest = null;
+      clearActiveGpsCache();
+      startGpsBtn.textContent = "Start GPS"; pauseGpsBtn.textContent = "Pause";
       if (routeLayer) routeLayer.setLatLngs([]);
       tripMapEl.hidden = true;
       updateGpsStatus("Idle"); e.target.reset();
@@ -2004,6 +2113,36 @@
     }
 
     syncPeriodInputs();
+    const cachedGps = loadActiveGpsCache();
+    if (cachedGps) {
+      routePoints = cachedGps.points;
+      gpsPoints = Number(cachedGps.pointCount) || cachedGps.points.length;
+      gpsMiles = Number(cachedGps.miles) || 0;
+      gpsGaps = Array.isArray(cachedGps.gaps) ? cachedGps.gaps : [];
+      lastPointTs = cachedGps.savedAt || null;
+      coordsCache.start = cachedGps.startCoord || cachedGps.points[0] || null;
+      const last = cachedGps.points[cachedGps.points.length - 1];
+      if (last) lastCoord = { lat: last[0], lon: last[1] };
+      if (cachedGps.startAddr && !document.getElementById("startAddr").value) {
+        document.getElementById("startAddr").value = cachedGps.startAddr;
+      }
+      document.getElementById("tripMiles").value = gpsMiles.toFixed(1);
+      tripMapEl.hidden = false;
+      initMap();
+      updateMapOverlay();
+      if (cachedGps.active) {
+        gpsPaused = false;
+        startGpsBtn.textContent = "Stop GPS";
+        pauseGpsBtn.textContent = "Pause";
+        updateGpsStatus("Restored");
+        requestWakeLock();
+        startGpsWatch();
+      } else {
+        gpsPaused = true;
+        pauseGpsBtn.textContent = "Resume";
+        updateGpsStatus("Paused");
+      }
+    }
     render();
     if (navigator.onLine) updateFromSheet({ silent: true });
   </script>
