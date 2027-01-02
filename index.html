@@ -992,7 +992,9 @@
           miles: gpsMiles,
           gaps: gpsGaps,
           startCoord: coordsCache.start,
+          destCoord: coordsCache.dest,
           startAddr: document.getElementById("startAddr").value,
+          destAddr: document.getElementById("destAddr").value,
           savedAt: Date.now()
         }));
       } catch (_) {}
@@ -1110,16 +1112,39 @@
 
     async function reverseGeocode(lat, lon) {
       try {
+        const nomRes = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&addressdetails=1`,
+          { headers: { Accept: "application/json" } }
+        );
+        if (nomRes.ok) {
+          const data = await nomRes.json();
+          const a = data.address || {};
+          const street = a.house_number && a.road
+            ? `${a.house_number} ${a.road}`
+            : (a.road || a.pedestrian || "");
+          const city = a.city || a.town || a.village || a.county || "";
+          const stateCode = a.state || "";
+          const postcode = a.postcode || "";
+          const parts = [street, city, [stateCode, postcode].filter(Boolean).join(" ")].filter(Boolean);
+          if (parts.length) return parts.join(", ");
+        }
+      } catch (_) {}
+
+      try {
         const res = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);
         if (res.ok) {
           const data = await res.json();
           const p = data.features && data.features[0] && data.features[0].properties;
           if (p) {
-            const parts = [p.name, p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.city, p.state].filter(Boolean);
+            const street = p.housenumber && p.street
+              ? `${p.housenumber} ${p.street}`
+              : (p.street || p.name || "");
+            const parts = [street, p.city, p.state, p.postcode].filter(Boolean);
             if (parts.length) return parts.join(", ");
           }
         }
       } catch (_) {}
+
       return `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
     }
 
@@ -1648,7 +1673,7 @@
       showToast("Filters cleared");
     });
 
-    // GPS tracking with Wake Lock, accuracy filter, gap logging, and recovery
+    // GPS tracking with Wake Lock, accuracy filter, gap logging, street geocoding, and recovery
     const gpsStatusEl = document.getElementById("gpsStatus"), startGpsBtn = document.getElementById("startGpsBtn"), pauseGpsBtn = document.getElementById("pauseGpsBtn");
     function updateGpsStatus(label) {
       const gapTag = gpsGaps.length ? ` • ${gpsGaps.length} gap` : "";
@@ -1702,12 +1727,21 @@
         if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
         gpsPaused = false;
         await releaseWakeLock();
-        saveActiveGpsCache(false);
         startGpsBtn.textContent = "Start GPS"; pauseGpsBtn.textContent = "Pause";
         tripMapEl.hidden = true;
         document.getElementById("tripMiles").value = gpsMiles.toFixed(1);
         const startOdo = Number(document.getElementById("startOdoInput").value);
         if (startOdo) document.getElementById("currOdoInput").value = Math.round(startOdo + gpsMiles);
+
+        const destInput = document.getElementById("destAddr");
+        if (lastCoord) {
+          coordsCache.dest = [lastCoord.lat, lastCoord.lon];
+          if (!destInput.value) {
+            updateGpsStatus("Resolving address");
+            destInput.value = await reverseGeocode(lastCoord.lat, lastCoord.lon);
+          }
+        }
+        saveActiveGpsCache(false);
         updateGpsStatus("Stopped");
         if (syncPending && navigator.onLine) syncTripsToSheet({ silent: true, reason: "gps_stop", verifyPull: true });
         return;
@@ -2145,10 +2179,14 @@
       gpsGaps = Array.isArray(cachedGps.gaps) ? cachedGps.gaps : [];
       lastPointTs = cachedGps.savedAt || null;
       coordsCache.start = cachedGps.startCoord || cachedGps.points[0] || null;
+      coordsCache.dest = cachedGps.destCoord || null;
       const last = cachedGps.points[cachedGps.points.length - 1];
       if (last) lastCoord = { lat: last[0], lon: last[1] };
       if (cachedGps.startAddr && !document.getElementById("startAddr").value) {
         document.getElementById("startAddr").value = cachedGps.startAddr;
+      }
+      if (cachedGps.destAddr && !document.getElementById("destAddr").value) {
+        document.getElementById("destAddr").value = cachedGps.destAddr;
       }
       document.getElementById("tripMiles").value = gpsMiles.toFixed(1);
       tripMapEl.hidden = false;
